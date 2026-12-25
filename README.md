@@ -2,7 +2,7 @@
 
 <div align="center">
 
-[Watch the film](docs/media/okhema.mp4) · [Try it locally](#try-it-locally) · [Setup](INSTALL.md) · [Integrations](docs/architecture.md#bring-your-own-components)
+[Watch the film](docs/media/okhema.mp4) · [Download source](https://github.com/skigsy/Okhema/archive/refs/heads/main.zip) · [Try it locally](#try-it-locally) · [Setup](INSTALL.md) · [Integrations](docs/architecture.md#bring-your-own-components)
 
 </div>
 
@@ -65,4 +65,6 @@ New workspaces start in Solo mode with no background service. You choose which t
 
 ## License
 
-Copyright © 2026 Micah Robertson. The engine is licensed under [AGPL-3.0-only](LICENSE). Okhema’s generated workspace files, starter skills, templates, project cards and handoffs are dedicated under CC0-1.0. See the [third-party notices](THIRD-PARTY-NOTICES.txt).
+[MIT](LICENSE) © 2026 Micah Robertson. You can use Okhema at work, modify it and build commercial products with it. Keep the license and copyright notice with copies you distribute.
+
+Okhema’s starter skills, templates and generated workspace files are [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Your own work stays yours. [Third-party notices](THIRD-PARTY-NOTICES.txt)

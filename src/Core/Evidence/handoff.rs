@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Micah Robertson
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 //! The Markdown handoff each job keeps in the workspace. Agents write it; the
 //! ledger records its SHA-256 at each transition so a reader can tell whether

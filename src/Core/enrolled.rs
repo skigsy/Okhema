@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Micah Robertson
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 //! Read-only client of one installed shared host. Never hand arguments to a shell,
 //! select an executable from the workspace, or dispatch to the Solo lifecycle.

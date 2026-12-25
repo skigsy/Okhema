@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Micah Robertson
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 //! Offline paired file + database capture. The restore is deliberately inert.
 //! File names are never interpreted as shell commands or sources of authority.

@@ -1,5 +1,5 @@
 -- Copyright (C) 2026 Micah Robertson
--- SPDX-License-Identifier: AGPL-3.0-only
+-- SPDX-License-Identifier: MIT
 
 ALTER TABLE systems ADD COLUMN group_name TEXT NOT NULL DEFAULT '';
 ALTER TABLE systems ADD COLUMN kind TEXT NOT NULL DEFAULT '';

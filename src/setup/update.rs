@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Micah Robertson
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 //! Prepare the same change set for review and execution. Never execute a plan supplied as data.
 use super::*;

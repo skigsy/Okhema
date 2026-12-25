@@ -1,5 +1,5 @@
 -- Copyright (C) 2026 Micah Robertson
--- SPDX-License-Identifier: AGPL-3.0-only
+-- SPDX-License-Identifier: MIT
 
 -- No baseline exists for jobs already active or closed before this upgrade.
 ALTER TABLE jobs ADD COLUMN file_state TEXT;

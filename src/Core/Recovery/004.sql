@@ -1,5 +1,5 @@
 -- Copyright (C) 2026 Micah Robertson
--- SPDX-License-Identifier: AGPL-3.0-only
+-- SPDX-License-Identifier: MIT
 
 ALTER TABLE systems ADD COLUMN check_cmd TEXT;
 ALTER TABLE systems ADD COLUMN checked_at INTEGER;

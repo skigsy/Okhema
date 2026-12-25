@@ -6,7 +6,7 @@ description = "A local workspace for AI agents to coordinate file edits, save ch
 readme = "README.md"
 keywords = ["ai", "agents", "mcp", "sqlite", "local-first"]
 categories = ["command-line-utilities", "development-tools"]
-license = "AGPL-3.0-only"
+license = "MIT"
 publish = false
 
 [dependencies]

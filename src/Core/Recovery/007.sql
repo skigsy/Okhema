@@ -1,5 +1,5 @@
 -- Copyright (C) 2026 Micah Robertson
--- SPDX-License-Identifier: AGPL-3.0-only
+-- SPDX-License-Identifier: MIT
 
 CREATE TABLE automation(
  id INTEGER PRIMARY KEY CHECK(id=1), policy TEXT NOT NULL,

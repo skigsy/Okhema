@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Micah Robertson
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 //! Each tool runs one fixed command of this executable. Work writes require opt-in.
 use super::*;

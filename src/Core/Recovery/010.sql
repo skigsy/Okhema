@@ -1,5 +1,5 @@
 -- Copyright (C) 2026 Micah Robertson
--- SPDX-License-Identifier: AGPL-3.0-only
+-- SPDX-License-Identifier: MIT
 
 -- Extension fields are opaque data, never checks or recovery steps.
 ALTER TABLE systems ADD COLUMN metadata TEXT NOT NULL DEFAULT '{}';

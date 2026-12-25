@@ -1,5 +1,5 @@
 -- Copyright (C) 2026 Micah Robertson
--- SPDX-License-Identifier: AGPL-3.0-only
+-- SPDX-License-Identifier: MIT
 
 -- Opt-in enrollment only. The underlying jobs, scopes and blocker view are
 -- those used by the local CLI. Never create a parallel writable claims table.

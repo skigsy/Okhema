@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Micah Robertson
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 //! Optional single-turn localhost chat adapter. No authentication, redirects or model download.
 use anyhow::{Context, Result, ensure};

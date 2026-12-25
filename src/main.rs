@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Micah Robertson
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 use anyhow::{Context, Result, ensure};
 use clap::{Parser, Subcommand};
@@ -55,10 +55,7 @@ mod work;
 #[path = "Core/Identity/mod.rs"]
 mod workspace;
 
-/// The AGPL's Appropriate Legal Notices. Modified versions must keep showing them.
-const NOTICE: &str = "Copyright (C) 2026 Micah Robertson. Okhema is free software under the \
-GNU Affero General Public License version 3 only (AGPL-3.0-only), with NO WARRANTY. See \
-LICENSE or https://www.gnu.org/licenses/agpl-3.0.html";
+const NOTICE: &str = "Copyright (C) 2026 Micah Robertson. MIT License. See LICENSE for terms.";
 
 #[derive(Parser)]
 #[command(

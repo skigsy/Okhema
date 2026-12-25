@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Micah Robertson
-# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-License-Identifier: MIT
 # Run only against a trusted candidate. Requires PowerShell 7, no build tools.
 #requires -Version 7.2
 [CmdletBinding()]

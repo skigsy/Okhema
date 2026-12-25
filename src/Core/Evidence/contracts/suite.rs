@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Micah Robertson
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 //! A suite is inert project data until the operator approves one specific plan.
 //! Only listed inputs are pinned. Readers run as the caller, not in a sandbox.

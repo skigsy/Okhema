@@ -1,5 +1,5 @@
 -- Copyright (C) 2026 Micah Robertson
--- SPDX-License-Identifier: AGPL-3.0-only
+-- SPDX-License-Identifier: MIT
 
 CREATE TABLE registry_sources(path TEXT PRIMARY KEY, digest TEXT NOT NULL);
 CREATE TABLE plugin_approval(singleton INTEGER PRIMARY KEY CHECK(singleton=1), digest TEXT NOT NULL);

@@ -13,7 +13,7 @@ Start with [the architecture diagram](architecture.md). The decisions below expl
 | **Work serialization** | SQLite `IMMEDIATE` transactions serialize overlapping claims; expired holds block writes instead of silently stealing ownership. |
 | **Anti-hallucination search** | Built-in FTS5 + SHA-256 `source_hash`; changed files return `match_status: "stale"` with the old quote withheld. |
 | **Crash-safe external actions** | Intent is committed before the process boundary; pending actions hard-lock the job until a read-only `work reconcile` confirms the receipt. |
-| **Anti-enclosure licensing** | Engine is `AGPL-3.0-only`; every generated workspace file, starter skill, template, card, and handoff is `CC0-1.0` with zero copyleft spillover. |
+| **Licensing** | The engine uses [MIT](../LICENSE). Starter files and generated workspace templates use CC0-1.0. |
 
 ### Coordination and claims
 
@@ -147,9 +147,11 @@ Windows release builds are reproducible. `.cargo/config.toml` passes the MSVC li
 
 A second machine with the same rustc but an older Visual Studio Build Tools patch and Windows SDK build produced different bytes. Every Rust function matched. The differences were in the bundled SQLite, which `cl.exe` compiles against the SDK headers, and in `kernel32.lib` import hints. The toolset folder and SDK folder names were the same on both machines, so the script reports the `cl.exe` file version and the SDK's installed build rather than folder names.
 
-Okhema is licensed AGPL-3.0-only, the strongest widely used copyleft. Anyone who distributes Okhema or a work containing its code, or serves a modified version over a network, must publish that work's complete source under the same terms. "Only" keeps a later license version from relaxing that without the copyright holder. Every source file carries a copyright line and an SPDX identifier, and `--help` shows the legal notice that modified versions must keep showing. Generated workspace files, starter skills, templates, project cards, and handoffs written into a user's workspace are dedicated under `CC0-1.0` so owners can edit and use them in private or commercial work without copyleft spillover. Every shipped dependency is MIT, Apache-2.0, Zlib, Unlicense or Unicode-3.0, and SQLite is public domain, so all of them can be combined with the AGPL.
+The [MIT License](../LICENSE) lets people use Okhema in personal projects and commercial products, including private applications. Keep the copyright and permission notice with copies or substantial portions of the software. [Contributions](../CONTRIBUTING.md) use the same license.
 
-THIRD-PARTY-NOTICES.txt carries the license text and copyright notices of every package compiled into the executable on Windows, Linux and macOS. `scripts/notices.ps1` writes it from Cargo.lock and Cargo's copies of the package sources. Where a package offers a choice that includes MIT, Okhema uses MIT, so one short text covers it. The script stops on any license expression it does not know, which turns a new dependency into a license review, and `release.ps1` refuses to build while the file is out of date. Contributions come in under the agreement in CONTRIBUTING.md, which gives the owner the right to license them under other terms too. Without it, every outside contribution would be available only under the AGPL, and a separate commercial license would need each contributor's consent.
+Okhema’s generated workspace files, starter skills, templates, project cards and handoff templates remain under CC0-1.0. That dedication covers the material Okhema supplies. It does not apply to your project files or the notes you add.
+
+[Third-party notices](../THIRD-PARTY-NOTICES.txt) list the dependencies and their terms. `scripts/notices.ps1` checks the locked packages against their declared licenses and flags unfamiliar terms for review. The release script checks that the notices are current.
 
 Before distribution, review the complete Git history, verify fresh installs on supported platforms and package tested binaries. The current checkout is a development preview.
 

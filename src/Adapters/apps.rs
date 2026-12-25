@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Micah Robertson
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 //! Decode native projections. Keep application data and approval decisions at the source.
 use anyhow::{Context, Result, ensure};

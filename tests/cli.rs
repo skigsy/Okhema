@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Micah Robertson
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 use std::{
     fs,
@@ -749,13 +749,13 @@ fn storage_restore_from_snapshot_and_separately_saved_files() {
 }
 #[test]
 fn help_shows_the_license_notice() {
+    assert_eq!(env!("CARGO_PKG_LICENSE"), "MIT");
     let tmp = tempdir().unwrap();
     let help = ok(tmp.path(), &["--help"]);
     assert!(
         help.contains("Copyright (C) 2026 Micah Robertson")
-            && help.contains("AGPL-3.0-only")
-            && help.contains("NO WARRANTY")
-            && help.contains("https://www.gnu.org/licenses/agpl-3.0.html"),
+            && help.contains("MIT License")
+            && help.contains("LICENSE"),
         "{help}"
     );
 }

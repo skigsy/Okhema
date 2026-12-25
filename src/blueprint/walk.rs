@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Micah Robertson
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 //! Cold-start "fresh-eyes check" validating that a new person or agent can orient,
 //! run any step within a sane context budget, and read status directly from disk.

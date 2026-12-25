@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Micah Robertson
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 //! Optional, local checks of one provider artifact against one consumer.
 //! A successful check does not mark the consumer or provider healthy.
