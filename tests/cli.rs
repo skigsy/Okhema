@@ -1591,7 +1591,7 @@ if op not in ('launch','work'):
 print(json.dumps(data))
 "#).unwrap();
     serde_json::json!([
-        String::from_utf8(python.stdout).unwrap().trim(),
+        fs::canonicalize(String::from_utf8(python.stdout).unwrap().trim()).unwrap(),
         "-I",
         script
     ])
