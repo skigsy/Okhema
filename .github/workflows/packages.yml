@@ -1,0 +1,31 @@
+# Copyright (C) 2026 Micah Robertson
+# SPDX-License-Identifier: AGPL-3.0-only
+name: Review native packages
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  archive:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: rustup component add rust-docs rustfmt clippy
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked --release
+      - name: Package and rehearse recovery
+        shell: pwsh
+        run: ./scripts/package.ps1 -Output "$env:RUNNER_TEMP/packages"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: okhema-${{ matrix.os }}-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 7
+          path: ${{ runner.temp }}/packages/okhema-*

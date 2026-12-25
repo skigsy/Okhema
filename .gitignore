@@ -1,0 +1,7 @@
+/target/
+.okhema/
+*.sqlite*
+.env*
+/dist/
+.veebzy/
+.*frame/

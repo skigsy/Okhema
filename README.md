@@ -1,0 +1,68 @@
+<a href="docs/media/okhema.mp4"><img src="docs/media/hero.webp" width="100%" alt="Okhema · Many agents. One workspace. Watch the 51-second film."></a>
+
+<div align="center">
+
+[Watch the film](docs/media/okhema.mp4) · [Try it locally](#try-it-locally) · [Setup](INSTALL.md) · [Integrations](docs/architecture.md#bring-your-own-components)
+
+</div>
+
+# A workspace that outlasts your tools
+
+**Okhema is a local workspace for AI agents.** Your projects stay in their own folders. The [tools you connect](docs/architecture.md#bring-your-own-components) can share project rules, see who’s reserved each file and pick up unfinished work from the last saved checkpoint.
+
+One Rust executable keeps the job history and test results in a local SQLite database. Each handoff is a Markdown file you can open in any text editor. Your chats, accounts and permissions stay with each tool.
+
+## Why I built Okhema
+
+I wanted one part of my setup I could count on keeping.
+
+I plug everything into Okhema. The rules I’ve written, the decisions I’ve made and the way I organize my projects stay with me. Over time, it’s started to feel like an extension of me.
+
+There’s a real sense of security in that. I can try whatever comes out next without feeling like I have to chase every release.
+
+I keep the core small on purpose. I want the freedom to build just about anything on top of it. Most days I can leave the foundation alone.
+
+## Try it locally
+
+[Okhema 0.5.0-alpha.4](RELEASES.md) is a source preview for Windows, macOS and Linux. You’ll need Git, Rust, Cargo and a native C toolchain.
+
+From the source folder, preview the [offline demo](HORIZON.md#make-one-thing-together), then run it. Use a new folder on a local disk outside cloud sync.
+
+```sh
+cargo run --locked -- trial swarm ../okhema-demo
+cargo run --locked -- trial swarm ../okhema-demo --apply
+```
+
+The scripted demo runs offline once dependencies are installed. No AI account is required. To use your own project, [set up a workspace](INSTALL.md).
+
+## How it fits together
+
+New workspaces start in Solo mode with no background service. You choose which tools to connect and when to enable automation or remote access.
+
+<p align="center">
+  <picture>
+    <source media="(min-width: 700px)" srcset="docs/media/capabilities-wide.png">
+    <img src="docs/media/capabilities.png" width="100%" alt="Workspace essentials include handoffs, parallel work, project memory, a project map, shared rules and recovery to a separate folder. Optional features include verification, automation, monitoring, tool permissions, integrations and access across devices. Eternal Memory is in development.">
+  </picture>
+</p>
+
+**Working in parallel?** File reservations work when connected tools check them before editing. Stop the current writer before handing a job to another tool.
+
+## Guides
+
+| I want to… | Start here |
+| --- | --- |
+| Bring in a project | [Use an existing folder](docs/walkthrough.md#adopt-an-existing-project) or [tour the workspace](docs/workspace.md). |
+| Connect my tools | [Choose a connection](docs/architecture.md#bring-your-own-components). MCP starts read-only. |
+| Switch tools mid-job | [Transfer a job](docs/walkthrough.md#switch-clients-mid-job) or [recover saved files](docs/walkthrough.md#save-and-recover-job-evidence). |
+| Check what a change could break | [See what connects to one project](HORIZON.md#see-what-connects-to-one-project) or [test a change](HORIZON.md#check-a-change-across-projects). |
+| Automate routine work | [Choose what can run and when](docs/automation.md). |
+| Work across machines | [Connect a second computer](HORIZON.md#a-second-machine) or [enroll a shared host](docs/host.md#enrolled-shared-host). |
+
+**Keep your workspace private.** Handoffs, snapshots and the search index can contain source text and paths. Give each tool only the access it needs.
+
+[Design decisions](docs/decisions.md) · [Build and contribute](CONTRIBUTING.md) · [Review a package](docs/packages.md) · [Update or roll back](UPDATE.md)
+
+## License
+
+Copyright © 2026 Micah Robertson. The engine is licensed under [AGPL-3.0-only](LICENSE). Okhema’s generated workspace files, starter skills, templates, project cards and handoffs are dedicated under CC0-1.0. See the [third-party notices](THIRD-PARTY-NOTICES.txt).
