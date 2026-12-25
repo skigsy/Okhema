@@ -30,6 +30,9 @@ jobs:
       - name: Run strict Clippy
         run: cargo clippy --locked --all-targets -- -D warnings
       - name: Run release test suite
+        # macOS uses /var as a symlink. Registered test scripts require physical paths.
+        env:
+          TMPDIR: ${{ runner.temp }}
         run: cargo test --release --locked
       - name: Verify third-party notices
         shell: pwsh
