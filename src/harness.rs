@@ -370,23 +370,6 @@ fn rules_pointer(root: &Path, name: &str) -> Result<String> {
 
 // No app config reads or processes. The operator chooses a profile and registers in Hermes.
 fn registration(root: &Path) -> Result<()> {
-    fn quote(path: &Path) -> Result<String> {
-        let s = path.to_str().context("non-UTF8 workspace path")?;
-        ensure!(
-            !s.chars().any(char::is_control),
-            "unsupported control in workspace path"
-        );
-        let escaped = if cfg!(windows) {
-            ensure!(
-                !s.contains(['\u{2018}', '\u{2019}', '\u{201a}', '\u{201b}']),
-                "use the YAML snippet for a path with smart quotes"
-            );
-            s.replace('\'', "''")
-        } else {
-            s.replace('\'', "'\\''")
-        };
-        Ok(format!("'{escaped}'"))
-    }
     let shell = if cfg!(windows) {
         "PowerShell"
     } else {
@@ -397,8 +380,8 @@ fn registration(root: &Path) -> Result<()> {
     );
     println!(
         "hermes mcp add okhema --command {} --args -C {} mcp",
-        quote(&root.join(setup::binary()))?,
-        quote(root)?
+        fsutil::shell_path(&root.join(setup::binary()))?,
+        fsutil::shell_path(root)?
     );
     println!("hermes mcp test okhema");
     Ok(())

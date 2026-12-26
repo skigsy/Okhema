@@ -31,16 +31,33 @@ fn layer(orbit: bool) -> String {
 
 pub(super) fn run(destination: &Path, apply: bool) -> Result<()> {
     let dir = std::path::absolute(destination)?;
-    ensure!(!dir.try_exists()?, "choose a new folder");
-    local(dir.parent().context("choose a local parent")?)?;
-    println!(
-        "Build one illustration with two parallel workers in {}. Scripted and offline. No AI accounts or profiles used.",
-        dir.display()
+    ensure!(
+        !dir.is_symlink() && !dir.try_exists()?,
+        "That name is already taken. Choose a new folder name to keep the previous files intact."
     );
+    local(dir.parent().context("choose a local parent")?)?;
     if !apply {
-        println!("Add --apply to run the trial.");
+        println!(
+            "Okhema  ·  Preview
+
+Two workers will draw the rings and iris in parallel.
+When one stops, another will verify the saved layer and take over.
+This demo runs offline without an AI account.
+
+New folder for the image and handoff
+  {}
+
+Preview only. No files created.",
+            dir.display()
+        );
+        if let Ok(folder) = fsutil::shell_path(destination) {
+            println!("\nRun the demo\n  okhema trial swarm {folder} --apply");
+        } else {
+            println!("\nRun the same command again with --apply.");
+        }
         return Ok(());
     }
+    println!("Okhema  ·  Offline handoff\n");
     let exe = env::current_exe()?;
     let call = |cwd: &Path, args: &[&str], pass: bool| -> Result<String> {
         let mut cmd = Command::new(&exe);
@@ -118,7 +135,7 @@ pub(super) fn run(destination: &Path, apply: bool) -> Result<()> {
             .contains("waiting for ownership"),
         "unexpected waiting check result"
     );
-    println!("2. The compositor had to wait for the rings. The iris could still change hands.");
+    println!("2. While the final image waited for the rings, a new worker took over the iris.");
     let note = |job: &str, line: &str| -> Result<()> {
         fs::write(
             w.join(format!("Handoffs/{job}.md")),
@@ -158,7 +175,7 @@ pub(super) fn run(destination: &Path, apply: bool) -> Result<()> {
         "four",
         "Verified the saved iris against the design",
     ])?;
-    println!("3. The next worker verified the original file. The previous writer lost its claim.");
+    println!("3. The next worker verified the original file against the design.");
     do_it(&["work", "check", "orbit", "one", ring])?;
     let rings = fs::read_to_string(w.join(ring))?;
     ensure!(rings == layer(true), "rings changed");
@@ -186,10 +203,11 @@ pub(super) fn run(destination: &Path, apply: bool) -> Result<()> {
         "Verified both layers in relic.svg",
     ])?;
     do_it(&["index", "Handoffs/done/finish.md"])?;
-    println!(
-        "4. Open {}\nInspect the transfer with: okhema -C \"{}\" work show lens",
-        w.join(art).display(),
-        w.display()
-    );
+    println!("\nOpen the illustration\n  {}", w.join(art).display());
+    if let Ok(studio) = fsutil::shell_path(&destination.join("studio")) {
+        println!("\nRead the handoff\n  okhema -C {studio} work show lens");
+    } else {
+        println!("\nFrom the demo's studio folder, run okhema work show lens.");
+    }
     Ok(())
 }

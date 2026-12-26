@@ -279,18 +279,46 @@ pub fn adopted_dirs(db: &Connection) -> Result<BTreeMap<String, PathBuf>> {
     Ok(map)
 }
 fn details(db: &Connection, id: &str) -> Result<String> {
-    let base:String=db.query_row("SELECT id||' · '||owner||' · '||CASE WHEN state='active' AND deadline<=unixepoch() THEN 'expired (held)' ELSE state END||' · '||brief||coalesce(' · request '||request_id,'')||coalesce(' · incident '||incident,'')||coalesce(' · ref '||external_ref,'')||CASE WHEN state='active' THEN ' · expires '||datetime(deadline,'unixepoch')||' UTC' ELSE '' END FROM jobs WHERE id=?",[id],|r|r.get(0))?;
+    job_text(db, id, true)
+}
+
+// Mutating commands and scope checks keep their single-line receipt.
+fn job_text(db: &Connection, id: &str, receipt: bool) -> Result<String> {
+    let (mut text, deadline, queued): (String, String, bool) = db.query_row(
+        "SELECT id||' · '||owner||' · '||
+            CASE WHEN state='active' AND deadline<=unixepoch() THEN 'expired (held)' ELSE state END||
+            ' · '||brief||coalesce(' · request '||request_id,'')||coalesce(' · incident '||incident,'')||coalesce(' · ref '||external_ref,''),
+            CASE WHEN state='active' THEN ' · expires '||datetime(deadline,'unixepoch')||' UTC' ELSE '' END,
+            state='waiting' FROM jobs WHERE id=?",
+        [id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+    )?;
     let waiting:String=db.query_row("SELECT coalesce(group_concat(j.id||'/'||j.owner,', '),'') FROM blockers b JOIN jobs j ON j.id=b.blocker WHERE b.job=? AND EXISTS(SELECT 1 FROM jobs q WHERE q.id=b.job AND q.state='waiting')",[id],|r|r.get(0))?;
     let inbox:String=db.query_row("SELECT coalesce(group_concat(j.id||'/'||j.owner,', '),'') FROM blockers b JOIN jobs j ON j.id=b.job WHERE b.blocker=? AND j.state='waiting'",[id],|r|r.get(0))?;
-    let mut line = format!(
-        "{base} · {} · blocked by [{waiting}] · waiting on you [{inbox}]",
-        paths(db, id)?.join(", ")
-    );
-    if let Some(status) = effect::summary(db, id)? {
-        line.push_str(&format!(" · {status}"));
+    let scope = paths(db, id)?.join(", ");
+    let separator = if receipt { " · " } else { "\n  " };
+    if receipt {
+        text.push_str(&format!("{deadline} · {scope}"));
+    } else {
+        if !scope.is_empty() {
+            text.push_str(&format!("\n  Scope  {scope}"));
+        }
+        text.push_str(&deadline);
     }
-    Ok(line)
+    if receipt || !waiting.is_empty() {
+        text.push_str(&format!("{separator}blocked by [{waiting}]"));
+    } else if queued {
+        text.push_str("\n  Blockers cleared · ready to start");
+    }
+    if receipt || !inbox.is_empty() {
+        text.push_str(&format!("{separator}waiting on you [{inbox}]"));
+    }
+    if let Some(status) = effect::summary(db, id)? {
+        text.push_str(separator);
+        text.push_str(&status);
+    }
+    Ok(text)
 }
+
 pub(super) fn event(
     db: &Connection,
     id: &str,
@@ -426,27 +454,27 @@ fn changes(
 fn show(db: &Connection, root: &Path, id: &str) -> Result<()> {
     ensure!(exists(db, id)?, "unknown work {id}");
     let adopted = adopted_dirs(db)?;
-    println!("{}", details(db, id)?);
+    println!("{}", job_text(db, id, false)?);
     let relative = handoff::relative(db, root, id)?;
     let file = root.join(&relative);
-    println!("Handoff {relative} · {}", handoff_state(db, &file, id)?);
+    println!("\n{relative} · {}", handoff_state(db, &file, id)?);
     if let Some(s) = handoff::read(&file)? {
         println!(
-            "Finished: {}",
+            "  Finished: {}",
             s.finished.as_deref().unwrap_or("not written yet")
         );
         if let Some(next) = &s.next
             && effect::next_allowed(db, id, next)?
         {
-            println!("Next: {next}");
+            println!("  Next: {next}");
         }
         if let Some(blocked) = s.blocked.filter(|b| Some(b) != s.next.as_ref()) {
-            println!("Blocked: {blocked}");
+            println!("  Blocked: {blocked}");
         }
     }
     match changes(db, root, &adopted, id, &[])? {
-        Some(files) => println!("{}", files.describe()),
-        None => println!("Changed files unavailable (no recorded baseline)"),
+        Some(files) => println!("  {}", files.describe()),
+        None => println!("  Changed files unavailable (no recorded baseline)"),
     }
     for line in lines(
         db,
@@ -456,56 +484,66 @@ fn show(db: &Connection, root: &Path, id: &str) -> Result<()> {
     )? {
         println!("{line}");
     }
-    for line in lines(
+    let history = lines(
         db,
         "SELECT datetime(at,'unixepoch')||' UTC · '||owner||' · '||action||' · '||note FROM events WHERE job=? ORDER BY rowid",
         [id],
-    )? {
-        println!("{line}");
+    )?;
+    if !history.is_empty() {
+        println!("\nHistory");
+        for line in history {
+            println!("  {line}");
+        }
     }
     Ok(())
 }
 
-/// One line per open job, then the five most recently closed, for a new chat.
-pub fn handoffs(db: &Connection, root: &Path) -> Result<()> {
-    let adopted = adopted_dirs(db)?;
-    let mut ids = lines(
+fn open_jobs(db: &Connection) -> Result<Vec<String>> {
+    lines(
         db,
         "SELECT id FROM jobs WHERE state IN ('active','waiting') ORDER BY rowid",
         [],
-    )?;
-    ids.extend(lines(
+    )
+}
+
+pub fn handoffs(db: &Connection, root: &Path) -> Result<()> {
+    let adopted = adopted_dirs(db)?;
+    let open = open_jobs(db)?;
+    let closed = lines(
         db,
         "SELECT j.id FROM jobs j WHERE j.state IN ('done','cancelled') ORDER BY (SELECT max(rowid) FROM events WHERE job=j.id) DESC LIMIT 5",
         [],
-    )?);
-    for id in ids {
-        let (owner, state): (String, String) = db.query_row(
-            "SELECT owner,CASE WHEN state='active' AND deadline<=unixepoch() THEN 'expired (held)' ELSE state END FROM jobs WHERE id=?",
-            [&id],
-            |r| Ok((r.get(0)?, r.get(1)?)),
-        )?;
-        let file = root.join(handoff::relative(db, root, &id)?);
-        let mut line = format!(
-            "{id} · {owner} · {state} · {}",
-            handoff_state(db, &file, &id)?
-        );
-        if let Some(s) = handoff::read(&file)? {
-            if let Some(finished) = s.finished {
-                line.push_str(&format!(" · finished: {finished}"));
-            }
-            match (s.blocked, s.next) {
-                (Some(blocked), _) => line.push_str(&format!(" · {blocked}")),
-                (None, Some(next)) if effect::next_allowed(db, &id, &next)? => {
-                    line.push_str(&format!(" · next: {next}"))
+    )?;
+    if open.is_empty() {
+        println!("\nNo open work");
+    }
+    for (title, ids) in [("Open work", open), ("Recent handoffs", closed)] {
+        if ids.is_empty() {
+            continue;
+        }
+        println!("\n{title} · {}", ids.len());
+        for id in ids {
+            let relative = handoff::relative(db, root, &id)?;
+            let file = root.join(&relative);
+            println!("{}", job_text(db, &id, false)?);
+            let state = handoff_state(db, &file, &id)?;
+            let changed = changes(db, root, &adopted, &id, &[])?
+                .map(|files| files.brief())
+                .unwrap_or_default();
+            println!("  {relative} · {state}{changed}");
+            if let Some(s) = handoff::read(&file)? {
+                if let Some(finished) = s.finished {
+                    println!("  finished: {finished}");
                 }
-                _ => {}
+                match (s.blocked, s.next) {
+                    (Some(blocked), _) => println!("  {blocked}"),
+                    (None, Some(next)) if effect::next_allowed(db, &id, &next)? => {
+                        println!("  next: {next}")
+                    }
+                    _ => {}
+                }
             }
         }
-        if let Some(files) = changes(db, root, &adopted, &id, &[])? {
-            line.push_str(&files.brief());
-        }
-        println!("{line}");
     }
     Ok(())
 }
@@ -912,15 +950,19 @@ fn execute(db: &mut Connection, root: &Path, cmd: Work, allow_wait: bool) -> Res
     // Read-only commands use deferred reads (never BEGIN IMMEDIATE) and keep disk I/O lock-free.
     match &cmd {
         Status => {
-            for job in lines(
-                db,
-                "SELECT id FROM jobs WHERE state IN ('active','waiting') ORDER BY rowid",
-                [],
-            )? {
-                println!("{}", details(db, &job)?)
+            use std::io::IsTerminal;
+            let jobs = open_jobs(db)?;
+            if !jobs.is_empty() {
+                println!("Open work · {}", jobs.len());
+                for job in jobs {
+                    println!("{}", job_text(db, &job, false)?);
+                }
+            } else if std::io::stdout().is_terminal() {
+                println!("No open work. Run okhema brief to catch up.");
             }
             return Ok(());
         }
+
         Show { id } => return show(db, root, id),
         Snapshots { id } => {
             ensure!(exists(db, id)?, "unknown work {id}");

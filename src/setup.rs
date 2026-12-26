@@ -90,26 +90,30 @@ pub fn inspect(folder: Option<&Path>) -> Result<()> {
         println!("{tool}  {}", if found { "found" } else { "not on PATH" });
     }
     if let Some(dir) = folder {
-        ensure!(dir.is_dir(), "expected an approved project directory");
-        let mut count = 0;
-        let mut projects = 0;
-        for entry in fs::read_dir(dir)?.take(500) {
-            let entry = entry?;
-            if !entry.file_type()?.is_dir() || entry.file_name().to_string_lossy().starts_with('.')
-            {
-                continue;
-            }
-            count += 1;
-            if MARKERS.iter().any(|f| entry.path().join(f).exists()) {
-                projects += 1
-            }
+        inspect_folder(dir)?;
+    }
+    Ok(())
+}
+
+fn inspect_folder(dir: &Path) -> Result<()> {
+    ensure!(dir.is_dir(), "expected an approved project directory");
+    let mut count = 0;
+    let mut projects = 0;
+    for entry in fs::read_dir(dir)?.take(500) {
+        let entry = entry?;
+        if !entry.file_type()?.is_dir() || entry.file_name().to_string_lossy().starts_with('.') {
+            continue;
         }
-        println!(
-            "{count} folders, {projects} project markers among the first 500 entries. No documents opened."
-        );
-        if projects > 4 {
-            println!("Consider team for shared changes, or operations for connected services.")
+        count += 1;
+        if MARKERS.iter().any(|f| entry.path().join(f).exists()) {
+            projects += 1
         }
+    }
+    println!(
+        "{count} folders, {projects} project markers among the first 500 entries. No documents opened."
+    );
+    if projects > 4 {
+        println!("Consider team for shared changes, or operations for connected services.")
     }
     Ok(())
 }
@@ -169,14 +173,17 @@ fn review_backup() -> Result<()> {
 
 pub fn guide(base: &Path) -> Result<()> {
     println!(
-        "What does a fresh agent need help with?\n\
-         nothing   - the current result, evidence and next step are easy to find\n\
-         decision  - agents use the wrong version of a result\n\
-         links     - references may have broken after a move\n\
-         backup    - review existing protection without creating a workspace\n\
-         workspace - start from scratch or coordinate work across agents"
+        "Okhema  ·  What would you like to do?
+
+  workspace    Start a workspace for your projects
+  decision     Point the next agent to an approved result
+  links        Check a folder for broken links
+  backup       Review your backup plan
+  nothing      Leave everything as it is
+
+Press Enter to accept the option in brackets."
     );
-    match ask("Choose the closest answer", "workspace")?
+    match ask("Choose an option", "workspace")?
         .to_ascii_lowercase()
         .as_str()
     {
@@ -211,21 +218,19 @@ pub fn guide(base: &Path) -> Result<()> {
         _ => bail!("choose nothing, decision, links, backup or workspace"),
     }
     println!(
-        "Okhema is a maintained foundation. Setup starts here; fit it to your tools, workflow and approval rules with your agent. If another tool owns claims, connect it before claiming work."
+        "\nChoose a new folder on a local drive outside cloud sync.
+You’ll see a preview before Okhema creates anything.
+If another tool manages file reservations, connect it before claiming work.\n"
     );
-    inspect(None)?;
-    let name = ask(
-        "What would you like to call your workspace? The default is Okhema. Would you like to rename it?",
-        "Okhema",
-    )?;
-    let dest = PathBuf::from(ask("New local workspace path", &name)?);
+    let name = ask("Workspace name", "Okhema")?;
+    let dest = PathBuf::from(ask("New folder path", &name)?);
     let src = ask(
-        "Existing folder to inspect and list for later indexing by run-checks? Blank skips",
+        "Existing folder to inspect and list for later indexing (Enter to skip)",
         "",
     )?;
     let mut sources = vec![];
     if !src.is_empty() {
-        inspect(Some(Path::new(&src)))?;
+        inspect_folder(Path::new(&src))?;
         sources.push(PathBuf::from(src));
     }
     let level = ask(
@@ -234,11 +239,16 @@ pub fn guide(base: &Path) -> Result<()> {
     )?
     .to_ascii_lowercase();
     let projects = ask("Folder for new projects", "Projects")?;
-    catalog()?;
-    let chosen = ask(
-        "Optional packs (checklists only), comma separated. Clear with none",
-        recommend(&level),
-    )?;
+    let chosen = loop {
+        let choice = ask(
+            "Optional checklists (comma separated, ? to browse, none to skip)",
+            recommend(&level),
+        )?;
+        if choice != "?" {
+            break choice;
+        }
+        catalog()?;
+    };
     let modules = if chosen.eq_ignore_ascii_case("none") {
         vec![]
     } else {
@@ -248,9 +258,7 @@ pub fn guide(base: &Path) -> Result<()> {
             .filter(|s| !s.is_empty())
             .collect()
     };
-    let apps = automation::choices(
-        "What apps do you use? Codex, T3 Code, Orca, Claude Code, or your own names (comma separated)",
-    )?;
+    let apps = automation::choices("Apps you use (optional, comma separated)")?;
     let automation = automation::guide(&apps)?;
     let mut plan = Plan {
         name,
@@ -262,9 +270,9 @@ pub fn guide(base: &Path) -> Result<()> {
         automation,
         ..Default::default()
     };
-    install(&dest, plan.clone(), false, true)?;
+    install(&dest, plan.clone(), false, Preview::Guide)?;
     let mut confirm = ask(
-        "Create this workspace? Type yes for this plan, or storage to review backups and choose separate folders first",
+        "Create this workspace? Type yes, no, or storage to review backups first",
         "no",
     )?;
     if confirm.eq_ignore_ascii_case("storage") {
@@ -280,12 +288,17 @@ pub fn guide(base: &Path) -> Result<()> {
                         .map_err(anyhow::Error::msg)?,
                 );
             }
-            install(&dest, plan.clone(), false, true)?;
+            install(&dest, plan.clone(), false, Preview::Guide)?;
         }
         confirm = ask("Create this workspace as shown? Type yes to proceed", "no")?;
     }
     if matches!(confirm.to_ascii_lowercase().as_str(), "y" | "yes") {
-        install(&dest, plan, true, false)?
+        install(&dest, plan, true, Preview::Quiet)?;
+        if let Ok(folder) = fsutil::shell_path(&dest) {
+            println!("\nSee your workspace\n  okhema -C {folder} brief");
+        } else {
+            println!("\nRun okhema brief inside your new workspace.");
+        }
     } else {
         println!("Setup cancelled.");
     }
@@ -321,7 +334,7 @@ pub fn init(root: &Path, storage: Vec<storage::Part>, apply: bool, preview: bool
         )?;
         maps = registry_sources(root)?;
     } else {
-        install(root, plan.clone(), false, true)?;
+        install(root, plan.clone(), false, Preview::Full)?;
     }
     let mut names = HashSet::new();
     for dir in &projects {
@@ -358,7 +371,7 @@ pub fn init(root: &Path, storage: Vec<storage::Part>, apply: bool, preview: bool
     if existing {
         attach_layout(root, true, false, &[])?;
     } else {
-        install(root, plan, true, false)?;
+        install(root, plan, true, Preview::Quiet)?;
     }
     let mut db = connect(&root.join(DB), false)?;
     if !projects.is_empty() || !maps.is_empty() {
@@ -673,7 +686,13 @@ fn record(root: &Path, files: &[(String, String)]) -> Result<()> {
     fs::write(root.join(MANIFEST), serde_json::to_string_pretty(&digests)?)?;
     Ok(())
 }
-pub fn install(root: &Path, mut plan: Plan, apply: bool, announce: bool) -> Result<()> {
+pub enum Preview {
+    Full,
+    Guide,
+    Quiet,
+}
+
+pub fn install(root: &Path, mut plan: Plan, apply: bool, preview: Preview) -> Result<()> {
     ensure!(!plan.attached, "use attach for an existing folder");
     automation::validate(&plan)?;
     ensure!(
@@ -731,38 +750,8 @@ pub fn install(root: &Path, mut plan: Plan, apply: bool, announce: bool) -> Resu
         storage::preview(root, &plan.storage, &plan.sources)?;
     }
     let json = serde_json::to_string_pretty(&plan)?;
-    if announce {
-        println!(
-            "{} · {} · Rust + SQLite WAL · new folder {} · suggested packs {}",
-            plan.name,
-            plan.level,
-            root.display(),
-            recommend(&plan.level)
-        );
-        println!(
-            "Create {} with folder READMEs, Systems/map.md, local CLI, agent instructions, .okhema/UPDATE.md, .okhema/build.json and database. Fit this foundation to your own tools and approvals. Sources remain in place. No services start.",
-            folders(root, &plan)?
-                .iter()
-                .map(|(dir, _)| *dir)
-                .collect::<Vec<_>>()
-                .join(", ")
-        );
-        if !plan.sources.is_empty() {
-            println!(
-                "Setup lists source folders without adopting or indexing them. Running run-checks later indexes their Markdown and text files."
-            );
-        }
-        println!("{json}");
-        if !plan.apps.is_empty() {
-            println!(
-                "Use sync-harnesses to preview connection snippets. App names do not authorize launches."
-            );
-        }
-        if plan.automation.is_some() {
-            println!(
-                "No scheduled task or agent starts. Review `okhema automation plan` before enabling commands."
-            );
-        }
+    if !matches!(preview, Preview::Quiet) {
+        preview.show(root, &plan, &json)?;
     }
     if !apply {
         return Ok(());
@@ -776,6 +765,70 @@ pub fn install(root: &Path, mut plan: Plan, apply: bool, announce: bool) -> Resu
     }
     Ok(())
 }
+
+impl Preview {
+    fn show(self, root: &Path, plan: &Plan, json: &str) -> Result<()> {
+        let included = folders(root, plan)?
+            .iter()
+            .map(|(dir, _)| *dir)
+            .collect::<Vec<_>>()
+            .join(", ");
+        if matches!(self, Self::Guide) {
+            println!(
+                "\nWorkspace preview  ·  {}  ·  {}\n  Folder    {}\n  Includes  {}",
+                plan.name,
+                plan.level,
+                std::path::absolute(root)?.display(),
+                included
+            );
+            if !plan.modules.is_empty() {
+                println!("  Guides    {}", plan.modules.join(", "));
+            }
+            if !plan.apps.is_empty() {
+                println!("  Apps      {}", plan.apps.join(", "));
+            }
+            for source in &plan.sources {
+                println!("  Source    {}", source.display());
+            }
+            println!(
+                "\nOkhema adds local instructions, a project map, a copy of the command
+and a private database. Your files stay in place. No services start."
+            );
+        } else {
+            println!(
+                "{} · {} · Rust + SQLite WAL · new folder {} · suggested packs {}",
+                plan.name,
+                plan.level,
+                root.display(),
+                recommend(&plan.level)
+            );
+            println!(
+                "Create {} with folder READMEs, Systems/map.md, local CLI, agent instructions, .okhema/UPDATE.md, .okhema/build.json and database. Fit this foundation to your own tools and approvals. Sources remain in place. No services start.",
+                included
+            );
+        }
+        if !plan.sources.is_empty() {
+            println!(
+                "Setup lists source folders without adopting or indexing them. Running run-checks later indexes their Markdown and text files."
+            );
+        }
+        if matches!(self, Self::Full) || plan.automation.is_some() {
+            println!("{json}");
+        }
+        if !plan.apps.is_empty() {
+            println!(
+                "Use sync-harnesses to preview connection snippets. App names do not authorize launches."
+            );
+        }
+        if plan.automation.is_some() {
+            println!(
+                "No scheduled task or agent starts. Review `okhema automation plan` before enabling commands."
+            );
+        }
+        Ok(())
+    }
+}
+
 fn populate(root: &Path, plan: &Plan, json: &str, all: Vec<Pack>) -> Result<()> {
     update::install_binary(root)?;
     put(root, ".gitignore", "/.okhema/\n")?;
@@ -1333,7 +1386,7 @@ pub fn projects(root: &Path, db: &Connection) -> Result<()> {
         }
     }
     if adopted.is_empty() && plan.sources.is_empty() {
-        println!("None adopted. Preview one with adopt PATH OWNER");
+        println!("No projects yet. Preview one with okhema adopt PATH OWNER");
     }
     for source in plan.sources.into_iter().map(fsutil::strip_verbatim) {
         if !adopted.contains(&source) {

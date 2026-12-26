@@ -1,4 +1,16 @@
-# Okhema 0.5.0-alpha.4 · native work checks · schema 13
+# Okhema 0.5.0-alpha.5 · Pick up where you left off · schema 13
+
+Run `okhema` in a new folder to preview an offline handoff. Run it inside a workspace to see how to catch up. The full command list is still under `okhema --help`.
+
+Since alpha.4, `okhema brief` brings each open job, its owner, blockers and next step together. Recent handoffs follow open work. Use `okhema report` for dependencies and recovery instructions. Local `okhema work status` shows who is waiting and when a job is ready to start. `okhema work show ID` separates the handoff from its history. The underlying Markdown is unchanged.
+
+The setup guide previews the folder and settings before asking permission to create anything. Enter `?` at the checklist prompt to browse the options. The demo now prints the commands to run it and read the handoff.
+
+**Compatibility.** No database migration from alpha.4. The terminal layout has changed. With no arguments, Okhema now exits successfully. An empty local work list stays empty when piped. Existing workspace settings, file reservations and service permissions stay in place.
+
+**Verify and roll back.** Check the archive digest, compare `okhema release` with the included build receipt and run the demo in a fresh local folder. Keep your current executable. For an existing workspace, follow [UPDATE.md](UPDATE.md) to preview the change and test recovery. To roll back an applied update, restore its matching backup and executable together.
+
+## Okhema 0.5.0-alpha.4 · native work checks · schema 13
 
 This is the first packaged preview. It adds native downloads alongside the source build. Each archive includes the executable, license notices, a build receipt and a link to the exact source. Installing the CLI creates no workspace or service. Existing users should keep their current executable and [review any workspace change](UPDATE.md) separately.
 

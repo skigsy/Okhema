@@ -28,12 +28,22 @@ fn ok(dir: &Path, args: &[&str]) -> String {
 fn swarm_builds_one_piece_and_keeps_a_searchable_handoff() {
     let t = tempfile::tempdir().unwrap();
     let d = t.path();
-    ok(d, &["trial", "swarm", "art team"]);
+    let preview = ok(d, &["trial", "swarm", "art team"]);
+    assert!(preview.contains("Preview") && preview.contains("offline"));
+    assert!(
+        preview.contains("okhema trial swarm 'art team' --apply"),
+        "{preview}"
+    );
     assert!(!d.join("art team").exists());
     let args = ["trial", "swarm", "art team", "--apply"];
     let log = ok(d, &args);
     assert!(log.contains("wait") && log.contains("relic.svg"));
-    let w = d.join("art team/studio");
+    let studio = std::path::Path::new("art team").join("studio");
+    assert!(
+        log.contains(&format!("okhema -C '{}' work show lens", studio.display())),
+        "{log}"
+    );
+    let w = d.join(studio);
     assert!(ok(&w, &["find", "compositor", "--json"]).contains("finish.md"));
     assert!(ok(&w, &["work", "show", "lens"]).contains("four"));
     let svg = fs::read_to_string(w.join("Projects/orbit/relic.svg")).unwrap();

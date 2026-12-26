@@ -4,7 +4,7 @@
 //! Shared filesystem safety, atomic temp-file writes, path normalization,
 //! and bounded subprocess execution.
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use std::{
     fs,
     io::{self, Read, Write},
@@ -16,6 +16,25 @@ use std::{
 };
 
 static TMP_SEQ: AtomicU64 = AtomicU64::new(0);
+
+/// One literal path argument for PowerShell on Windows or a POSIX shell elsewhere.
+pub fn shell_path(path: &Path) -> Result<String> {
+    let s = path.to_str().context("non-UTF8 path")?;
+    ensure!(
+        !s.chars().any(char::is_control),
+        "unsupported control in path"
+    );
+    let escaped = if cfg!(windows) {
+        ensure!(
+            !s.contains(['\u{2018}', '\u{2019}', '\u{201a}', '\u{201b}']),
+            "cannot quote curly apostrophes for PowerShell"
+        );
+        s.replace('\'', "''")
+    } else {
+        s.replace('\'', "'\\''")
+    };
+    Ok(format!("'{escaped}'"))
+}
 
 /// The schema 9 previews used hidden state directories ending in "frame".
 /// Keep the same boundary for discovery, scans and direct path reads.

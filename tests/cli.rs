@@ -748,6 +748,67 @@ fn storage_restore_from_snapshot_and_separately_saved_files() {
     assert!(ok(restored.path(), &show).contains("handoff edited"));
 }
 #[test]
+fn first_run_offers_a_short_read_only_start() {
+    let tmp = tempdir().unwrap();
+    let start = ok(tmp.path(), &[]);
+    assert!(
+        start.lines().count() <= 14 && !start.contains("--apply"),
+        "{start}"
+    );
+    for command in [
+        "okhema trial swarm okhema-demo",
+        "okhema guide",
+        "okhema --help",
+    ] {
+        assert!(start.contains(command), "{start}");
+    }
+    assert!(fs::read_dir(tmp.path()).unwrap().next().is_none());
+}
+
+#[test]
+fn first_run_inside_a_workspace_suggests_work_without_opening_it() {
+    let tmp = tempdir().unwrap();
+    let state = tmp.path().join(".okhema");
+    let project = tmp.path().join("Projects/example");
+    fs::create_dir_all(&project).unwrap();
+    fs::create_dir(&state).unwrap();
+    for file in ["state.sqlite", "remote.json"] {
+        // Neither the database nor a remote connection is needed for orientation.
+        fs::write(state.join(file), "unreadable as workspace data").unwrap();
+        let start = ok(&project, &[]);
+        assert!(start.contains("okhema brief") && start.contains("okhema work status"));
+        assert!(start.contains("okhema --help") && !start.contains("trial swarm"));
+        fs::remove_file(state.join(file)).unwrap();
+    }
+}
+
+#[test]
+fn first_run_suggests_a_fresh_demo_folder() {
+    let tmp = tempdir().unwrap();
+    fs::create_dir(tmp.path().join("okhema-demo")).unwrap();
+    fs::write(tmp.path().join("okhema-demo-2"), "keep").unwrap();
+    let start = ok(tmp.path(), &[]);
+    assert!(
+        start.contains("okhema trial swarm okhema-demo-3"),
+        "{start}"
+    );
+    assert_eq!(fs::read_dir(tmp.path()).unwrap().count(), 2);
+}
+
+#[test]
+fn first_run_points_back_to_setup_from_help_and_missing_workspace() {
+    let tmp = tempdir().unwrap();
+    let help = ok(tmp.path(), &["--help"]);
+    assert!(help.contains("okhema guide") && help.contains("Commands:"));
+    let error = failure(tmp.path(), &["brief"]);
+    assert!(
+        error.contains("okhema -C") && error.contains("okhema guide"),
+        "{error}"
+    );
+    assert!(fs::read_dir(tmp.path()).unwrap().next().is_none());
+}
+
+#[test]
 fn help_shows_the_license_notice() {
     assert_eq!(env!("CARGO_PKG_LICENSE"), "MIT");
     let tmp = tempdir().unwrap();
@@ -1259,6 +1320,32 @@ fn guide(dir: &Path, answers: &str) -> Output {
         .write_all(answers.as_bytes())
         .unwrap();
     child.wait_with_output().unwrap()
+}
+
+#[test]
+fn guide_keeps_the_first_preview_short_and_the_catalog_optional() {
+    let tmp = tempdir().unwrap();
+    let preview = guide(tmp.path(), "workspace\nStudio\n\n\n\n\n\n\n\nno\n");
+    assert!(preview.status.success(), "{preview:?}");
+    let text = String::from_utf8(preview.stdout).unwrap();
+    let (plan, rest) = text.split_once("Create this workspace?").unwrap();
+    for expected in ["Studio", "Projects", "Handoffs", "No services start"] {
+        assert!(plan.contains(expected), "{plan}");
+    }
+    for extra in [
+        "logical CPUs",
+        "not on PATH",
+        "Track checks and stale evidence",
+        "\"attached\"",
+    ] {
+        assert!(!plan.contains(extra), "{plan}");
+    }
+    assert!(rest.contains("Setup cancelled."));
+    let detailed = guide(tmp.path(), "workspace\nStudio\n\n\n\n\n?\nbackup\n\n\nno\n");
+    assert!(detailed.status.success(), "{detailed:?}");
+    let text = String::from_utf8(detailed.stdout).unwrap();
+    assert!(text.contains("Track checks and stale evidence") && text.contains("backup"));
+    assert_eq!(fs::read_dir(tmp.path()).unwrap().count(), 0);
 }
 
 #[test]
@@ -2030,6 +2117,65 @@ fn optional_local_probe() {
     assert!(ok(&w, &["history", "docs"]).contains("failed"));
 }
 #[test]
+fn daily_views_show_each_job_once_and_keep_real_blockers() {
+    let (_temp, w) = workspace();
+    let empty = ok(&w, &["brief"]);
+    assert!(
+        empty.contains("No open work") && !empty.contains("Recent checkpoints"),
+        "{empty}"
+    );
+    assert!(ok(&w, &["work", "status"]).is_empty());
+    for (id, owner) in [("draw", "amy"), ("check", "ben")] {
+        ok(
+            &w,
+            &[
+                "work",
+                "claim",
+                id,
+                owner,
+                "Projects/art",
+                "--brief",
+                "Review layers",
+            ],
+        );
+    }
+    handoff(
+        &w,
+        "draw",
+        "# Drawing\n\nSaved the iris.\n\n## Next\nCheck the rings.",
+    );
+    ok(&w, &["work", "checkpoint", "draw", "amy", "Layer saved"]);
+    let brief = ok(&w, &["brief"]);
+    assert_eq!(brief.matches("draw · amy · active").count(), 1, "{brief}");
+    assert!(brief.contains("next: Check the rings.") && brief.contains("Layer saved"));
+    let status = ok(&w, &["work", "status"]);
+    for text in [&status, &brief] {
+        for expected in [
+            "Open work · 2",
+            "projects/art",
+            "blocked by [draw/amy]",
+            "waiting on you [check/ben]",
+            "expires",
+        ] {
+            assert!(text.contains(expected), "{text}");
+        }
+        assert!(!text.contains("[]") && !text.contains("needs []"), "{text}");
+    }
+    let shown = ok(&w, &["work", "show", "draw"]);
+    assert!(
+        shown.contains("\nHistory\n") && shown.contains("Handoffs/draw.md"),
+        "{shown}"
+    );
+    assert!(
+        shown.contains("Finished: Saved the iris.") && shown.contains("Next: Check the rings.")
+    );
+    ok(&w, &["work", "done", "draw", "amy", "checked"]);
+    assert!(ok(&w, &["work", "status"]).contains("ready to start"));
+    let closed = ok(&w, &["brief"]);
+    assert!(closed.contains("Recent handoffs") && closed.contains("draw · amy · done"));
+}
+
+#[test]
 fn brief_for_a_new_chat() {
     let (_t, w) = workspace();
     ok(
@@ -2307,9 +2453,10 @@ fn handoff_file_for_every_job() {
     );
     let brief = ok(&w, &["brief"]);
     assert!(
-        brief.contains(
-            "web · thread-one · active · handoff current · finished: Login form validates"
-        ) && brief.contains("Blocked: waiting on API keys")
+        brief.contains("web · thread-one · active")
+            && brief.contains("handoff current")
+            && brief.contains("finished: Login form validates")
+            && brief.contains("Blocked: waiting on API keys")
             && brief.contains("1 changed"),
         "{brief}"
     );

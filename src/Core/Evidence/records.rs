@@ -370,14 +370,31 @@ pub fn run(db: &mut Connection, action: Action) -> Result<()> {
     use Action::*;
     match action {
         Brief => {
-            println!("Recent checkpoints and notes");
-            rows(
-                db,
+            let mut recent = db.prepare(
                 "SELECT job||' · '||owner||' · '||action||' · '||note FROM events WHERE action IN ('checkpoint','transfer','done','cancelled','release','note','request','reply') ORDER BY rowid DESC LIMIT 10",
-                [],
             )?;
-            println!("System health");
-            run(db, Report)?;
+            let mut notes = recent.query([])?;
+            let mut first = true;
+            while let Some(row) = notes.next()? {
+                if first {
+                    println!("\nRecent checkpoints and notes");
+                    first = false;
+                }
+                println!("  {}", row.get::<_, String>(0)?);
+            }
+            let systems = report(db)?;
+            if systems.is_empty() {
+                println!("\nSystem health · No systems registered");
+            } else {
+                println!("\nSystem health · {}", systems.len());
+                for [id, owner, state, proof, _, _, description] in systems {
+                    println!("{id} · {owner} · {state} · {proof}");
+                    if !description.is_empty() {
+                        println!("  {description}");
+                    }
+                }
+                println!("Run okhema report for dependencies and recovery steps.");
+            }
         }
         Index { path } => index(db, &path)?,
         Forget { path } => forget(db, &path)?,

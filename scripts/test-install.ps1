@@ -65,10 +65,7 @@ try {
     if ($LASTEXITCODE -or (Test-Path okhema-demo)) { throw 'Demo preview failed or made changes' }
     & $exe trial swarm okhema-demo --apply
     if ($LASTEXITCODE -or !(Get-Item okhema-demo/studio/Projects/orbit/relic.svg).Length) { throw 'Demo failed' }
-    $handoff = & $exe -C okhema-demo/studio work show lens | Out-String
-    if ($LASTEXITCODE -or $handoff -notmatch 'transfer' -or $handoff -notmatch 'Verified the saved iris') {
-        throw 'The handoff does not show the transfer and verification'
-    }
+    & "$PSScriptRoot/test-first-run.ps1" -Executable $exe
 
     & $exe init MyWorkspace --preview | Out-Null
     if ($LASTEXITCODE -or (Test-Path MyWorkspace)) { throw 'Workspace preview failed or made changes' }

@@ -60,7 +60,7 @@ const NOTICE: &str = "Copyright (C) 2026 Micah Robertson. MIT License. See LICEN
 #[derive(Parser)]
 #[command(
     version,
-    about = "Okhema · Headless workspace for AI agents, claims, handoffs and verified citations",
+    about = "Okhema  ·  A local workspace for AI agents\n\nRun okhema for a quick start or okhema guide for setup.",
     after_help = NOTICE
 )]
 struct Cli {
@@ -78,7 +78,7 @@ struct Cli {
 enum Action {
     /// Inspect an explicit project without adopting it or reading an agent profile
     Audit(harness::Audit),
-    /// Run an offline swarm or compatibility trial in a new folder
+    /// Try an offline handoff or test a change across two sample projects
     #[command(subcommand)]
     Trial(portfolio::Trial),
     /// Inspect and test recorded links between local projects
@@ -94,7 +94,7 @@ enum Action {
     /// Plan, inspect and verify a project folder without moving existing files
     #[command(subcommand)]
     Blueprint(blueprint::Command),
-    /// Preview setup or attachment and confirm once to onboard
+    /// Preview a new workspace or connect an existing folder
     Init {
         #[arg(default_value = ".")]
         destination: PathBuf,
@@ -138,7 +138,7 @@ enum Action {
         #[arg(long)]
         apply: bool,
     },
-    /// Review handoffs or backups, check links in place, or set up a new workspace
+    /// Walk through setup, review a handoff or check links and backups
     Guide,
     /// Show optional operator guides
     Catalog,
@@ -449,7 +449,45 @@ fn main() -> Result<()> {
     #[cfg(not(all(windows, debug_assertions)))]
     run_cli()
 }
+
+fn welcome() -> Result<()> {
+    let cwd = env::current_dir()?;
+    if workspace::discover(None, &cwd)?.is_some() {
+        println!(
+            "Okhema  ·  Pick up where you left off
+
+  okhema brief          Catch up on projects and handoffs
+  okhema work status    See who’s working on what
+  okhema --help         See every command"
+        );
+        return Ok(());
+    }
+
+    let mut demo = String::from("okhema-demo");
+    let mut next = 2;
+    while Path::new(&demo).is_symlink() || Path::new(&demo).try_exists()? {
+        demo = format!("okhema-demo-{next}");
+        next += 1;
+    }
+    println!(
+        "Okhema  ·  A workspace that outlasts your tools
+
+See a handoff in action
+  Two workers draw one image. Another picks up where one left off.
+  Preview the offline demo without creating any files.
+
+  okhema trial swarm {demo}
+
+  okhema guide     Set up your own workspace
+  okhema --help    See every command"
+    );
+    Ok(())
+}
+
 fn run_cli() -> Result<()> {
+    if env::args_os().len() == 1 {
+        return welcome();
+    }
     let cli = Cli::parse();
     // Standalone tools must not select a parent ledger or a remote target by accident.
     let standalone = || {
@@ -573,12 +611,21 @@ fn run_cli() -> Result<()> {
             destination,
             answers,
             apply,
-        } => return setup::install(&destination, serde_json::from_str(&answers)?, apply, true),
+        } => {
+            return setup::install(
+                &destination,
+                serde_json::from_str(&answers)?,
+                apply,
+                setup::Preview::Full,
+            );
+        }
         Action::Guide => return setup::guide(cli.root.as_deref().unwrap_or(&cwd)),
         Action::Catalog => return setup::catalog(),
         _ => {}
     }
-    let root = root.context("open a workspace or pass -C ROOT")?;
+    let root = root.context(
+        "No workspace found here. Run this from your workspace folder or use okhema -C PATH before the command.\nFor guided setup, run okhema guide.",
+    )?;
     match &cli.command {
         Action::UpdatePlan { options, show } => {
             return setup::update::review(root, options, show.as_deref());
@@ -694,13 +741,14 @@ fn brief(root: &Path, db: &mut Connection) -> Result<()> {
     review::brief(db)?;
     println!("Projects");
     setup::projects(root, db)?;
-    println!("Open work");
-    work::run(db, root, work::Work::Status)?;
-    if !matches!(setup::load(root)?.work, work::Backend::Local { .. }) {
+    let plan = setup::load(root)?;
+    if !matches!(plan.work, work::Backend::Local { .. }) {
+        println!("Open work");
+        work::run(db, root, work::Work::Status)?;
         println!("System health");
         return records::run(db, Action::Report);
     }
-    println!("Handoffs");
+    plugins::guard(db, &plan)?;
     work::handoffs(db, root)?;
     records::run(db, Action::Brief)
 }
