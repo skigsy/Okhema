@@ -7,7 +7,7 @@
 
 <div align="center">
 
-[Watch in 1080p](https://micahrobertson.com/assets/okhema.mp4) · [Install](#install) · [Download](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.4) · [Try it locally](#try-it-locally) · [Setup](INSTALL.md#your-first-workspace) · [Integrations](docs/architecture.md#bring-your-own-components)
+[Watch in 1080p](https://micahrobertson.com/assets/okhema.mp4) · [Install](#install) · [Download](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.5) · [Try it locally](#try-it-locally) · [Setup](INSTALL.md#your-first-workspace) · [Integrations](docs/architecture.md#bring-your-own-components)
 
 </div>
 
@@ -29,7 +29,7 @@ I keep the core small on purpose. I want the freedom to build just about anythin
 
 ## Install
 
-[Okhema 0.5.0-alpha.4](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.4) is an early preview. Pick your terminal and run one command. No compiler, admin access or AI account required.
+[Okhema 0.5.0-alpha.5](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.5) is an early preview. Pick your terminal and run one command. No compiler, admin access or AI account required.
 
 **Windows · PowerShell**
 
