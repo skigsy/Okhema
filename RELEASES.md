@@ -1,4 +1,14 @@
-# Okhema 0.5.0-alpha.5 · Pick up where you left off · schema 13
+# Okhema 0.5.0-alpha.6 · Project Memory · schema 13
+
+Give a job a name you can use across sessions. In a local Solo workspace, run `okhema memory enable studio proof --limits "Draft only"` for an active job called `proof`. Save the handoff with the usual `work checkpoint`. A different tool can now run `okhema memory read studio` to recover the verified original, limits and evidence.
+
+**Since alpha.5** — Memory is optional. It stores one reference per name and uses the checkpoint history already in your workspace. A changed file, conflicting snapshot, unresolved operation or closed job can stop recall. Check current ownership, permissions and holds before acting. Tools need to perform the read. No new service, account or model is required.
+
+**Compatibility** — No database migration from alpha.5. The shared host and remote adapters keep their existing behavior. Older executables do not understand the Memory commands.
+
+**Verify and roll back** — Check the package digest and `okhema release`. Try the [handoff example](https://github.com/skigsy/Okhema/blob/v0.5.0-alpha.6/docs/memory.md) in a fresh workspace. Use `okhema memory off studio` to pause recall while preserving the original. Review [UPDATE.md](UPDATE.md) before applying an update. Keep the previous executable and matching stopped workspace backup together for rollback.
+
+## Okhema 0.5.0-alpha.5 · Pick up where you left off · schema 13
 
 Run `okhema` in a new folder to preview an offline handoff. Run it inside a workspace to see how to catch up. The full command list is still under `okhema --help`.
 

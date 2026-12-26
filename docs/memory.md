@@ -2,25 +2,9 @@
 
 Memory gives a project a short name that stays the same when writers change. In a local Solo workspace, you choose the job behind that name once. Every ordinary `work checkpoint` on that job records the fingerprint of its Markdown handoff. A new reader can ask for the project by name without knowing the job ID or seeing your chat.
 
-**Source preview.** Build this checkout with stable Rust. The 0.5.0-alpha.5 downloads predate these commands. The example uses a new local folder, fictional data and two terminals. It runs without an AI account.
-
 ## Try a handoff
 
-From the source checkout, build the executable and add its directory to this terminal's path. Use the same path in your second terminal. Keep the demo workspace outside the checkout.
-
-**macOS or Linux**
-
-```sh
-cargo build --locked
-export PATH="$PWD/target/debug:$PATH"
-```
-
-**Windows PowerShell**
-
-```powershell
-cargo build --locked
-$env:Path = "$PWD\target\debug;$env:Path"
-```
+[Install Okhema](../README.md#install) and check `okhema --version` in both terminals. Use 0.5.0-alpha.6 or later. This example uses fictional data and works offline without an AI account.
 
 In an empty local directory, start a workspace. Choose `studio` as the name and `proof` as the job to follow.
 
