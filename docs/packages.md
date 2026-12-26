@@ -9,3 +9,17 @@ Each archive includes a SOURCE.txt link to the exact Git revision, license, depe
 On a clean account with PowerShell and no Rust, use the reviewed checkout's test-package.ps1 with the full archive path, trusted SHA-256 and source commit. The test uses a new temporary directory and retains the two disposable workspace states for inspection. It verifies preview, setup, a local brief, transfer after a reverted edit and restoration of a closed checkpoint. Both writers are scripted CLI processes. A separate fresh-agent trial is needed to evaluate discovery.
 
 For a manual check, extract the archive, run the included okhema executable with `release`, then `init Studio --preview` for a new directory. Review the plan before applying. Keep older workspaces with their original binaries. Follow UPDATE.md before touching any real workspace. Never rewind an active ledger to reproduce the test.
+
+## One-command installer checks
+
+Each installer pins the version, archive SHA-256 and executable SHA-256 for its supported hosts. Use the output of the same clean packaging run for every host. Compare archive hashes with the build logs and executable hashes with both build.json and the release receipt. Keep the tag on the commit inside build.json. The installer pins and README can follow in separate commits.
+
+To check a local archive, use PowerShell 7 on its native host.
+
+```powershell
+./scripts/test-install.ps1 -Archive <path-to-archive>
+```
+
+The test uses a new temporary directory. It checks rejection of a damaged archive, install into a path with spaces, a repeat without a download, refusal to replace an existing file, the installed runtime digest and the offline illustration demo. No existing projects or user PATH values are changed.
+
+Before publishing a GitHub release, run **Verify one-command install** with the ID of the reviewed **Review native packages** run. After publication, leave the input empty to test the public commands on fresh runners. Check each platform and the files people can download before announcing a release.

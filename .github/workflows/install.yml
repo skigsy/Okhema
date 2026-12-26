@@ -1,0 +1,65 @@
+# Copyright (C) 2026 Micah Robertson
+# SPDX-License-Identifier: MIT
+name: Verify one-command install
+on:
+  workflow_dispatch:
+    inputs:
+      packages:
+        description: 'Package run ID to test locally on each host. Leave empty to check the public commands.'
+        type: string
+        required: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check the candidate against a native build
+        if: inputs.packages != ''
+        shell: pwsh
+        env:
+          RUN_ID: ${{ inputs.packages }}
+          PLATFORM: ${{ matrix.os }}
+          GH_TOKEN: ${{ github.token }}
+          TMPDIR: ${{ runner.temp }}
+        run: |
+          if ($env:RUN_ID -notmatch '^[0-9]+$') { throw 'Expected a numeric run ID' }
+          gh run download $env:RUN_ID --pattern "okhema-$env:PLATFORM-*" --dir "$env:RUNNER_TEMP/incoming"
+          if ($LASTEXITCODE) { throw 'Cannot download package' }
+          $archive = @(Get-ChildItem "$env:RUNNER_TEMP/incoming" -Recurse -File -Include *.tar.gz,*.zip)
+          if ($archive.Count -ne 1) { throw 'Expected one archive' }
+          Remove-Item Env:GH_TOKEN
+          ./scripts/test-install.ps1 -Archive $archive[0].FullName
+      - name: Install from the public Windows command
+        if: inputs.packages == '' && runner.os == 'Windows'
+        shell: powershell
+        run: |
+          irm https://raw.githubusercontent.com/skigsy/Okhema/main/install.ps1 | iex
+          okhema --version
+      - name: Install from the public macOS and Linux command
+        if: inputs.packages == '' && runner.os != 'Windows'
+        shell: bash
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/skigsy/Okhema/main/install.sh | sh
+          "$HOME/.local/bin/okhema" --version
+      - name: Verify release identity and run the offline demo
+        if: inputs.packages == ''
+        shell: pwsh
+        run: |
+          Set-Location $env:RUNNER_TEMP
+          $exe = if ($IsWindows) { "$env:LOCALAPPDATA/Programs/Okhema/okhema.exe" } else { "$HOME/.local/bin/okhema" }
+          $hash = (Get-FileHash -LiteralPath $exe).Hash
+          if ((& $exe release | Out-String) -notmatch $hash) { throw 'Installed build identity mismatch' }
+          & $exe trial swarm okhema-demo
+          if ($LASTEXITCODE -or (Test-Path okhema-demo)) { throw 'Preview failed or made changes' }
+          & $exe trial swarm okhema-demo --apply
+          if ($LASTEXITCODE -or !(Get-Item okhema-demo/studio/Projects/orbit/relic.svg).Length) { throw 'Demo failed' }
