@@ -7,7 +7,7 @@
 
 <div align="center">
 
-[Watch in 1080p](https://micahrobertson.com/assets/okhema.mp4) · [Install](#install) · [Download](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.6) · [Memory](#project-memory) · [Try it locally](#try-it-locally) · [Setup](INSTALL.md#your-first-workspace) · [Integrations](docs/architecture.md#bring-your-own-components)
+[Watch in 1080p](https://micahrobertson.com/assets/okhema.mp4) · [Install](#install) · [Download](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.7) · [Memory](#project-memory) · [Try it locally](#try-it-locally) · [Setup](INSTALL.md#your-first-workspace) · [Integrations](docs/architecture.md#bring-your-own-components)
 
 </div>
 
@@ -33,8 +33,6 @@ Turn on Memory once for a project in a private Solo workspace. The working agent
 
 [**Let your agent set it up →**](docs/memory.md#let-your-agent-handle-it) · [Try it in two terminals](docs/memory.md#try-a-handoff)
 
-*Scope pickup is in the alpha.7 source preview. The alpha.6 download supports [pickup by name](docs/memory.md#try-a-handoff).*
-
 ## Why I built Okhema
 
 I wanted one part of my setup I could count on keeping.
@@ -47,7 +45,7 @@ I keep the core small on purpose. I want the freedom to build just about anythin
 
 ## Install
 
-[Okhema 0.5.0-alpha.6](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.6) is an early preview. Pick your terminal and run one command. No compiler, admin access or AI account required.
+[Okhema 0.5.0-alpha.7](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.7) is an early preview. Pick your terminal and run one command. No compiler, admin access or AI account required.
 
 **Windows · PowerShell**
 

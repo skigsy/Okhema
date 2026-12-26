@@ -1,10 +1,10 @@
 # Pick up where another agent stopped
 
-Tell a new agent to continue a project. In the alpha.7 source preview, it can start with the project's exact work scope. Your agent can enable Memory once, save material changes in the handoff it already writes and verify the next pickup. The local Solo workspace keeps the original Markdown and one small reference. [Set it up with your agent](#let-your-agent-handle-it).
+Tell a new agent to continue a project. In a private Solo workspace it can start with the project's exact work scope. Your agent can enable Memory once, save material changes in the handoff it already writes and verify the next pickup. The local Solo workspace keeps the original Markdown and one small reference. [Set it up with your agent](#let-your-agent-handle-it).
 
 ## Try a handoff
 
-[Install Okhema](../README.md#install) and check `okhema --version` in both terminals. The download provides alpha.6 with named reads. The alpha.7 preview also supports pickup by scope. Use a separate build and scratch workspace to try the preview. This example uses fictional data and works offline without an AI account.
+[Install Okhema](../README.md#install) and check `okhema --version` in both terminals. Use 0.5.0-alpha.7 or later for pickup by scope. For the example, choose a new local workspace. This example uses fictional data and works offline without an AI account.
 
 In an empty local directory, start a workspace. Choose `studio` as the name and `proof` as the job to follow.
 
@@ -33,7 +33,7 @@ Save the file, checkpoint it and stop the writer.
 okhema work checkpoint proof writer "Corrected the count and checked the label"
 ```
 
-In a fresh terminal, return to the same workspace. Run **one** of these commands. With the alpha.7 preview the reader needs only the claimed project path.
+In a fresh terminal, return to the same workspace. Run **one** of these commands. For pickup by scope the reader needs only the claimed path.
 
 ```sh
 okhema memory pickup Projects/studio
@@ -57,7 +57,7 @@ For a private local Solo workspace, give a participating agent one request.
 
 1. Confirm a private session and the approved workspace. Check `okhema --version`, `okhema work status` and `okhema work show JOB`. Identify the exact active reservation for this work. The owner does not need to supply an ID.
 2. Review existing selections and limits with authorized local access. Use `okhema memory status NAME` to inspect a known selection. Respect a pause. Do not create another name to bypass a hold. If there is no selection and the owner approves, pick a short name and run `okhema memory enable NAME JOB --limits "…"` with the actual restrictions. If scope, permission or limits are unclear, keep the work on hold.
-3. Verify the client follows the workspace instructions. New alpha.7 workspaces include the rules in [SOUL.md](../assets/soul.md). In an existing or attached workspace, [review the instructions](../UPDATE.md) and merge only approved changes. For alpha.6 use the named read in the project guide. A tool without CLI access needs another authorized route to the original.
+3. Verify the client follows the workspace instructions. New workspaces include the rules in [SOUL.md](../assets/soul.md). In an existing or attached workspace, [review the instructions](../UPDATE.md) and merge only approved changes. For alpha.6 use the named read in the project guide. A tool without CLI access needs another authorized route to the original.
 
 ### While working
 

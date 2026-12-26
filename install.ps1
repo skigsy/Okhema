@@ -3,9 +3,9 @@
 # Keep preferences and variables local when run via Invoke-Expression.
 & {
     $ErrorActionPreference = 'Stop'
-    $version = '0.5.0-alpha.6'
-    $archiveSha = '3ac2b3ca310bce5cc0f8026fa76140da68f3c5f880c2a940a883713803a5723b'
-    $exeSha = '45eb0af20a02ef5021243de05eb4b87e652e9294d28c28135315968ff5eed0b1'
+    $version = '0.5.0-alpha.7'
+    $archiveSha = 'a079636d22d3d435d1e574486eaa9389a0eda0e4d1bed74a3d5181299b7eb6cb'
+    $exeSha = '61c2e67d90359028408ee0dad82993094d02fcd4d6518392bf2b7d0ac81c8bd1'
     $cpu = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
     if ($env:OS -ne 'Windows_NT' -or $cpu -ne 'AMD64') {
         throw 'This installer requires x64 Windows. See https://github.com/skigsy/Okhema/blob/main/INSTALL.md'
