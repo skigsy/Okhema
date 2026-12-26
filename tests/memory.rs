@@ -1,0 +1,268 @@
+// Copyright (C) 2026 Micah Robertson
+// SPDX-License-Identifier: MIT
+
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+use std::{fs, path::Path, process::Command};
+
+const LIMITS: &str = "Studio proofs only";
+const ENABLE: &[&str] = &["memory", "enable", "studio", "paint", "--limits", LIMITS];
+const READ: &[&str] = &["memory", "read", "studio"];
+const SOURCE: &str = "Handoffs/paint.md";
+const PROOF: &str = "The cobalt proof passed.\n## Next\nHold printing until the artist signs.\n";
+
+fn cli(w: &Path, args: &[&str], success: bool) -> String {
+    let out = Command::new(env!("CARGO_BIN_EXE_okhema"))
+        .current_dir(w)
+        .args(args)
+        .output()
+        .unwrap();
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.success(), success, "{args:?}: {err}");
+    if !success {
+        assert!(out.stdout.is_empty() && !err.contains("cobalt"), "{args:?}");
+    }
+    String::from_utf8(out.stdout).unwrap()
+}
+
+fn workspace() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    let w = dir.path();
+    cli(w, &["attach", ".", "--apply"], true);
+    claim(w, "paint");
+    dir
+}
+
+fn claim(w: &Path, job: &str) {
+    cli(
+        w,
+        &["work", "claim", job, "sam", job, "--brief", "Proof"],
+        true,
+    );
+}
+
+fn checkpoint(w: &Path, job: &str, body: &str) {
+    fs::write(w.join(format!("Handoffs/{job}.md")), body).unwrap();
+    cli(w, &["work", "checkpoint", job, "sam", "checked"], true);
+}
+
+fn memory(w: &Path, command: &str) -> Value {
+    serde_json::from_str(&cli(w, &["memory", command, "studio"], true)).unwrap()
+}
+
+#[test]
+fn memory_requires_a_valid_opt_in_and_stores_only_a_reference() {
+    let dir = workspace();
+    let w = dir.path();
+    checkpoint(w, "paint", PROOF);
+    cli(w, READ, false);
+    let folder = w.join(".okhema/memory");
+    assert!(!folder.exists());
+    for name in ["Studio", "..", "a/b", r"a\b", "nul"] {
+        cli(
+            w,
+            &["memory", "enable", name, "paint", "--limits", LIMITS],
+            false,
+        );
+    }
+    cli(
+        w,
+        &["memory", "enable", "studio", "absent", "--limits", LIMITS],
+        false,
+    );
+    cli(w, ENABLE, true);
+    let read = memory(w, "read");
+    assert_eq!(read["name"], "studio");
+    assert_eq!(read["job"], "paint");
+    assert_eq!(read["limits"], LIMITS);
+    assert_eq!(read["enabled"], true);
+    assert_eq!(read["action_authorized"], false);
+    assert_eq!(read["source"], SOURCE);
+    assert_eq!(read["sha256"], format!("{:x}", Sha256::digest(PROOF)));
+    assert!(read["date"].is_string());
+    assert_eq!(read["handoff"], PROOF);
+    let status = memory(w, "status");
+    assert!(!read["receipt"].as_str().unwrap().is_empty());
+    assert_eq!(status["receipt"], read["receipt"]);
+    assert!(!status.to_string().contains("cobalt"));
+    assert_eq!(fs::read_dir(&folder).unwrap().count(), 1);
+    let record = fs::read_to_string(folder.join("studio.json")).unwrap();
+    assert!(!record.contains("cobalt"));
+}
+
+#[test]
+fn only_the_latest_explicit_checkpoint_of_an_active_job_is_readable() {
+    let dir = workspace();
+    let w = dir.path();
+    cli(w, ENABLE, true);
+    cli(w, READ, false);
+    checkpoint(w, "paint", "Print the cobalt proof.");
+    assert_eq!(memory(w, "read")["handoff"], "Print the cobalt proof.");
+    fs::write(w.join(SOURCE), PROOF).unwrap();
+    cli(w, READ, false);
+    cli(w, &["work", "snapshot", "paint", "sam"], true);
+    cli(w, READ, false);
+    checkpoint(w, "paint", PROOF);
+    assert_eq!(memory(w, "read")["handoff"], PROOF);
+    fs::remove_file(w.join(SOURCE)).unwrap();
+    cli(w, READ, false);
+    fs::write(w.join(SOURCE), "Print the cobalt proof.").unwrap();
+    cli(w, READ, false);
+    fs::write(w.join(SOURCE), PROOF).unwrap();
+    cli(w, &["work", "done", "paint", "sam", "proof checked"], true);
+    fs::write(w.join(SOURCE), PROOF).unwrap();
+    cli(w, READ, false);
+}
+
+#[test]
+fn a_checkpoint_pause_or_reselection_invalidates_old_writers() {
+    let dir = workspace();
+    let w = dir.path();
+    claim(w, "frame");
+    checkpoint(w, "frame", "Measure the frame.");
+    checkpoint(w, "paint", "Draft.");
+    cli(w, ENABLE, true);
+    let select = |job: &str, read: &Value, success| {
+        let receipt = read["receipt"].as_str().unwrap();
+        cli(
+            w,
+            &["memory", "select", "studio", job, "--previous", receipt],
+            success,
+        );
+    };
+    let first = memory(w, "read");
+    checkpoint(w, "paint", PROOF);
+    select("frame", &first, false);
+    let corrected = memory(w, "read");
+    assert_eq!(corrected["handoff"], PROOF);
+    checkpoint(w, "paint", PROOF);
+    select("frame", &corrected, false);
+    let current = memory(w, "read");
+    cli(w, &["memory", "off", "studio"], true);
+    cli(w, READ, false);
+    let paused = memory(w, "status");
+    assert_eq!(paused["enabled"], false);
+    assert!(!paused.to_string().contains("paint"));
+    cli(
+        w,
+        &["memory", "resume", "studio", "--limits", "Print"],
+        false,
+    );
+    cli(w, READ, false);
+    cli(w, &["memory", "resume", "studio", "--limits", LIMITS], true);
+    select("frame", &current, false);
+    let resumed = memory(w, "read");
+    assert_eq!(resumed["handoff"], PROOF);
+    select("frame", &resumed, true);
+    select("paint", &resumed, false);
+    assert_eq!(memory(w, "read")["handoff"], "Measure the frame.");
+}
+
+#[test]
+fn long_handoffs_require_full_review_without_a_truncated_excerpt() {
+    let dir = workspace();
+    let w = dir.path();
+    cli(w, ENABLE, true);
+    let exact = format!("cobalt{}🎨", "x".repeat(1792));
+    checkpoint(w, "paint", &exact);
+    assert_eq!(memory(w, "read")["handoff"], exact);
+    for body in [exact + "!", format!("cobalt{}", "x".repeat(128 * 1024 - 6))] {
+        checkpoint(w, "paint", &body);
+        let read = memory(w, "read");
+        assert!(!read["review_required"].as_str().unwrap().is_empty());
+        assert_eq!(read["source"], SOURCE);
+        assert_eq!(read["sha256"], format!("{:x}", Sha256::digest(&body)));
+        assert!(read["handoff"].is_null() && !read.to_string().contains("cobalt"));
+    }
+    checkpoint(w, "paint", &format!("cobalt{}", "x".repeat(128 * 1024 - 5)));
+    cli(w, READ, false);
+}
+
+#[test]
+fn a_copied_reference_cannot_enable_another_workspace() {
+    let original = workspace();
+    let other = workspace();
+    for dir in [&original, &other] {
+        checkpoint(dir.path(), "paint", PROOF);
+    }
+    cli(original.path(), ENABLE, true);
+    let folder = ".okhema/memory";
+    fs::create_dir(other.path().join(folder)).unwrap();
+    let reference = ".okhema/memory/studio.json";
+    fs::copy(
+        original.path().join(reference),
+        other.path().join(reference),
+    )
+    .unwrap();
+    cli(other.path(), READ, false);
+}
+
+#[test]
+fn restoring_old_bytes_after_a_different_snapshot_needs_a_checkpoint() {
+    let dir = workspace();
+    let w = dir.path();
+    cli(w, ENABLE, true);
+    checkpoint(w, "paint", PROOF);
+    for body in ["Review cancelled. Hold all work.", PROOF] {
+        fs::write(w.join(SOURCE), body).unwrap();
+        cli(w, &["work", "snapshot", "paint", "sam"], true);
+    }
+    cli(w, READ, false);
+    checkpoint(w, "paint", PROOF);
+    assert_eq!(memory(w, "read")["handoff"], PROOF);
+}
+
+#[test]
+fn unresolved_actions_withhold_the_original_next_step() {
+    let dir = workspace();
+    let w = dir.path();
+    cli(w, ENABLE, true);
+    checkpoint(w, "paint", PROOF);
+    // A successful process with no valid receipt leaves an unresolved action.
+    cli(
+        w,
+        &[
+            "work",
+            "run",
+            "paint",
+            "sam",
+            "--once",
+            "proof",
+            "--",
+            env!("CARGO_BIN_EXE_okhema"),
+            "--version",
+        ],
+        false,
+    );
+    cli(w, READ, false);
+}
+
+#[test]
+fn linked_evidence_is_withheld() {
+    let dir = workspace();
+    let w = dir.path();
+    cli(w, ENABLE, true);
+    checkpoint(w, "paint", PROOF);
+    fs::hard_link(w.join(SOURCE), w.join("alias.md")).unwrap();
+    cli(w, READ, false);
+}
+
+#[test]
+fn an_applied_next_step_is_not_reissued() {
+    let dir = workspace();
+    let w = dir.path();
+    cli(w, ENABLE, true);
+    checkpoint(w, "paint", "Draft ready.\n## Next\nRender the proof.");
+    let python = if cfg!(windows) { "python" } else { "python3" };
+    let receipt = r#"print('{"key":"draft","state":"applied","receipt":"file-15"}')"#;
+    cli(
+        w,
+        &[
+            "work", "run", "paint", "sam", "--once", "draft", "--", python, "-I", "-c", receipt,
+        ],
+        true,
+    );
+    cli(w, READ, false);
+    checkpoint(w, "paint", PROOF);
+    assert_eq!(memory(w, "read")["handoff"], PROOF);
+}

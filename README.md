@@ -7,7 +7,7 @@
 
 <div align="center">
 
-[Watch in 1080p](https://micahrobertson.com/assets/okhema.mp4) · [Install](#install) · [Download](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.5) · [Try it locally](#try-it-locally) · [Setup](INSTALL.md#your-first-workspace) · [Integrations](docs/architecture.md#bring-your-own-components)
+[Watch in 1080p](https://micahrobertson.com/assets/okhema.mp4) · [Install](#install) · [Download](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.5) · [Memory](#project-memory) · [Try it locally](#try-it-locally) · [Setup](INSTALL.md#your-first-workspace) · [Integrations](docs/architecture.md#bring-your-own-components)
 
 </div>
 
@@ -16,6 +16,20 @@
 **Okhema is a local workspace for AI agents.** Your projects stay in their own folders. The [tools you connect](docs/architecture.md#bring-your-own-components) can share project rules, see who’s reserved each file and pick up unfinished work from the last saved checkpoint.
 
 One Rust executable keeps the job history and test results in a local SQLite database. Each handoff is a Markdown file you can open in any text editor. Your chats, accounts and permissions stay with each tool.
+
+## Project Memory
+
+**“Continue the badge order.”**
+
+The last conversation is gone. The count changed yesterday. The new agent runs `okhema memory read studio` and opens the handoff the previous writer checked in.
+
+> **Eight confirmed, one waiting.** The paper labels smeared. Wax pencil passed the water test. Prepare badge eight. Keep printing on hold until the proof is signed.
+
+You choose the job once. Each normal checkpoint keeps the same name current. Okhema checks the original file against the recorded fingerprint on every read. If someone edits it without a new checkpoint, the next agent gets a warning instead of yesterday’s answer.
+
+One small local reference. Your existing Markdown. No extra service, model or chat import. The agent needs to run the read and check its permission to act.
+
+[**Try the two-terminal example →**](docs/memory.md) · Source preview for local Solo workspaces. The alpha.5 downloads predate Memory.
 
 ## Why I built Okhema
 

@@ -212,50 +212,6 @@ fn access(path: &Path) -> Result<Access> {
     })
 }
 
-#[cfg(unix)]
-fn linked(file: &Path) -> io::Result<bool> {
-    use std::os::unix::fs::MetadataExt;
-    Ok(file.metadata()?.nlink() > 1)
-}
-
-#[cfg(windows)]
-fn linked(path: &Path) -> io::Result<bool> {
-    use std::os::windows::io::AsRawHandle;
-    // std's Windows MetadataExt::number_of_links is still unstable.
-    #[repr(C)]
-    #[derive(Default)]
-    struct StandardInfo {
-        allocation: i64,
-        end: i64,
-        links: u32,
-        deleting: u8,
-        directory: u8,
-    }
-    unsafe extern "system" {
-        fn GetFileInformationByHandleEx(
-            handle: *mut std::ffi::c_void,
-            class: i32,
-            info: *mut StandardInfo,
-            size: u32,
-        ) -> i32;
-    }
-    let file = fs::File::open(path)?;
-    let mut info = StandardInfo::default();
-    // FileStandardInfo (1) fills this structure while the handle is live.
-    if unsafe {
-        GetFileInformationByHandleEx(
-            file.as_raw_handle(),
-            1,
-            &mut info,
-            size_of::<StandardInfo>() as u32,
-        )
-    } == 0
-    {
-        return Err(io::Error::last_os_error());
-    }
-    Ok(info.links > 1)
-}
-
 fn state(root: &Path, path: &str) -> Result<Option<FileState>> {
     let Some(file) = automation::checked_path(root, path)? else {
         return Ok(None);
@@ -655,7 +611,7 @@ fn prepare<'a>(root: &Path, options: &'a Options) -> Result<Review<'a>> {
                     "Conflict: read-only {path}; leave permissions intact."
                 ));
             }
-            if linked(&root.join(path))? {
+            if fsutil::has_hard_links(&root.join(path))? {
                 r.blockers.push(format!(
                     "Conflict: {path} has a hard link; changing it may affect another file."
                 ));
@@ -689,7 +645,9 @@ pub fn review(root: &Path, options: &Options, show: Option<&str>) -> Result<()> 
 pub(crate) fn copy_access(source: &Path, target: &Path) -> Result<()> {
     let permissions = fs::metadata(source)?.permissions();
     ensure!(
-        !linked(source)? && !permissions.readonly() && !linked(target)?,
+        !fsutil::has_hard_links(source)?
+            && !permissions.readonly()
+            && !fsutil::has_hard_links(target)?,
         "refuse linked or read-only file"
     );
     #[cfg(windows)]
@@ -805,7 +763,10 @@ fn apply(review: &Review, dir: &Path) -> Result<()> {
         );
         let mut file = if review.inputs[path].is_some() {
             // Keep the owner's file identity, ACLs and executable mode.
-            ensure!(!linked(&target)?, "hard link added to {path}");
+            ensure!(
+                !fsutil::has_hard_links(&target)?,
+                "hard link added to {path}"
+            );
             fs::OpenOptions::new()
                 .write(true)
                 .truncate(true)

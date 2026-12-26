@@ -33,6 +33,7 @@ mod harness;
 #[path = "Core/Evidence/health.rs"]
 mod health;
 mod mcp;
+mod memory;
 mod net;
 #[path = "Core/Permissions/mod.rs"]
 mod plugins;
@@ -271,6 +272,9 @@ enum Action {
     /// Coordinate changes across threads
     #[command(subcommand)]
     Work(work::Work),
+    /// Follow a selected job's verified handoff in a local Solo workspace
+    #[command(subcommand)]
+    Memory(memory::Command),
     /// Coordinate work through the installed adapter on an enrolled host
     #[command(subcommand)]
     Shared(enrolled::Shared),
@@ -724,6 +728,13 @@ fn execute(root: &Path, mut db: Connection, command: Action) -> Result<()> {
         Action::Plugin(cmd) => plugins::run(&db, root, cmd),
         Action::App(cmd) => app::run(&mut db, root, cmd),
         Action::Work(cmd) => work::run(&mut db, root, cmd),
+        Action::Memory(cmd) => {
+            ensure!(
+                matches!(setup::load(root)?.work, work::Backend::Local { .. }),
+                "Memory requires a local Solo workspace"
+            );
+            memory::run(&mut db, root, cmd)
+        }
         Action::Doctor => setup::doctor(root, &db),
         Action::Snapshot { ref file } => {
             setup::prepare_output(root, file)?;
