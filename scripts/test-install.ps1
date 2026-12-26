@@ -33,6 +33,14 @@ try {
     Test-InstallerResult 'Archive checksum mismatch'
     if (Test-Path -LiteralPath $exe) { throw 'Bad archive installed' }
 
+    $env:OKHEMA_INSTALL_DIR = Join-Path $trial 'occupied'
+    [void][IO.Directory]::CreateDirectory($env:OKHEMA_INSTALL_DIR)
+    $old = Join-Path $env:OKHEMA_INSTALL_DIR (Split-Path $exe -Leaf)
+    [IO.File]::WriteAllText($old, 'keep')
+    Test-InstallerResult 'Keeping the existing'
+    if ([IO.File]::ReadAllText($old) -ne 'keep') { throw 'Existing file changed' }
+
+    $env:OKHEMA_INSTALL_DIR = $bin
     $env:OKHEMA_ARCHIVE = $Archive
     Test-InstallerResult
     $hash = (Get-FileHash -LiteralPath $exe).Hash
@@ -49,12 +57,6 @@ try {
     & $exe trial swarm art --apply
     if ($LASTEXITCODE -or !(Get-Item art/studio/Projects/orbit/relic.svg).Length) { throw 'Demo failed' }
 
-    $env:OKHEMA_INSTALL_DIR = Join-Path $trial 'occupied'
-    [void][IO.Directory]::CreateDirectory($env:OKHEMA_INSTALL_DIR)
-    $old = Join-Path $env:OKHEMA_INSTALL_DIR (Split-Path $exe -Leaf)
-    [IO.File]::WriteAllText($old, 'keep')
-    Test-InstallerResult 'Keeping the existing'
-    if ([IO.File]::ReadAllText($old) -ne 'keep') { throw 'Existing file changed' }
     Write-Host "Verified checksum refusal, install, repeat, release, demo and collision in $trial"
 } finally {
     Pop-Location
