@@ -68,9 +68,13 @@
         if ($bin -notin ($env:Path -split ';')) { $env:Path += ";$bin" }
     }
     Write-Host "Okhema $version installed at $dest"
-    if ((Get-Command okhema -ErrorAction SilentlyContinue).Source -eq $dest) {
-        Write-Host 'Next: okhema guide'
-    } else {
-        Write-Host "Run the installed copy directly with & `"$dest`" guide"
-    }
+    $installed = (Get-Command okhema -ErrorAction SilentlyContinue).Source
+    $cmd = if ($installed -eq $dest) { 'okhema' } else { "& '" + $dest.Replace("'", "''") + "'" }
+    Write-Host 'Try an offline handoff in a local folder outside cloud sync.'
+    Write-Host 'Preview first. The second command creates okhema-demo. The third shows who finished the work.'
+    Write-Host "$cmd trial swarm okhema-demo"
+    Write-Host "$cmd trial swarm okhema-demo --apply"
+    Write-Host "$cmd -C okhema-demo/studio work show lens"
+    Write-Host 'For your own workspace, run the interactive guide.'
+    Write-Host "$cmd guide"
 }

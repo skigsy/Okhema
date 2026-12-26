@@ -7,7 +7,7 @@
 
 <div align="center">
 
-[Watch in 1080p](https://micahrobertson.com/assets/okhema.mp4) · [Install](#install) · [Download](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.4) · [Try it locally](#try-it-locally) · [Setup](INSTALL.md) · [Integrations](docs/architecture.md#bring-your-own-components)
+[Watch in 1080p](https://micahrobertson.com/assets/okhema.mp4) · [Install](#install) · [Download](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.4) · [Try it locally](#try-it-locally) · [Setup](INSTALL.md#your-first-workspace) · [Integrations](docs/architecture.md#bring-your-own-components)
 
 </div>
 
@@ -43,20 +43,30 @@ irm https://raw.githubusercontent.com/skigsy/Okhema/main/install.ps1 | iex
 curl -fsSL https://raw.githubusercontent.com/skigsy/Okhema/main/install.sh | sh
 ```
 
-The [Windows](install.ps1) and [Mac/Linux](install.sh) scripts verify the download and install a single executable. No workspace or service is created. [Installation options](INSTALL.md#install-the-command) include manual downloads and source builds.
+The [Windows](install.ps1) and [Mac/Linux](install.sh) scripts check the download and install one executable. They leave your projects alone. [Manual downloads and other options](INSTALL.md#install-the-command)
 
 ## Try it locally
 
-Watch two workers build [one illustration](HORIZON.md#make-one-thing-together) and hand off a file. Preview the demo, then run it in a new folder outside cloud sync.
+Watch two workers build [one illustration](HORIZON.md#make-one-thing-together), then see how another worker picks up the unfinished piece. The demo runs offline.
+
+Use a local folder outside cloud sync. If your terminal can’t find `okhema`, use the commands printed by the installer. On macOS and Linux you can also run `export PATH="$HOME/.local/bin:$PATH"` in this terminal.
+
+**Preview** what will happen. This creates nothing.
 
 ```sh
 okhema trial swarm okhema-demo
-okhema trial swarm okhema-demo --apply
 ```
 
-If your Mac or Linux terminal can’t find `okhema`, use `~/.local/bin/okhema` in its place.
+**Run the demo** and read the handoff.
 
-Open the SVG at the path Okhema prints. The demo runs offline. To work on your own project, run `okhema guide` or [set up a workspace](INSTALL.md#fast-path-solo-setup-default).
+```sh
+okhema trial swarm okhema-demo --apply
+okhema -C okhema-demo/studio work show lens
+```
+
+Open the `relic.svg` file Okhema prints. The handoff shows who saved the iris, who took over and how they checked it. To run it again, replace `okhema-demo` with a new folder name in all three commands.
+
+[**Start your own workspace**](INSTALL.md#your-first-workspace) or run `okhema guide` for a guided setup.
 
 ## How it fits together
 

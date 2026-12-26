@@ -21,7 +21,16 @@ function Test-InstallerResult([string]$ExpectedError) {
         if (!$LASTEXITCODE -or ($result | Out-String) -notmatch $ExpectedError) {
             throw "Expected '$ExpectedError'. Got $result"
         }
-    } elseif ($LASTEXITCODE) { throw "Installation failed. $result" }
+    } elseif ($LASTEXITCODE) { throw "Installation failed. $result" } else {
+        # A custom location must work without changing PATH.
+        $command = if ($IsWindows) { "& '$exe'" } else { "'$exe'" }
+        foreach ($step in 'trial swarm okhema-demo', 'trial swarm okhema-demo --apply',
+                          '-C okhema-demo/studio work show lens', 'guide') {
+            if ($result -cnotcontains "$command $step") {
+                throw "Missing next step for $command $step. Got $result"
+            }
+        }
+    }
 }
 
 [void][IO.Directory]::CreateDirectory($trial)
@@ -52,12 +61,39 @@ try {
 
     $release = & $exe release | Out-String
     if ($LASTEXITCODE -or $release -notmatch $hash) { throw 'Installed build identity mismatch' }
-    & $exe trial swarm art | Out-Null
-    if ($LASTEXITCODE -or (Test-Path art)) { throw 'Demo preview failed or made changes' }
-    & $exe trial swarm art --apply
-    if ($LASTEXITCODE -or !(Get-Item art/studio/Projects/orbit/relic.svg).Length) { throw 'Demo failed' }
+    & $exe trial swarm okhema-demo | Out-Null
+    if ($LASTEXITCODE -or (Test-Path okhema-demo)) { throw 'Demo preview failed or made changes' }
+    & $exe trial swarm okhema-demo --apply
+    if ($LASTEXITCODE -or !(Get-Item okhema-demo/studio/Projects/orbit/relic.svg).Length) { throw 'Demo failed' }
+    $handoff = & $exe -C okhema-demo/studio work show lens | Out-String
+    if ($LASTEXITCODE -or $handoff -notmatch 'transfer' -or $handoff -notmatch 'Verified the saved iris') {
+        throw 'The handoff does not show the transfer and verification'
+    }
 
-    Write-Host "Verified checksum refusal, install, repeat, release, demo and collision in $trial"
+    & $exe init MyWorkspace --preview | Out-Null
+    if ($LASTEXITCODE -or (Test-Path MyWorkspace)) { throw 'Workspace preview failed or made changes' }
+    & $exe init MyWorkspace --apply | Out-Null
+    if ($LASTEXITCODE -or !(Test-Path MyWorkspace/START_HERE.md)) { throw 'Workspace setup failed' }
+    $health = & $exe -C MyWorkspace doctor | Out-String
+    if ($LASTEXITCODE -or $health -notmatch 'Ready') { throw 'New workspace is not ready' }
+
+    $project = 'My Project'
+    $source = Join-Path $project 'README.md'
+    [void][IO.Directory]::CreateDirectory((Join-Path $trial $project))
+    Set-Content -LiteralPath $source -Value '# Project notes'
+    $sourceHash = (Get-FileHash -LiteralPath $source).Hash
+    & $exe -C MyWorkspace adopt $project me | Out-Null
+    if ($LASTEXITCODE -or (Test-Path 'MyWorkspace/Projects/My Project.md')) { throw 'Adoption preview failed' }
+    & $exe -C MyWorkspace adopt $project me --apply | Out-Null
+    if ($LASTEXITCODE) { throw 'Adoption failed' }
+    $brief = & $exe -C MyWorkspace brief | Out-String
+    if ($LASTEXITCODE -or $brief -notmatch 'My Project' -or !(Test-Path 'MyWorkspace/Projects/My Project.md')) {
+        throw 'Project missing from the new workspace'
+    }
+    if (@(Get-ChildItem -LiteralPath $project -Force).Count -ne 1 -or
+        (Get-FileHash -LiteralPath $source).Hash -ne $sourceHash) { throw 'Source project changed' }
+
+    Write-Host "Verified checksum refusal, install, repeat, release, demo, workspace, project and collision in $trial"
 } finally {
     Pop-Location
     $env:OKHEMA_INSTALL_DIR, $env:OKHEMA_ARCHIVE = $previous

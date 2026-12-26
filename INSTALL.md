@@ -2,6 +2,8 @@
 
 # Install Okhema
 
+[Install the command](#install-the-command) · [Your first workspace](#your-first-workspace) · [Setup with an AI assistant](#with-an-ai-assistant)
+
 **Already using an earlier workspace?** Start with the [transition and recovery instructions](UPDATE.md) before changing it.
 
 ## Install the command
@@ -28,7 +30,46 @@ This builds the current main branch. For a checkout, use `cargo build --release 
 
 **Remove the command.** Delete only the installed executable and remove its PATH entry if the installer added it. For a Cargo installation, run `cargo uninstall okhema`. Keep any workspace and its own `.okhema` directory together.
 
+## Your first workspace
+
+Run these commands in a terminal from a local folder outside cloud sync. Keep the demo separate. If you already have a workspace, [check it before making changes](UPDATE.md).
+
+**Preview a new folder.** Pick a name that doesn’t exist yet. Use the same name throughout.
+
+```sh
+okhema init MyWorkspace --preview
+```
+
+**Create it** if the preview looks right. The workspace holds your instructions, project list and work history. No service starts.
+
+```sh
+okhema init MyWorkspace --apply
+okhema -C MyWorkspace doctor
+okhema -C MyWorkspace brief
+```
+
+Look for `Ready`. An empty project list is normal. Open `MyWorkspace/START_HERE.md` for a tour.
+
+**Bring in one project** if you have one. Keep the same terminal open. Replace `"My Project"` with the path to your project, relative to your current folder or absolute. Replace `me` with the name of the person who looks after it.
+
+```sh
+okhema -C MyWorkspace adopt "My Project" me
+```
+
+Check the folder in the preview. If you want Okhema to index its Markdown and text files locally, repeat the command with `--apply`. The original project stays where it is.
+
+```sh
+okhema -C MyWorkspace adopt "My Project" me --apply
+okhema -C MyWorkspace brief
+```
+
+You should see your project and the path to its notes under `Projects`. Next time, open a new chat in `MyWorkspace` and ask it to run `okhema brief` and tell you what it can pick up. [Try a handoff](docs/walkthrough.md#switch-clients-mid-job) when you’re ready.
+
 ## Set up a workspace
+
+### With an AI assistant
+
+The rest of this guide is for the assistant helping you set up. If you’re working in a terminal, you can stop here.
 
 Set up a local workspace and **prove one real handoff between chats**. Preview changes before you write. Ask one question at a time, skip anything the owner already answered and start here.
 **"What would you like your next chat to know without you explaining it again?"**

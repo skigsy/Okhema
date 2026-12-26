@@ -63,8 +63,19 @@
     fi
     printf 'Okhema %s installed at %s\n' "$version" "$dest"
     if [ "$(command -v okhema || true)" = "$dest" ]; then
-        printf 'Next: okhema guide\n'
+        cmd=okhema
+    elif [ -z "${OKHEMA_INSTALL_DIR:-}" ]; then
+        cmd='"$HOME/.local/bin/okhema"'
+        printf '%s\n' 'To use okhema by name in this terminal, run export PATH="$HOME/.local/bin:$PATH"'
     else
-        printf 'Next: "%s" guide\nAdd %s to your PATH to use okhema by name.\n' "$dest" "$bin"
+        cmd="'$(printf '%s' "$dest" | sed "s/'/'\\\\''/g")'"
     fi
+    printf '%s\n' \
+        'Try an offline handoff in a local folder outside cloud sync.' \
+        'Preview first. The second command creates okhema-demo. The third shows who finished the work.' \
+        "$cmd trial swarm okhema-demo" \
+        "$cmd trial swarm okhema-demo --apply" \
+        "$cmd -C okhema-demo/studio work show lens" \
+        'For your own workspace, run the interactive guide.' \
+        "$cmd guide"
 )
