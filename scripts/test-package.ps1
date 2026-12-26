@@ -24,8 +24,11 @@ try {
     $name = if ($IsWindows) { 'okhema.exe' } else { 'okhema' }
     $exe = Join-Path $trial "package/$name"
     $build = Get-Content package/build.json -Raw | ConvertFrom-Json
-    foreach ($f in 'source.zip','release.txt','LICENSE','THIRD-PARTY-NOTICES.txt','COPYRIGHT-library.html','UPDATE.md','RELEASES.md','packages.md') {
+    foreach ($f in 'SOURCE.txt','release.txt','LICENSE','THIRD-PARTY-NOTICES.txt','COPYRIGHT-library.html','UPDATE.md','RELEASES.md','packages.md') {
         if (!(Get-Item -LiteralPath "package/$f").Length) { throw "Missing $f" }
+    }
+    if ((Get-Content package/SOURCE.txt -Raw).Trim() -cne "https://github.com/skigsy/Okhema/archive/$Commit.zip") {
+        throw 'Unexpected source revision'
     }
     if ($build.commit -ne $Commit -or (Get-FileHash $exe).Hash -ne $build.sha256) { throw 'Candidate identity mismatch' }
     if ((& $exe release | Out-String) -notmatch $build.sha256) { throw 'Runtime digest mismatch' }

@@ -1,5 +1,7 @@
 # Okhema 0.5.0-alpha.4 · native work checks · schema 13
 
+This is the first packaged preview. It adds native downloads alongside the source build. Each archive includes the executable, license notices, a build receipt and a link to the exact source. Installing the CLI creates no workspace or service. Existing users should keep their current executable and [review any workspace change](UPDATE.md) separately.
+
 The `release` receipt describes this build and its Solo schema. Use `okhema workspace` to check the active workspace schema. An independently enrolled shared host uses schema 1000013 and its own deployment receipt. Keep its approved adapter and executable together.
 
 Use the `okhema` command and `.okhema/` for new workspaces. Keep each older ledger with its original binary. See [transition notes](UPDATE.md). Schema 13 adds waiting dispatches to the active attempt view. A pending decision or failed read blocks further writes. A fresh read must confirm ownership, run identity and clearance before work resumes. Uncertain dispatches need writer proof to close. Conflicting delegation receipts cannot authorize writes. Expired assessments require explicit renewal and interrupted writers require independent stop confirmation.

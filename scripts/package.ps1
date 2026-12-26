@@ -41,7 +41,9 @@ try {
         signing = $signature
     } | ConvertTo-Json | Set-Content "$work/build.json" -Encoding utf8NoBOM
     & $exe release | Set-Content "$work/release.txt" -Encoding utf8NoBOM
-    git archive --format=zip --output="$work/source.zip" $revision
+    # Keep media and the source tree out of the executable download.
+    "https://github.com/skigsy/Okhema/archive/$revision.zip" |
+        Set-Content -LiteralPath "$work/SOURCE.txt" -Encoding ascii
     Assert-Source
     if ($IsWindows) {
         $archive = Join-Path $dest "$stem.zip"

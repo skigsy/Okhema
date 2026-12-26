@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        os: [windows-latest, ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -20,8 +20,12 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked --release
+        env:
+          TMPDIR: ${{ runner.temp }}
       - name: Package and rehearse recovery
         shell: pwsh
+        env:
+          TMPDIR: ${{ runner.temp }}
         run: ./scripts/package.ps1 -Output "$env:RUNNER_TEMP/packages"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
