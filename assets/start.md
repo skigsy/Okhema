@@ -10,7 +10,7 @@ New projects go in {folder}. Open {map_link} for source roots, dependencies and 
 
 Different tools look in different places: Claude Code reads `CLAUDE.md`, Gemini CLI reads `GEMINI.md`, Cursor reads `.cursor/rules/okhema.mdc` and GitHub Copilot reads `.github/copilot-instructions.md`. All four point to the same `AGENTS.md` and `SOUL.md`. Edit the shared instructions there.
 
-- Run `okhema brief` at the start of a new chat to see projects, active owners, recent handoffs, checkpoints and system health. The local ledger shows all open handoffs and five recent closed ones. For older jobs, look in `Handoffs/done/` (local MCP: `blueprint_audit` on that folder). Use the filename without `.md` as the ID for `work show ID` or `work_show`.
+- Start with the requested project. For an authorized continuation in a private local Solo workspace, follow the pickup instructions in SOUL.md. Use `okhema brief` only when you need an authorized workspace overview. The local ledger shows all open handoffs and five recent closed ones. For older jobs, look in `Handoffs/done/` (local MCP: `blueprint_audit` on that folder). Use the filename without `.md` as the ID for `work show ID` or `work_show`.
 - `Source only` means a folder is listed for indexing by `okhema run-checks` but has no project card. To preview a project, run `okhema adopt PATH OWNER` with its folder and owner. Only repeat with `--apply` after approval. That indexes its notes, registers its folder, writes a card in {folder} and lists the folder in `Systems/map.md`. Run a suggested check with `okhema verify NAME -- COMMAND`. Its exit code becomes the evidence in `report` and `brief`.
 - Run `okhema work status` to see who owns each change. Run `okhema work --help` for the claim, check, checkpoint, messaging and completion commands.
 - Use `okhema index PATH` on an approved Markdown or text file or folder. Rerun it on the folder to pick up edits and deletions. `okhema find "phrase"` locates lines, and `--json` returns citations with the file's SHA-256 and character offsets.
@@ -61,7 +61,7 @@ Each claim creates Handoffs/ID.md. Keep it short: what finished and changed firs
 
 ## Switching clients mid-job
 
-Run `okhema brief` and `okhema work show ID` on the same workspace. Compare the handoff with the latest receipts. A disconnected chat is not proof the writer stopped. Verify the writer and any workers stopped before `work transfer ID OLD NEW "stop evidence" --writer-stopped`. Check the exact path again before writing.
+Run `okhema work show ID` in the same workspace. Compare the handoff with the latest receipts. A disconnected chat is not proof the writer stopped. Verify the writer and any workers stopped before `work transfer ID OLD NEW "stop evidence" --writer-stopped`. Check the exact path again before writing.
 
 For approved external actions use `work run ID OWNER --once KEY -- ADAPTER` with a stable business key and a trusted receipt adapter. If unconfirmed, ignore the old Next step. On the host use `work reconcile ID OWNER KEY -- LOOKUP` with a separate read-only destination lookup. Only retry after definitive absence, with the original key and command. For unkeyed failures, `--retry-safe` requires independent verification that repetition is safe. Never guess from the exit code.
 

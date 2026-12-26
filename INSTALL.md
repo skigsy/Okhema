@@ -63,7 +63,7 @@ okhema -C MyWorkspace adopt "My Project" me --apply
 okhema -C MyWorkspace brief
 ```
 
-You should see your project and the path to its notes under `Projects`. Next time, open a new chat in `MyWorkspace` and ask it to run `okhema brief` and tell you what it can pick up. [Try a handoff](docs/walkthrough.md#switch-clients-mid-job) when you’re ready.
+You should see your project and the path to its notes under `Projects`. For [Project Memory](docs/memory.md), start the next chat with the project you want to continue. Use `okhema brief` when you want an overview of the workspace. [Try a handoff](docs/walkthrough.md#switch-clients-mid-job) when you’re ready.
 
 ## Set up a workspace
 

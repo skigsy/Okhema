@@ -3,7 +3,7 @@
 
 //! A local name selects one job. The ledger and the original handoff supply the evidence.
 use crate::{fsutil, work};
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use rusqlite::{Connection, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -27,6 +27,8 @@ pub enum Command {
     },
     /// Verify the selected job's checkpoint and read its original handoff
     Read { name: String },
+    /// Read the sole selected handoff for an exact active claim, e.g. Projects/studio
+    Pickup { scope: String },
     /// Show the restrictions and current receipt without reading the handoff
     Status { name: String },
     /// Select an active job using the current receipt
@@ -93,6 +95,20 @@ fn read_file(path: &Path, max: u64) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
+fn check_name(name: &str) -> Result<()> {
+    ensure!(
+        name.len() <= 64
+            && name.starts_with(|c: char| c.is_ascii_alphanumeric())
+            && name
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"-_".contains(&b))
+            && fsutil::safe_filename_part(name)
+            && !matches!(name, "com0" | "lpt0"),
+        "use a lowercase memory name starting with a letter or digit"
+    );
+    Ok(())
+}
+
 fn check_limits(limits: &str) -> Result<()> {
     ensure!(
         !limits.trim().is_empty()
@@ -148,27 +164,66 @@ fn receipt(db: &Connection, job: &str, bytes: &[u8]) -> Result<String> {
     Ok(format!("{:x}", hash.finalize()))
 }
 
+// Only the exact reservation supplied by the writer can select a private handoff.
+// Scope aliases can reserve extra paths for coordination, including other projects.
+fn pickup(
+    db: &Connection,
+    root: &Path,
+    dir: &Path,
+    workspace: &str,
+    scope: &str,
+) -> Result<(Reference, Vec<u8>)> {
+    let key = work::scope(scope)?;
+    let aliases = work::checked_aliases(db, root)?;
+    let job: String = db
+        .prepare("SELECT job FROM scopes JOIN jobs ON id=job WHERE path=? AND state='active'")?
+        .query_one([&key], |row| row.get(0))
+        .context("pickup needs one active job with this exact scope")?;
+    if !aliases.digest().is_empty() {
+        let inputs: String = db.query_row(
+            "SELECT json_extract(note,'$.inputs') FROM events WHERE job=? AND action='scope-aliases' ORDER BY rowid DESC LIMIT 1",
+            [&job], |row| row.get(0),
+        )?;
+        ensure!(
+            serde_json::from_str::<Vec<String>>(&inputs)?.contains(&key),
+            "use the original claimed scope"
+        );
+    }
+
+    // A second name can carry different limits, even when paused. Never pick a winner.
+    check_dir(dir)?;
+    let mut selected = None;
+    for entry in fs::read_dir(dir)? {
+        let path = entry?.path();
+        if !path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("json"))
+        {
+            continue;
+        }
+        let name = path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .context("invalid memory name")?;
+        check_name(name)?;
+        let (item, bytes) = load(&path, name)?;
+        ensure!(
+            item.workspace == workspace,
+            "reference belongs to another workspace"
+        );
+        if item.job == job {
+            ensure!(
+                selected.is_none(),
+                "multiple selections for this job. Review their limits"
+            );
+            selected = Some((item, bytes));
+        }
+    }
+    selected.context("no selection for this job. Keep current holds in force")
+}
+
 pub fn run(db: &mut Connection, root: &Path, cmd: Command) -> Result<()> {
     use Command::*;
-    let name = match &cmd {
-        Enable { name, .. }
-        | Read { name }
-        | Status { name }
-        | Select { name, .. }
-        | Off { name }
-        | Resume { name, .. } => name,
-    };
-    ensure!(
-        name.len() <= 64
-            && name.starts_with(|c: char| c.is_ascii_alphanumeric())
-            && name
-                .bytes()
-                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"-_".contains(&b))
-            && fsutil::safe_filename_part(name)
-            && !matches!(name.as_str(), "com0" | "lpt0"),
-        "use a lowercase memory name starting with a letter or digit"
-    );
-
     // Keep the reference and its checkpoint read under the same lock as work checkpoint.
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let workspace: String =
@@ -179,8 +234,23 @@ pub fn run(db: &mut Connection, root: &Path, cmd: Command) -> Result<()> {
     check_dir(root)?;
     check_dir(&state)?;
     let dir = state.join("memory");
+    let (name, resolved) = match &cmd {
+        Pickup { scope } => {
+            let found = pickup(&tx, root, &dir, &workspace, scope)?;
+            (found.0.name.clone(), Some(found))
+        }
+        Enable { name, .. }
+        | Read { name }
+        | Status { name }
+        | Select { name, .. }
+        | Off { name }
+        | Resume { name, .. } => (name.clone(), None),
+    };
+    check_name(&name)?;
     let path = dir.join(format!("{name}.json"));
-    let (mut item, mut bytes) = if let Enable { job, limits, .. } = &cmd {
+    let (mut item, mut bytes) = if let Some(selected) = resolved {
+        selected
+    } else if let Enable { job, limits, .. } = &cmd {
         active(&tx, job)?;
         check_limits(limits)?;
         if let Err(e) = fs::create_dir(&dir)
@@ -197,7 +267,7 @@ pub fn run(db: &mut Connection, root: &Path, cmd: Command) -> Result<()> {
             Reference {
                 version: 1,
                 workspace: workspace.clone(),
-                name: name.clone(),
+                name,
                 job: job.clone(),
                 limits: limits.clone(),
                 enabled: true,
@@ -207,7 +277,7 @@ pub fn run(db: &mut Connection, root: &Path, cmd: Command) -> Result<()> {
         )
     } else {
         check_dir(&dir)?;
-        load(&path, name)?
+        load(&path, &name)?
     };
 
     ensure!(
@@ -218,10 +288,16 @@ pub fn run(db: &mut Connection, root: &Path, cmd: Command) -> Result<()> {
     let changed = match cmd {
         Enable { .. } => true,
         Status { .. } => false,
-        Read { .. } => {
+        Read { .. } | Pickup { .. } => {
             ensure!(item.enabled, "memory is paused");
             output = recall::read(&tx, root, &item.job)?;
             ensure!(output.is_object(), "invalid memory evidence");
+            if let Pickup { scope } = &cmd {
+                ensure!(
+                    pickup(&tx, root, &dir, &workspace, scope)?.1 == bytes,
+                    "selection changed during pickup"
+                );
+            }
             false
         }
         Select { job, previous, .. } => {

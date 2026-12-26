@@ -36,11 +36,14 @@ $file = Join-Path $studio 'Handoffs/proof.md'
 & $Executable -C $studio work check proof one Projects/proof | Out-Null
 Set-Content -LiteralPath $file -Value $note -Encoding utf8NoBOM -NoNewline
 & $Executable -C $studio work checkpoint proof one 'Checked the count and hold' | Out-Null
-$read = & $Executable -C $studio memory read studio | ConvertFrom-Json
+$named = & $Executable -C $studio memory read studio
+$scoped = & $Executable -C $studio memory pickup Projects/proof
+if ($scoped -cne $named) { throw 'Scope pickup differs from the selected handoff' }
+$read = $scoped | ConvertFrom-Json
 if ($read.job -cne 'proof' -or $read.handoff -cne $note -or $read.limits -cne $limits -or
     $read.sha256 -ne (Get-FileHash $file).Hash -or !$read.receipt -or
     $read.action_authorized -isnot [bool] -or $read.action_authorized) { throw 'Memory readback failed' }
 & $Executable -C $studio memory off studio | Out-Null
 $paused = & $Executable -C $studio memory status studio | ConvertFrom-Json
 if ($paused.enabled -isnot [bool] -or $paused.enabled -or $paused.job) { throw 'Memory pause failed' }
-Write-Host "Verified Project Memory from a fresh process and paused recall"
+Write-Host "Verified Project Memory from a fresh process and paused recall. Scope pickup matched the named read."

@@ -1,11 +1,11 @@
 # {title}
 
-<!-- Okhema job {id}. Replace each comment. Open with what finished and what changed: versions, files and where the evidence is. A few sentences is enough. -->
+<!-- Okhema job {id}. Replace each comment. Lead with what finished or changed. Merge duplicates. For decisions, give the scope, date, original source, stated reason and any exceptions. Mark what was corrected, superseded or withdrawn. -->
 
 ## Verification
 
-<!-- What you ran or checked, with receipts. Name anything you did not verify. -->
+<!-- Say what failed, what you verified and how, and what remains untested. Link the receipts. -->
 
 ## Next
 
-<!-- The next action for whoever continues. Start the line with "Blocked:" when something stops progress. -->
+<!-- Give the next action first. Note open questions and holds. Start a blocked step with "Blocked:" and say what would clear it. -->

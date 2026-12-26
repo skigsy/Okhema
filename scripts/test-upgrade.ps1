@@ -6,15 +6,15 @@ param([Parameter(Mandatory)][string]$Candidate, [Parameter(Mandatory)][string]$P
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 
-# Pinned published alpha.5 packages. Never apply a plan to a caller-supplied workspace.
+# Pinned published alpha.6 packages. Never apply a plan to a caller-supplied workspace.
 $known = @{
-    'aarch64-apple-darwin.tar.gz' = 'c08f63d5922f4b5237bd079dc8eb97b3517e0608874cca2ed7799574ec145a9b'
-    'aarch64-unknown-linux-gnu.tar.gz' = 'bdcec2c20f94eba6a667cf49f49f2ca07185d6650de9c193e0726b5c39ab5aae'
-    'x86_64-apple-darwin.tar.gz' = '2ea55d1ff76b9f223e43b658848f5c01fe46bc79dc9f597b6f3cfdf94627eb51'
-    'x86_64-pc-windows-msvc.zip' = '411a2489785d147f19c2945b326aeba1dfa41e9f60624b15c1774dda2a1c4b9f'
-    'x86_64-unknown-linux-gnu.tar.gz' = '530ab45879f7a178de98909197d39fdf72d62c4c5a37f57aaaad754e060aaa50'
+    'aarch64-apple-darwin.tar.gz' = '4e30e0cf8cad01fab671b24662da75dedc171e4fc310709e87c728b9769a0216'
+    'aarch64-unknown-linux-gnu.tar.gz' = 'd1c9f6e38296512bd909bd021d323705acf9224ed735671862d44bf5ff33b126'
+    'x86_64-apple-darwin.tar.gz' = '990e338d1708137bd492aeaf842626ca0a938994adb84fbf8d9d6991cffe7fb3'
+    'x86_64-pc-windows-msvc.zip' = '3ac2b3ca310bce5cc0f8026fa76140da68f3c5f880c2a940a883713803a5723b'
+    'x86_64-unknown-linux-gnu.tar.gz' = 'e5f4e842e9a729a3ad14881e2103a9d463785227d9ede500006a3368681470f1'
 }
-$target = (Split-Path $PreviousArchive -Leaf) -replace '^okhema-0\.5\.0-alpha\.5-', ''
+$target = (Split-Path $PreviousArchive -Leaf) -replace '^okhema-0\.5\.0-alpha\.6-', ''
 if ((Get-FileHash -LiteralPath $PreviousArchive).Hash -ne $known[$target]) { throw 'Previous package mismatch' }
 # Keep SQLite backup paths short even when the installer itself is testing a nested path.
 $folder = Join-Path ([IO.Path]::GetTempPath()) "up-$([IO.Path]::GetRandomFileName())"
@@ -67,7 +67,7 @@ $upgraded = "$copyRoot/$binary"
 & $upgraded -C $copyRoot work check check reviewer Projects/proof | Out-Null
 Set-Content "$copyRoot/Handoffs/check.md" 'Use wax pencil.' -NoNewline
 & $upgraded -C $copyRoot work checkpoint check reviewer 'Material verified' | Out-Null
-$read = & $upgraded -C $copyRoot memory read studio | ConvertFrom-Json
+$read = & $upgraded -C $copyRoot memory pickup Projects/proof | ConvertFrom-Json
 if ($read.handoff -cne 'Use wax pencil.' -or $read.limits -cne 'No printing') { throw 'Upgraded recall failed' }
 # The rehearsal has no live writers and no migrations. Restore the two replaced files.
 foreach ($file in $binary, $build) {
@@ -93,4 +93,4 @@ foreach ($path in ($plan.inputs.Keys + $restored.inputs.Keys | Sort-Object -Uniq
         $before.sha256 -cne $after.sha256 -or $before.access_sha256 -cne $after.access_sha256 -or
         $before.readonly -ne $after.readonly) { throw "Rollback mismatch for $path" }
 }
-Write-Host "Verified alpha.5 upgrade and rollback with original handoff and artwork. Plan $hash"
+Write-Host "Verified alpha.6 upgrade and rollback with original handoff and artwork. Plan $hash"

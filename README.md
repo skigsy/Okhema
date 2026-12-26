@@ -19,17 +19,21 @@ One Rust executable keeps the job history and test results in a local SQLite dat
 
 ## Project Memory
 
-**“Continue the badge order.”**
+**Switch agents halfway through a job. Keep the part you already figured out.**
 
-The last conversation is gone. The count changed yesterday. The new agent runs `okhema memory read studio` and opens the handoff the previous writer checked in.
+> **You** · Continue the badge order.
+>
+> **New agent** · Eight are confirmed. The ninth is still waiting. Paper labels smeared in the water test, so I’ll use wax pencil for badge eight. Printing stays on hold until you sign the proof.
 
-> **Eight confirmed, one waiting.** The paper labels smeared. Wax pencil passed the water test. Prepare badge eight. Keep printing on hold until the proof is signed.
+The new agent never saw the conversation. It found the correction, the failed test and the printing hold in the same [Markdown handoff](docs/memory.md#try-a-handoff) the first agent saved.
 
-Turn on Memory for a project once. A participating agent can handle setup, pickup and saving. Each ordinary checkpoint on the selected job keeps the handoff current. Okhema checks the original file against the recorded fingerprint on every read. If someone edits it without a new checkpoint, the next agent gets a warning instead of yesterday’s answer.
+Turn on Memory once for a project in a private Solo workspace. The working agent updates the handoff at normal checkpoints. The next agent can use the project’s exact work scope to find it. Okhema checks the original against the last checkpoint before showing it. Change the file without a checkpoint and the read stops.
 
-The handoff is the only note to write. Memory adds a small local reference. No new service, model or chat import. The next agent must follow the project instructions and check its permission to act.
+**One handoff. No second notebook.** You own the files. No chat import, extra model or background service. Each tool needs workspace access and must follow your project instructions. A remembered preference never grants permission.
 
-[**Set it up with your agent →**](docs/memory.md#let-your-agent-handle-it) · [Try it in two terminals](docs/memory.md#try-a-handoff) · Available in local Solo workspaces.
+[**Let your agent set it up →**](docs/memory.md#let-your-agent-handle-it) · [Try it in two terminals](docs/memory.md#try-a-handoff)
+
+*Scope pickup is in the alpha.7 source preview. The alpha.6 download supports [pickup by name](docs/memory.md#try-a-handoff).*
 
 ## Why I built Okhema
 

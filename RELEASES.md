@@ -1,4 +1,14 @@
-# Okhema 0.5.0-alpha.6 · Project Memory · schema 13
+# Okhema 0.5.0-alpha.7 · Continue by project · schema 13
+
+In a private local Solo workspace, a participating agent can run `okhema memory pickup Projects/studio` to find the one selected handoff for that exact active claim. The working agent keeps the existing Markdown handoff current. A reader gets the same checkpoint, limits and receipt as a named read. The command cannot approve an action or transfer ownership.
+
+**Since alpha.6** — New workspaces include pickup and checkpoint instructions. Existing workspaces can review the optional instruction changes separately. Owner edits stay under owner control. The new template asks for the reason behind a decision, its exceptions and what changed. Older handoffs are left in place.
+
+**Compatibility** — No migration, new dependency, model, background process or automatic enrollment. The alpha.6 named commands and reference format remain available. Shared and remote workspaces are unchanged. A paused or ambiguous selection, an indirect alias or a stale checkpoint cannot supply a handoff through pickup.
+
+**Verify and roll back** — Check the executable fingerprint and `okhema release`. In a disposable workspace, compare pickup with the named read, then pause the selection and check that neither returns the note. Follow [UPDATE.md](UPDATE.md) before updating. Retain the stopped workspace backup, matching executable and previous instructions together. With alpha.6 use `memory read NAME` for the original workflow.
+
+## Okhema 0.5.0-alpha.6 · Project Memory · schema 13
 
 Give a job a name you can use across sessions. In a local Solo workspace, run `okhema memory enable studio proof --limits "Draft only"` for an active job called `proof`. Save the handoff with the usual `work checkpoint`. A different tool can now run `okhema memory read studio` to recover the verified original, limits and evidence.
 

@@ -208,6 +208,7 @@ fn restoring_old_bytes_after_a_different_snapshot_needs_a_checkpoint() {
         cli(w, &["work", "snapshot", "paint", "sam"], true);
     }
     cli(w, READ, false);
+    cli(w, &["memory", "pickup", "paint"], false);
     checkpoint(w, "paint", PROOF);
     assert_eq!(memory(w, "read")["handoff"], PROOF);
 }
@@ -263,6 +264,125 @@ fn an_applied_next_step_is_not_reissued() {
         true,
     );
     cli(w, READ, false);
+    cli(w, &["memory", "pickup", "paint"], false);
     checkpoint(w, "paint", PROOF);
     assert_eq!(memory(w, "read")["handoff"], PROOF);
+}
+
+#[test]
+fn pickup_matches_only_the_exact_normalized_claim() {
+    let dir = workspace();
+    let w = dir.path();
+    checkpoint(w, "paint", PROOF);
+    cli(w, ENABLE, true);
+    cli(
+        w,
+        &[
+            "work",
+            "claim",
+            "frame",
+            "sam",
+            "Projects/Studio",
+            "--brief",
+            "Frame",
+        ],
+        true,
+    );
+    checkpoint(w, "frame", "Measure the frame.");
+    let pickup = &["memory", "pickup", r"PROJECTS\studio"];
+    cli(w, pickup, false);
+    cli(
+        w,
+        &["memory", "enable", "mount", "frame", "--limits", LIMITS],
+        true,
+    );
+    assert_eq!(
+        cli(w, pickup, true),
+        cli(w, &["memory", "read", "mount"], true)
+    );
+    for scope in [
+        "projects",
+        "projects/studio/art",
+        "projects/studio2",
+        "studio",
+        "frame",
+    ] {
+        cli(w, &["memory", "pickup", scope], false);
+    }
+}
+
+#[test]
+fn pickup_follows_the_latest_checkpoint_and_its_receipt() {
+    let dir = workspace();
+    let w = dir.path();
+    let pickup = &["memory", "pickup", "paint"];
+    cli(w, ENABLE, true);
+    cli(w, pickup, false);
+    checkpoint(w, "paint", "Draft cobalt proof.");
+    let first: Value = serde_json::from_str(&cli(w, pickup, true)).unwrap();
+    assert_eq!(first, memory(w, "read"));
+    fs::write(w.join(SOURCE), PROOF).unwrap();
+    cli(w, pickup, false);
+    checkpoint(w, "paint", PROOF);
+    let current: Value = serde_json::from_str(&cli(w, pickup, true)).unwrap();
+    assert_eq!(current, memory(w, "read"));
+    assert_eq!(current["handoff"], PROOF);
+    assert_ne!(current["receipt"], first["receipt"]);
+}
+
+#[test]
+fn pickup_refuses_paused_and_ambiguous_selections() {
+    let dir = workspace();
+    let w = dir.path();
+    let pickup = &["memory", "pickup", "paint"];
+    checkpoint(w, "paint", PROOF);
+    cli(w, ENABLE, true);
+    cli(w, &["memory", "off", "studio"], true);
+    cli(w, pickup, false);
+    cli(
+        w,
+        &["memory", "enable", "second", "paint", "--limits", LIMITS],
+        true,
+    );
+    cli(w, pickup, false);
+    cli(w, &["memory", "resume", "studio", "--limits", LIMITS], true);
+    cli(w, pickup, false);
+}
+
+#[test]
+fn pickup_cannot_skip_a_malformed_reference_to_choose_another() {
+    let dir = workspace();
+    let w = dir.path();
+    checkpoint(w, "paint", PROOF);
+    cli(w, ENABLE, true);
+    fs::write(w.join(".okhema/memory/other.json"), "{").unwrap();
+    cli(w, &["memory", "pickup", "paint"], false);
+    assert_eq!(memory(w, "read")["handoff"], PROOF);
+}
+
+#[test]
+fn pickup_rejects_implicit_aliases_and_changed_policy() {
+    let dir = tempfile::tempdir().unwrap();
+    let w = dir.path();
+    cli(w, &["attach", ".", "--apply"], true);
+    let aliases = w.join(".okhema/scope-aliases.json");
+    fs::write(
+        &aliases,
+        r#"{"groups":[["projects/studio","repo/studio"]]}"#,
+    )
+    .unwrap();
+    cli(
+        w,
+        &[
+            "work", "claim", "paint", "sam", "Projects", "--brief", "Studio",
+        ],
+        true,
+    );
+    checkpoint(w, "paint", PROOF);
+    cli(w, ENABLE, true);
+    cli(w, &["memory", "pickup", "repo/studio"], false);
+    let pickup = &["memory", "pickup", "Projects"];
+    assert_eq!(cli(w, pickup, true), cli(w, READ, true));
+    fs::remove_file(aliases).unwrap();
+    cli(w, pickup, false);
 }
