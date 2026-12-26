@@ -4,11 +4,11 @@
 
 [Install the command](#install-the-command) · [Your first workspace](#your-first-workspace) · [Setup with an AI assistant](#with-an-ai-assistant)
 
-**Already using an earlier workspace?** Start with the [transition and recovery instructions](UPDATE.md) before changing it.
+**Already using an earlier workspace?** Start with the [transition and recovery instructions](UPDATE.md) before changing it. Keep the local path short, especially on Windows. Deeply nested folders can prevent SQLite from opening the backup. Stop if the backup or preview fails.
 
 ## Install the command
 
-For a new installation, use the [one-command installer](README.md#install) or [download an archive](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.5). The installer checks SHA-256 for both the archive and executable, runs a version check and installs only the command. It leaves an identical copy alone and refuses to replace a different file. It never creates a workspace.
+For a new installation, use the [one-command installer](README.md#install) or [download an archive](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.6). The installer checks SHA-256 for both the archive and executable, runs a version check and installs only the command. It leaves an identical copy alone and refuses to replace a different file. It never creates a workspace.
 
 | System | Default location |
 | --- | --- |
@@ -205,6 +205,8 @@ giving it the job ID. Have it find the owner, latest verified result and
 next safe step. For [interrupted external actions](docs/walkthrough.md#switch-clients-mid-job),
 use a disposable destination and verify its records independently. Never
 test a switch by repeating a real purchase, shipment or send.
+
+For optional [Project Memory](docs/memory.md#let-your-agent-handle-it) in a local Solo workspace, have the agent set up one approved project and verify pickup in a fresh session. Leave all other jobs alone.
 
 Keep extras separate. Preview `sync-harnesses`
 and review targets and snippets before applying. Import only completed

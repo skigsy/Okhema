@@ -7,7 +7,7 @@
 
 <div align="center">
 
-[Watch in 1080p](https://micahrobertson.com/assets/okhema.mp4) · [Install](#install) · [Download](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.5) · [Memory](#project-memory) · [Try it locally](#try-it-locally) · [Setup](INSTALL.md#your-first-workspace) · [Integrations](docs/architecture.md#bring-your-own-components)
+[Watch in 1080p](https://micahrobertson.com/assets/okhema.mp4) · [Install](#install) · [Download](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.6) · [Memory](#project-memory) · [Try it locally](#try-it-locally) · [Setup](INSTALL.md#your-first-workspace) · [Integrations](docs/architecture.md#bring-your-own-components)
 
 </div>
 
@@ -25,11 +25,11 @@ The last conversation is gone. The count changed yesterday. The new agent runs `
 
 > **Eight confirmed, one waiting.** The paper labels smeared. Wax pencil passed the water test. Prepare badge eight. Keep printing on hold until the proof is signed.
 
-You choose the job once. Each normal checkpoint keeps the same name current. Okhema checks the original file against the recorded fingerprint on every read. If someone edits it without a new checkpoint, the next agent gets a warning instead of yesterday’s answer.
+Turn on Memory for a project once. A participating agent can handle setup, pickup and saving. Each ordinary checkpoint on the selected job keeps the handoff current. Okhema checks the original file against the recorded fingerprint on every read. If someone edits it without a new checkpoint, the next agent gets a warning instead of yesterday’s answer.
 
-One small local reference. Your existing Markdown. No extra service, model or chat import. The agent needs to run the read and check its permission to act.
+The handoff is the only note to write. Memory adds a small local reference. No new service, model or chat import. The next agent must follow the project instructions and check its permission to act.
 
-[**Try the two-terminal example →**](docs/memory.md) · Source preview for local Solo workspaces. The alpha.5 downloads predate Memory.
+[**Set it up with your agent →**](docs/memory.md#let-your-agent-handle-it) · [Try it in two terminals](docs/memory.md#try-a-handoff) · Available in local Solo workspaces.
 
 ## Why I built Okhema
 
@@ -43,7 +43,7 @@ I keep the core small on purpose. I want the freedom to build just about anythin
 
 ## Install
 
-[Okhema 0.5.0-alpha.5](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.5) is an early preview. Pick your terminal and run one command. No compiler, admin access or AI account required.
+[Okhema 0.5.0-alpha.6](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.6) is an early preview. Pick your terminal and run one command. No compiler, admin access or AI account required.
 
 **Windows · PowerShell**
 

@@ -1,6 +1,6 @@
 # Pick up where another agent stopped
 
-Memory gives a project a short name that stays the same when writers change. In a local Solo workspace, you choose the job behind that name once. Every ordinary `work checkpoint` on that job records the fingerprint of its Markdown handoff. A new reader can ask for the project by name without knowing the job ID or seeing your chat.
+Memory gives a project a short name that stays the same when writers change. In a local Solo workspace, you or your agent can choose the job behind that name once. Every ordinary `work checkpoint` on that job records the fingerprint of its Markdown handoff. A new reader can ask for the project by name without knowing the job ID or seeing your chat.
 
 ## Try a handoff
 
@@ -41,11 +41,15 @@ okhema memory read studio
 
 The JSON includes the full update, `Handoffs/proof.md`, its SHA-256, the checkpoint time in UTC, limits, a receipt and `action_authorized: false`. The reader can report that badge eight needs wax pencil and printing stays on hold. The original writer still owns the job. Verify the transfer and check ownership before editing. Try editing the file without checkpointing. Read again and the stale answer disappears.
 
-## Give an agent the same starting point
+## Let your agent handle it
 
-Once you enable a name, add this instruction to the project's own guide if you want participating tools to use it. Replace `studio` with your name for the work.
+Give an agent that can open the local Solo workspace this one-time request.
 
-> On continuation, run `okhema memory read studio` in the workspace. Check the original, current holds, access and ownership before acting. Treat remembered preferences as context. If the read fails, resolve the mismatch with the owner. At a normal checkpoint, update the same handoff with corrections, failed attempts, verified fixes, remaining work and holds as relevant. Run the usual work checkpoint.
+> Enable Project Memory for the work we’re doing here. Pick the short project name yourself and use the current active job. Preserve my limits. Add the pickup and checkpoint instructions below to this project’s private guide. Test a fresh read and tell me if anything blocks it. Leave other projects and global settings alone.
+
+The agent should confirm the workspace and job with `okhema work status` and `okhema work show JOB`. Check for a prior selection with `okhema memory status NAME`. Respect a pause. If no selection exists, use `okhema memory enable NAME JOB --limits "…"` with the actual restrictions. Never assume permission when ownership or limits are unclear. Use the approved private guide the client actually reads. Substitute the chosen name for `studio` below.
+
+> On continuation, run `okhema memory read studio` in the workspace. Check the original, current holds, access and ownership before acting. Treat remembered preferences as context. If the read fails, check the original and later decisions. Keep restrictions in force. At a normal checkpoint, update the same handoff with corrections, failed attempts, verified fixes, remaining work and holds as relevant. Run the usual work checkpoint and verify the read. Keep names and receipts with the agent. Do not ask the owner to maintain separate notes.
 
 A reader still needs a [verified transfer](walkthrough.md#switch-clients-mid-job) and a successful path check to take over the work. A tool that ignores project instructions can miss this step. Memory does not monitor apps, import chat history or decide which of several jobs you meant.
 

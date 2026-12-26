@@ -3,10 +3,11 @@
 # Exercise both installers against the native package on their respective hosts.
 #requires -Version 7.2
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Archive)
+param([Parameter(Mandatory)][string]$Archive, [string]$PreviousArchive)
 
 $ErrorActionPreference = 'Stop'
 $Archive = (Resolve-Path -LiteralPath $Archive).Path
+if ($PreviousArchive) { $PreviousArchive = (Resolve-Path -LiteralPath $PreviousArchive).Path }
 $repo = Split-Path $PSScriptRoot
 $trial = Join-Path ([IO.Path]::GetTempPath()) "okhema install $([guid]::NewGuid())"
 $bin = Join-Path $trial 'bin with spaces'
@@ -90,6 +91,15 @@ try {
     if (@(Get-ChildItem -LiteralPath $project -Force).Count -ne 1 -or
         (Get-FileHash -LiteralPath $source).Hash -ne $sourceHash) { throw 'Source project changed' }
 
+    if ($env:GITHUB_ACTIONS -eq 'true' -and !$PreviousArchive) {
+        $previousName = (Split-Path $Archive -Leaf).Replace('okhema-0.5.0-alpha.6-', 'okhema-0.5.0-alpha.5-')
+        if ($previousName -notmatch '^okhema-0\.5\.0-alpha\.5-[a-z0-9_.-]+$') { throw 'Unexpected archive name' }
+        $PreviousArchive = Join-Path $trial $previousName
+        Invoke-WebRequest "https://github.com/skigsy/Okhema/releases/download/v0.5.0-alpha.5/$previousName" -OutFile $PreviousArchive
+    }
+    if ($PreviousArchive) {
+        & "$PSScriptRoot/test-upgrade.ps1" -Candidate $exe -PreviousArchive $PreviousArchive
+    }
     Write-Host "Verified checksum refusal, install, repeat, release, demo, workspace, project and collision in $trial"
 } finally {
     Pop-Location
