@@ -1,8 +1,13 @@
-<a href="https://micahrobertson.com/assets/okhema.mp4"><img src="docs/media/hero.webp" width="100%" alt="Okhema · Many agents. One workspace. Watch the 51-second film."></a>
+<a href="https://micahrobertson.com/assets/okhema.mp4">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/hero.webp">
+    <img src="docs/media/facets.webp" width="100%" alt="Okhema · Many agents. One workspace. Watch agents share projects, switch tools and pick up where they left off. Open the 51-second film in 1080p.">
+  </picture>
+</a>
 
 <div align="center">
 
-[Watch the film](https://micahrobertson.com/assets/okhema.mp4) · [Install](#install) · [Download](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.4) · [Try it locally](#try-it-locally) · [Setup](INSTALL.md) · [Integrations](docs/architecture.md#bring-your-own-components)
+[Watch in 1080p](https://micahrobertson.com/assets/okhema.mp4) · [Install](#install) · [Download](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.4) · [Try it locally](#try-it-locally) · [Setup](INSTALL.md) · [Integrations](docs/architecture.md#bring-your-own-components)
 
 </div>
 
