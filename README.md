@@ -2,7 +2,7 @@
 
 <div align="center">
 
-[Watch the film](https://micahrobertson.com/assets/okhema.mp4) · [Download source](https://github.com/skigsy/Okhema/archive/refs/heads/main.zip) · [Try it locally](#try-it-locally) · [Setup](INSTALL.md) · [Integrations](docs/architecture.md#bring-your-own-components)
+[Watch the film](https://micahrobertson.com/assets/okhema.mp4) · [Install](#install) · [Download](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.4) · [Try it locally](#try-it-locally) · [Setup](INSTALL.md) · [Integrations](docs/architecture.md#bring-your-own-components)
 
 </div>
 
@@ -22,18 +22,36 @@ There’s a real sense of security in that. I can try whatever comes out next wi
 
 I keep the core small on purpose. I want the freedom to build just about anything on top of it. Most days I can leave the foundation alone.
 
-## Try it locally
+## Install
 
-[Okhema 0.5.0-alpha.4](RELEASES.md) is a source preview for Windows, macOS and Linux. You’ll need Git, Rust, Cargo and a native C toolchain.
+[Okhema 0.5.0-alpha.4](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.4) is an early preview. Pick your terminal and run one command. No compiler, admin access or AI account required.
 
-From the source folder, preview the [offline demo](HORIZON.md#make-one-thing-together), then run it. Use a new folder on a local disk outside cloud sync.
+**Windows · PowerShell**
 
-```sh
-cargo run --locked -- trial swarm ../okhema-demo
-cargo run --locked -- trial swarm ../okhema-demo --apply
+```powershell
+irm https://raw.githubusercontent.com/skigsy/Okhema/main/install.ps1 | iex
 ```
 
-The scripted demo runs offline once dependencies are installed. No AI account is required. To use your own project, [set up a workspace](INSTALL.md).
+**macOS or Linux · Terminal**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/skigsy/Okhema/main/install.sh | sh
+```
+
+The [Windows](install.ps1) and [Mac/Linux](install.sh) scripts verify the download and install a single executable. No workspace or service is created. [Installation options](INSTALL.md#install-the-command) include manual downloads and source builds.
+
+## Try it locally
+
+Watch two workers build [one illustration](HORIZON.md#make-one-thing-together) and hand off a file. Preview the demo, then run it in a new folder outside cloud sync.
+
+```sh
+okhema trial swarm okhema-demo
+okhema trial swarm okhema-demo --apply
+```
+
+If your Mac or Linux terminal can’t find `okhema`, use `~/.local/bin/okhema` in its place.
+
+Open the SVG at the path Okhema prints. The demo runs offline. To work on your own project, run `okhema guide` or [set up a workspace](INSTALL.md#fast-path-solo-setup-default).
 
 ## How it fits together
 
@@ -61,7 +79,7 @@ New workspaces start in Solo mode with no background service. You choose which t
 
 **Keep your workspace private.** Handoffs, snapshots and the search index can contain source text and paths. Give each tool only the access it needs.
 
-[Design decisions](docs/decisions.md) · [Build and contribute](CONTRIBUTING.md) · [Review a package](docs/packages.md) · [Update or roll back](UPDATE.md)
+[Design decisions](docs/decisions.md) · [Download source](https://github.com/skigsy/Okhema/archive/refs/heads/main.zip) · [Build and contribute](CONTRIBUTING.md) · [Review a package](docs/packages.md) · [Update or roll back](UPDATE.md)
 
 ## License
 

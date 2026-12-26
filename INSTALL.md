@@ -4,11 +4,37 @@
 
 **Already using an earlier workspace?** Start with the [transition and recovery instructions](UPDATE.md) before changing it.
 
+## Install the command
+
+For a new installation, use the [one-command installer](README.md#install) or [download an archive](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.4). The installer checks SHA-256 for both the archive and executable, runs a version check and installs only the command. It leaves an identical copy alone and refuses to replace a different file. It never creates a workspace.
+
+| System | Default location |
+| --- | --- |
+| Windows x64, PowerShell | `%LOCALAPPDATA%\Programs\Okhema\okhema.exe` |
+| macOS, Apple silicon or Intel | `~/.local/bin/okhema` |
+| Linux, x64 or ARM64 with glibc | `~/.local/bin/okhema` |
+
+Run `okhema --version` to check the result. On Windows the default installer adds its directory to the current session and the user PATH when possible. On macOS and Linux the installer leaves shell profiles alone. If your terminal can't find the command, use `"$HOME/.local/bin/okhema" guide` or run `export PATH="$HOME/.local/bin:$PATH"` in that terminal.
+
+For a different folder, set `OKHEMA_INSTALL_DIR` to an absolute local path before installing. This leaves PATH alone. For an offline install, save the matching installer and archive, set `OKHEMA_ARCHIVE` to the archive's full path and run the saved script. The scripts and archives are unsigned. You can [inspect the packages](docs/packages.md) and run the extracted executable directly.
+
+**Build from source.** With Rust, Cargo, Git and a native C toolchain installed, run this from any directory.
+
+```sh
+cargo install --git https://github.com/skigsy/Okhema --locked okhema
+```
+
+This builds the current main branch. For a checkout, use `cargo build --release --locked` with a build cache outside the source folder.
+
+**Remove the command.** Delete only the installed executable and remove its PATH entry if the installer added it. For a Cargo installation, run `cargo uninstall okhema`. Keep any workspace and its own `.okhema` directory together.
+
+## Set up a workspace
+
 Set up a local workspace and **prove one real handoff between chats**. Preview changes before you write. Ask one question at a time, skip anything the owner already answered and start here.
 **"What would you like your next chat to know without you explaining it again?"**
 
-- **Already installed?** Switch to [UPDATE.md](UPDATE.md). Don't run setup again.
-- **Source-only prerequisite:** Building `okhema` locally requires **Rust, Cargo, Git, and a native C toolchain** (`cargo build --release --locked` into a local build cache). Check with read-only commands first; ask before any machine-wide installs.
+- **Already have a workspace?** Follow [UPDATE.md](UPDATE.md) before changing it. If you just installed the command, continue with your first workspace.
+- **Before installing**, check for an existing executable and ask before changing PATH or installing any prerequisites.
 - **Non-negotiable guardrails:** Preview before every write, keep this checkout unchanged, never touch existing projects or global agent settings without explicit approval, never enumerate home directories or read credentials, and keep SQLite off OneDrive/Dropbox/iCloud.
 
 ## Fast-path solo setup (default)
@@ -40,17 +66,9 @@ app's MCP configuration if the user approves that exact file change.
 
 ## When a binary is needed
 
-Prefer a trusted existing local binary. Otherwise check the OS, processor,
-disk space, Rust, Cargo, Git and native build tools with read-only commands.
-Identify missing prerequisites plainly and ask before any machine-wide
-changes. With approval, obtain the source (from the current checkout, `git`
-or a GitHub source archive) and build with `cargo build --release --locked`,
-defaulting `CARGO_TARGET_DIR` to `%LOCALAPPDATA%\Okhema\build-cache` on
-Windows or `~/.cache/okhema-build` on macOS and Linux unless the user names
-another build cache. Use its `release/okhema` (`.exe` on Windows) and run
-commands for the user. For a terminal-only conversation, `okhema guide`
-offers the same choices; it prints a suggested instruction rather than
-editing a file.
+Prefer a trusted existing executable. Otherwise check the OS and processor, then use the [installer or source build](#install-the-command) with the owner's approval. If another version is installed, keep it and set `OKHEMA_INSTALL_DIR` to a separate folder for review. Verify the exact command path and `okhema release` before setup. Keep an existing workspace with its own binary.
+
+For a local source build, set `CARGO_TARGET_DIR` to `%LOCALAPPDATA%\Okhema\build-cache` on Windows or `~/.cache/okhema-build` on macOS and Linux unless the owner names another cache. Use the resulting `release/okhema` (`.exe` on Windows). In a terminal, `okhema guide` walks through setup and prints a suggested instruction.
 
 ## Minimal-touch guardrails (don't over-install)
 
