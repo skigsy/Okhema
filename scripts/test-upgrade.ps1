@@ -6,15 +6,15 @@ param([Parameter(Mandatory)][string]$Candidate, [Parameter(Mandatory)][string]$P
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 
-# Pinned published alpha.9 packages. Never apply a plan to a caller-supplied workspace.
+# Pinned published alpha.10 packages. Never apply a plan to a caller-supplied workspace.
 $known = @{
-    'aarch64-apple-darwin.tar.gz' = '3e010cf30346caebd76b038c7db5f4c61183d32dd0a58541c986a8bca9860136'
-    'aarch64-unknown-linux-gnu.tar.gz' = 'd88e301566cc1436c03c697fad4908aa38c1d41f21a87627b8b5ba9e7baa0aa3'
-    'x86_64-apple-darwin.tar.gz' = '7bfbf7be7d176119231b4293f64dea265c6843507a6929cb91bcecb762b4053f'
-    'x86_64-pc-windows-msvc.zip' = '1d8f52195f882ec4489e8dbe55546039e6ee20c4fc78ce9e86bf9ee11ce046cc'
-    'x86_64-unknown-linux-gnu.tar.gz' = '5ff2bb8ccb018f262df76d027af345c0ca46e99c5bac273b6218c17967e60e34'
+    'aarch64-apple-darwin.tar.gz' = '482e32cfc39bb31797dcae3c7e34367940ba64b1a905cb111b5d25cf587b82c3'
+    'aarch64-unknown-linux-gnu.tar.gz' = '8c1f88a2c3e8eb835e2dac580ec55055d34a87d0e02644420fa6c35fa646150c'
+    'x86_64-apple-darwin.tar.gz' = 'd84e10edcaa16255809222583942130daa439520ebd5931e4a5b1c00bb3048fe'
+    'x86_64-pc-windows-msvc.zip' = 'a412de1aed796610fd6f09265a4b9fc54b18d2e077935dbbbb2c3fb4a345d2de'
+    'x86_64-unknown-linux-gnu.tar.gz' = 'cf0b053c171708020cff2174dab973fbe78c1f43b7daef06951ef33129bd1d56'
 }
-$target = (Split-Path $PreviousArchive -Leaf) -replace '^okhema-0\.5\.0-alpha\.9-', ''
+$target = (Split-Path $PreviousArchive -Leaf) -replace '^okhema-0\.5\.0-alpha\.10-', ''
 if ((Get-FileHash -LiteralPath $PreviousArchive).Hash -ne $known[$target]) { throw 'Previous package mismatch' }
 # Keep SQLite backup paths short even when the installer itself is testing a nested path.
 $folder = Join-Path ([IO.Path]::GetTempPath()) "up-$([IO.Path]::GetRandomFileName())"
@@ -93,4 +93,4 @@ foreach ($path in ($plan.inputs.Keys + $restored.inputs.Keys | Sort-Object -Uniq
         $before.sha256 -cne $after.sha256 -or $before.access_sha256 -cne $after.access_sha256 -or
         $before.readonly -ne $after.readonly) { throw "Rollback mismatch for $path" }
 }
-Write-Host "Verified alpha.9 upgrade and rollback with original handoff and artwork. Plan $hash"
+Write-Host "Verified alpha.10 upgrade and rollback with original handoff and artwork. Plan $hash"

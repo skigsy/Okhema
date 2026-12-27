@@ -187,6 +187,27 @@ Only `--alternate` adds `search` to a successful pickup. It contains no handoff 
 - Direct matches (`assisted: false`) come first. You get up to three leads, at most one per distinct original. Each has `source`, `sha256`, a one-based `line`, `assisted` and `review_required: true`. A detected hold can add its own `restriction` with `source`, `sha256` and `line`.
 - If nothing matches, `search.state` is `no_match` and `search.leads` is empty. A word match can miss a restriction. Check every original and its limits either way. All holds remain in force.
 
+## Match a product name
+
+**Since alpha.11.** A designer calls a project CopperLeaf. The workshop writes Copper Leaf. Put the joined name in the topic and include another subject word, such as `proof`. Okhema recognizes the full name in prose and in a lowercase filename. The two parts of the name count as one word.
+
+For example, suppose the studio's current, checkpointed handoff has these two lines.
+
+~~~text
+Saved `copperleaf-proof.md`.
+Copper Leaf printing is on hold.
+~~~
+
+From that workspace, use the exact approved project scope. This example uses `Projects/studio`.
+
+~~~sh
+okhema memory pickup Projects/studio --topic "CopperLeaf proof" --alternate "CopperLeaf draft"
+~~~
+
+The first lead points to line 1. Its separate `restriction` points to line 2. Read both before deciding what to do. The filename stays text. Pickup never opens it or extends the scope. The badge trial has its own data, so this example requires a separate handoff.
+
+The spelling rule covers simple English names with internal capitals. A lone fragment like *leaf* cannot establish the name. Quoted wording still has to match literally in the search. Check the full original even when a lead is missing.
+
 ## Change or pause the selection
 
 - `okhema memory status studio` shows the current receipt and restrictions without reading the note.

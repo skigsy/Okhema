@@ -9,6 +9,98 @@ use serde_json::{Value, json};
 mod search;
 pub(super) use search::search;
 
+// Only the caller can introduce a compound name. Match a whole name even
+// when prose separates its parts, never two fragments as independent facts.
+#[derive(Default)]
+struct Products(Vec<(String, String)>);
+
+impl Products {
+    fn from_topic(topic: &str) -> Self {
+        let mut names = Self::default();
+        for word in topic.split(|c: char| !c.is_alphanumeric() && c != '_') {
+            let bytes = word.as_bytes();
+            if bytes.len() < 3
+                || !bytes[0].is_ascii_uppercase()
+                || !bytes[1].is_ascii_lowercase()
+                || !bytes.iter().all(u8::is_ascii_alphabetic)
+                || !bytes[2..].iter().any(u8::is_ascii_uppercase)
+            {
+                continue;
+            }
+            let mut spaced = String::new();
+            for (i, &b) in bytes.iter().enumerate() {
+                if i > 0
+                    && b.is_ascii_uppercase()
+                    && (bytes[i - 1].is_ascii_lowercase()
+                        || bytes.get(i + 1).is_some_and(u8::is_ascii_lowercase))
+                {
+                    spaced.push(' ');
+                }
+                spaced.push(b.to_ascii_lowercase() as char);
+            }
+            names.0.push((word.to_ascii_lowercase(), spaced));
+        }
+        names
+    }
+
+    fn fold<'a>(&self, text: &'a str) -> std::borrow::Cow<'a, str> {
+        let mut result = std::borrow::Cow::Borrowed(text);
+        for (whole, spaced) in &self.0 {
+            let inside = |c: char| c.is_alphanumeric() || c == '_';
+            let mut output = String::new();
+            let mut start = 0;
+            for (i, _) in result.match_indices(spaced) {
+                let end = i + spaced.len();
+                if !result[..i].ends_with(inside) && !result[end..].starts_with(inside) {
+                    output.push_str(&result[start..i]);
+                    output.push_str(whole);
+                    start = end;
+                }
+            }
+            if start > 0 {
+                output.push_str(&result[start..]);
+                result = std::borrow::Cow::Owned(output);
+            }
+        }
+        result
+    }
+
+    fn present(&self, text: &str) -> bool {
+        self.0.iter().all(|(name, _)| {
+            text.split(|c: char| !c.is_alphanumeric() && c != '_')
+                .any(|w| w == name)
+        })
+    }
+
+    fn visible(&self, line: &str, filenames: bool) -> String {
+        // Keep a separator where we omit markup. Otherwise "Copper URL Leaf"
+        // could become a product name. Filenames are subjects, never decisions.
+        line.split_whitespace()
+            .map(|word| {
+                if word.contains("://") {
+                    return "|";
+                }
+                let label = word.split_once("](").map_or(word, |(label, _)| label);
+                let name = label
+                    .trim_end_matches(['.', ',', ';', ':'])
+                    .trim_matches('`');
+                if !self.0.is_empty() && name.ends_with(".md") {
+                    if filenames
+                        && name
+                            .chars()
+                            .all(|c| c.is_alphanumeric() || "-_.".contains(c))
+                    {
+                        return name;
+                    }
+                    return "|";
+                }
+                if label.starts_with('`') { "|" } else { label }
+            })
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+}
+
 fn terms(text: &str) -> impl Iterator<Item = &str> {
     const SKIP: &str = "a about all and are both can change changed check continue current did for from have how latest need next now our please project resume should still the this today use was what when where which will with work would you your";
     text.split(|c: char| !c.is_alphanumeric())
@@ -166,7 +258,14 @@ fn bad_date(date: &str, line: &str) -> bool {
 
 pub(super) fn check(records: &[Evidence], topic: &str, today: &str, until: &str) -> Option<Value> {
     let query = topic.to_lowercase();
-    let mut wanted = terms(&query);
+    let products = Products::from_topic(topic);
+    let subject_query = products.fold(&query);
+    let named = if products.0.is_empty() {
+        None
+    } else {
+        Some(search::Query::new(&query, &subject_query)?)
+    };
+    let mut wanted = terms(&subject_query);
     let first = wanted.next()?;
     let second = wanted.find(|s| *s != first)?;
     if historical(&query) {
@@ -175,11 +274,22 @@ pub(super) fn check(records: &[Evidence], topic: &str, today: &str, until: &str)
     let mut hits = Vec::new();
     for item in records.iter().filter(|e| e.meta.get("same_as").is_none()) {
         for (line, date, raw) in passages(item, today) {
-            let text = raw.to_lowercase();
-            if terms(&text).any(|s| s == first) && terms(&text).any(|s| s == second) {
+            let text = if products.0.is_empty() {
+                raw.to_lowercase()
+            } else {
+                products.visible(raw, true).to_lowercase()
+            };
+            let folded = products.fold(&text);
+            if products.present(&folded)
+                && terms(&folded).any(|s| s == first)
+                && terms(&folded).any(|s| s == second)
+            {
                 // Never discard a competing numbered item to promote an older hit.
                 if (numbers(&query).next().is_some() && !numbers(&query).eq(numbers(&text)))
                     || bad_date(date, raw)
+                    || named
+                        .as_ref()
+                        .is_some_and(|q| !q.matches(&text, &folded, &query))
                 {
                     return None;
                 }
@@ -187,7 +297,11 @@ pub(super) fn check(records: &[Evidence], topic: &str, today: &str, until: &str)
                     meta: &item.meta,
                     line,
                     date,
-                    text,
+                    text: if named.is_some() {
+                        products.visible(raw, false).to_lowercase()
+                    } else {
+                        text
+                    },
                 });
             }
         }
@@ -210,7 +324,9 @@ pub(super) fn check(records: &[Evidence], topic: &str, today: &str, until: &str)
     let text = &lead.text;
     if let Some(old) = prior.filter(|h| !h.date.is_empty()) {
         reason(text)?;
-        if old.text == lead.text || subject(&old.text) != subject(text) {
+        if old.text == lead.text
+            || subject(&products.fold(&old.text)) != subject(&products.fold(text))
+        {
             return None;
         }
         check["reason"] = json!("compare");
@@ -238,6 +354,41 @@ mod tests {
             body: body.into(),
         };
         check(&[example], topic, "2028-02-15", "2028-02-29")
+    }
+
+    #[test]
+    fn compound_topics_preserve_corrections_and_reject_missing_names() {
+        assert!(
+            cue(
+                "Copper Leaf proof approved.",
+                "CopperLeaf proof only if signed"
+            )
+            .is_none()
+        );
+        assert!(cue("Saved `copperleaf-approved-proof.md`.", "CopperLeaf proof").is_none());
+        assert!(
+            cue(
+                "Copper `unrelated` Leaf proof approved.",
+                "CopperLeaf proof"
+            )
+            .is_none()
+        );
+        let text = "2028-02-01 CopperLeaf proof approved.\n2028-02-12 Copper Leaf proof revoked.";
+        let hit = cue(text, "CopperLeaf proof").unwrap();
+        assert_eq!(hit["line"], 2);
+        assert_eq!(hit["compare"]["line"], 1);
+        assert_eq!(
+            cue("Copper Leaf proof on hold.", "CopperLeaf proof").unwrap()["reason"],
+            "restriction"
+        );
+        for body in [
+            "Draft proof verified.",
+            "CopperLeafs draft proof verified.",
+            "Copper draft Leaf proof approved.",
+        ] {
+            assert!(cue(body, "draft proof CopperLeaf").is_none(), "{body}");
+        }
+        assert!(cue("Copper Leaf proof on hold.", "CopperLeaf leaf").is_none());
     }
 
     #[test]

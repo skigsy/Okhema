@@ -1,4 +1,14 @@
-# Okhema 0.5.0-alpha.10 · A second way to ask · schema 13
+# Okhema 0.5.0-alpha.11 · One name across files and notes · schema 13
+
+Ask for the CopperLeaf proof. One person saved `copperleaf-proof.md`. Another wrote “Copper Leaf printing is on hold.” A new agent can find the file reference and check the separate restriction in the same handoff.
+
+**Since alpha.10** — Use a complete mixed-case name such as `CopperLeaf` and a second subject word in [Project Memory](docs/memory.md#match-a-product-name). The compound counts once. A match on “leaf” alone cannot stand in for the product. A pickup checks the selected handoff text and never opens the named file.
+
+**Compatibility and choices** — Solo Memory stays opt-in. Schema 13 and the response format are unchanged. No migration, additional service, model, index or dependency is required. Keep the prior executable and its approved instructions together. A match is a lead. Read the originals and check every limit before action.
+
+**Verification and rollback** — Verify the executable hash and `okhema release`. Try the [two-line example](docs/memory.md#match-a-product-name) in a disposable workspace. Confirm the proof on line 1 and the separate printing hold on line 2. Omit the topic for ordinary pickup. For rollback, stop work, preserve a verified backup and follow [UPDATE.md](UPDATE.md) with the previous executable and matching workspace.
+
+## Okhema 0.5.0-alpha.10 · A second way to ask · schema 13
 
 Ask about waterproof labels. The workshop wrote “paper labels” in the test report. The reader can find the failed test and the separate instruction to wait for a signature.
 

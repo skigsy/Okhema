@@ -11,17 +11,17 @@ fn words(text: &str) -> impl Iterator<Item = &str> {
         .filter(|w| !w.is_empty())
 }
 
-struct Query<'a> {
+pub(super) struct Query<'a> {
     keys: Vec<&'a str>,
     exact: Vec<&'a str>,
 }
 
 impl<'a> Query<'a> {
-    fn new(text: &'a str) -> Option<Self> {
+    pub(super) fn new(text: &'a str, folded: &'a str) -> Option<Self> {
         if historical(text) || !text.matches('"').count().is_multiple_of(2) {
             return None;
         }
-        let mut keys: Vec<_> = terms(text).collect();
+        let mut keys: Vec<_> = terms(folded).collect();
         keys.sort_unstable();
         keys.dedup();
         let exact = words(text)
@@ -32,8 +32,8 @@ impl<'a> Query<'a> {
         (keys.len() >= 2).then_some(Self { keys, exact })
     }
 
-    fn matches(&self, text: &str, input: &str) -> bool {
-        self.keys.iter().all(|key| terms(text).any(|w| w == *key))
+    pub(super) fn matches(&self, text: &str, folded: &str, input: &str) -> bool {
+        self.keys.iter().all(|key| terms(folded).any(|w| w == *key))
             && self.exact.iter().all(|key| words(text).any(|w| w == *key))
             && input
                 .split('"')
@@ -51,16 +51,19 @@ pub(in crate::memory) fn search(
 ) -> Value {
     let input = topic.to_lowercase();
     let other = alternate.to_lowercase();
-    let Some(direct) = Query::new(&input) else {
+    let products = Products::from_topic(topic);
+    let topic_keys = products.fold(&input);
+    let alternate_keys = products.fold(&other);
+    let Some(direct) = Query::new(&input, &topic_keys) else {
         return json!({"state":"no_match","leads":[]});
     };
     // A rewording can change vocabulary, never a literal, identifier or condition.
-    let assisted = Query::new(&other).filter(|q| {
+    let assisted = Query::new(&other, &alternate_keys).filter(|q| {
         q.exact == direct.exact
             && q.keys.iter().any(|w| direct.keys.contains(w))
             && words(topic)
                 .filter(|w| w.chars().any(char::is_uppercase))
-                .all(|w| words(&other).any(|o| o == w.to_lowercase()))
+                .all(|w| words(&alternate_keys).any(|o| o == w.to_lowercase()))
             && input
                 .split('"')
                 .skip(1)
@@ -76,24 +79,31 @@ pub(in crate::memory) fn search(
             if bad_date(date, raw) {
                 continue;
             }
-            let text = raw
-                .split_whitespace()
-                .filter(|w| !w.contains("://") && !w.starts_with('`'))
-                .map(|w| w.split_once("](").map_or(w, |(label, _)| label))
-                .collect::<Vec<_>>()
-                .join(" ")
-                .to_lowercase();
-            let kind = reason(&text);
+            let text = products.visible(raw, true).to_lowercase();
+            let prose = if products.0.is_empty() {
+                std::borrow::Cow::Borrowed(text.as_str())
+            } else {
+                std::borrow::Cow::Owned(products.visible(raw, false).to_lowercase())
+            };
+            let kind = reason(&prose);
             if kind == Some("restriction") {
                 holds = [Some(line), holds[0]];
             }
-            let via = !direct.matches(&text, &input);
-            if via && !assisted.as_ref().is_some_and(|q| q.matches(&text, &other)) {
+            let folded = products.fold(&text);
+            if !products.present(&folded) {
+                continue;
+            }
+            let via = !direct.matches(&text, &folded, &input);
+            if via
+                && !assisted
+                    .as_ref()
+                    .is_some_and(|q| q.matches(&text, &folded, &other))
+            {
                 continue;
             }
             // Within one original, prefer amendments to repeated subject words.
             // On a date tie the later marked statement is worth checking first.
-            let marked = kind.is_some() || has(&text, "correction amendment instead");
+            let marked = kind.is_some() || has(&prose, "correction amendment instead");
             let rank = (date, marked, line, !via);
             best = Some(best.map_or(rank, |prev| std::cmp::max(prev, rank)));
         }
@@ -122,6 +132,70 @@ mod tests {
             body: text.into(),
         };
         search(&[sample], topic, other, "2026-04-10")
+    }
+
+    #[test]
+    fn compound_filename_and_spaced_hold_share_one_subject() {
+        let text =
+            "Saved `copperleaf-proof.md`.\nCopper Leaf printing is on hold.\nSaved `old-hold.md`.";
+        let found = find(text, "CopperLeaf proof", "CopperLeaf draft");
+        let lead = &found["leads"][0];
+        assert_eq!(lead["line"], 1);
+        assert_eq!(lead["assisted"], false);
+        assert_eq!(lead["restriction"]["line"], 2);
+        let found = find(
+            "Copper Leaf sample approved.",
+            "CopperLeaf proof",
+            "copper leaf sample",
+        );
+        assert_eq!(found["leads"][0]["assisted"], true);
+        let found = find("Copper Leaf proof ready.", "CopperLeaf proof", "");
+        assert_eq!(found["leads"][0]["line"], 1);
+    }
+
+    #[test]
+    fn compound_is_one_whole_term_and_never_relaxes_constraints() {
+        for (text, topic, other) in [
+            (
+                "Copper https://example.org Leaf proof approved.",
+                "CopperLeaf proof",
+                "",
+            ),
+            (
+                "Copper `unrelated` Leaf proof approved.",
+                "CopperLeaf proof",
+                "",
+            ),
+            ("Copper Leaf ready.", "CopperLeaf leaf", ""),
+            ("Copper Leaf ready.", "CopperLeaf", ""),
+            ("Copper Leaf proof.", "CopperLeafs proof", ""),
+            ("CopperLeafs proof.", "CopperLeaf proof", ""),
+            ("Copper Leaf proof.", "\"CopperLeaf\" proof", ""),
+            ("Leaf proof.", "CopperLeaf draft", "leaf proof"),
+            ("CopperLeaf proof.", "CopperLeaf draft", "CopperLine proof"),
+            ("Copper Leaf proof 15 kg.", "CopperLeaf proof 14 kg", ""),
+            (
+                "Copper Leaf proof.",
+                "CopperLeaf draft only",
+                "copper leaf proof",
+            ),
+            ("Copper and Leaf proof.", "CopperLeaf proof", ""),
+            ("Leaf Copper proof.", "CopperLeaf proof", ""),
+            ("CopperLeafPro proof.", "CopperLeaf proof", ""),
+            ("[file](copperleaf-proof.md)", "CopperLeaf proof", ""),
+            (
+                "https://example.org/copperleaf-proof.md",
+                "CopperLeaf proof",
+                "",
+            ),
+            ("`copperleaf-proof()`", "CopperLeaf proof", ""),
+        ] {
+            assert_eq!(
+                find(text, topic, other)["state"],
+                "no_match",
+                "{text} {topic}"
+            );
+        }
     }
 
     #[test]

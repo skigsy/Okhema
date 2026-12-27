@@ -30,7 +30,7 @@ if (!$brief.Contains('Recent handoffs') -or !$brief.Contains('lens · four · do
 Write-Host "Verified Okhema $version, welcome, work status, brief and handoff history"
 
 $limits = 'Draft only. Hold printing.'
-$note = "Corrected the count to eight. Paper labels smeared. Use wax pencil.`n`n## Next`nHold printing until the proof is signed."
+$note = "Corrected the count to eight. Paper labels smeared. Use wax pencil.`nSaved ``copperleaf-sample.md``.`n## Next`nCopper Leaf printing is on hold until the proof is signed."
 $file = Join-Path $studio 'Handoffs/proof.md'
 & $Executable -C $studio memory enable studio proof --limits $limits | Out-Null
 & $Executable -C $studio work check proof one Projects/proof | Out-Null
@@ -57,6 +57,18 @@ if ($pair.search.state -cne 'review' -or $pair.search.leads.Count -ne 1 -or
     $lead.restriction.sha256 -cne $read.sha256 -or $pair.receipt -cne $read.receipt -or
     $pair.action_authorized -ne $false) { throw 'Alternate pickup lost the original or print hold' }
 Write-Host "Verified alternate pickup and separate printing hold."
+$brand = & $Executable -C $studio memory pickup Projects/proof --topic "CopperLeaf sample" --alternate "CopperLeaf draft" | ConvertFrom-Json
+$ref = $brand.search.leads[0]
+if ($brand.search.leads.Count -ne 1 -or $ref.line -ne 2 -or $ref.assisted -ne $false -or
+    $ref.source -cne $read.source -or $ref.sha256 -cne $read.sha256 -or
+    $ref.restriction.line -ne 4 -or $ref.restriction.sha256 -cne $read.sha256 -or
+    $brand.receipt -cne $read.receipt -or $brand.action_authorized -ne $false) {
+    throw 'Compound filename or independent hold missing'
+}
+$spaced = & $Executable -C $studio memory pickup Projects/proof --topic "CopperLeaf printing" | ConvertFrom-Json
+if ($spaced.check.line -ne 4 -or $spaced.check.reason -cne 'restriction' -or
+    $spaced.action_authorized -ne $false) { throw 'Spaced restriction missing' }
+Write-Host "Verified compound filename and spaced restriction."
 & $Executable -C $studio memory off studio | Out-Null
 $paused = & $Executable -C $studio memory status studio | ConvertFrom-Json
 if ($paused.enabled -isnot [bool] -or $paused.enabled -or $paused.job) { throw 'Memory pause failed' }
