@@ -8,7 +8,7 @@ Tell a new agent to continue a project. In a private Solo workspace it can start
 
 1. Choose **Replay** or move through **Save**, **Recount** and **Resume**. See what a new reader gets after the writer corrects the count.
 2. Select **Earlier count** to compare the old instruction with the count sheet. Open **Water test** to see why the new reader suggests wax pencil.
-3. In the alpha.10 source example, choose **Try different wording** from **Water test**. Open each lead, then use **Back to leads** to check the separate print hold. **Run locally** shows the [CLI commands](#find-the-water-test).
+3. In Orbit from alpha.10 onward, choose **Try different wording** from **Water test**. Open each lead, then use **Back to leads** to check the separate print hold. **Run locally** shows the [CLI commands](#find-the-water-test).
 4. Close the dialog and select **Test a change**. Edit the saved original or pause the materials selection in the simulation. The answer disappears. The print hold stays.
 
 Orbit replays fixed fictional records. It neither runs commands nor reads your workspace. The example keeps the earlier text for comparison. In your own work, keep the original or take an authorized snapshot if you need to read earlier wording.
@@ -40,7 +40,7 @@ okhema -C badge-demo work show proof
 
 Compare the answer with `Handoffs/proof.md`, `Handoffs/label.md` and the linked `Projects/studio/count.md` inside the example. The count sheet needs its own check. Memory fingerprints the selected handoffs. It cannot verify every file mentioned in them.
 
-Before pausing either job, [ask about badge printing](#find-the-line-that-changed) on alpha.9 or later. With the alpha.10 source candidate you can also [find the water test](#find-the-water-test) under different wording.
+Before pausing either job, [ask about badge printing](#find-the-line-that-changed) on alpha.9 or later. With alpha.10 or later you can also [find the water test](#find-the-water-test) under different wording.
 
 **Test a pause in this disposable example.** Run the two commands separately. The second one should fail with no handoff output.
 
@@ -164,7 +164,7 @@ With `--topic "Harbor mural frames"`, the reader gets the June 9 line and a `com
 
 ### Find the water test
 
-**0.5.0-alpha.10 source candidate only.** The published alpha.9 build supports `--topic` alone. Check that `okhema memory pickup --help` lists `--alternate`. Use that executable for a fresh [badge trial](#run-the-trial) and run this from the parent folder before pausing either job.
+**Since alpha.10.** On alpha.9, omit `--alternate`. Check that `okhema memory pickup --help` lists `--alternate`. Use that executable for a fresh [badge trial](#run-the-trial) and run this from the parent folder before pausing either job.
 
 ```sh
 okhema -C badge-demo memory pickup Projects/studio --with Projects/materials --topic "waterproof labels" --alternate "paper labels"
