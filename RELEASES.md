@@ -1,10 +1,10 @@
-# Okhema 0.5.0-alpha.12 · Ikhnos preview · schema 13
+# Okhema 0.5.0-alpha.12 · Ikhnos · schema 13
 
-**Release candidate.** The published alpha.11 installers still deliver alpha.11. This source adds [Ikhnos](docs/ikhnos.md) to Solo. Recover a correction, follow an optional local search lead and catch a duplicate ID that a correct total concealed. Try the complete example with `okhema trial ikhnos badge-demo`, then repeat with `--apply` in a disposable location.
+**[Ikhnos](docs/ikhnos.md) brings Memory and self-improvement to Solo.** Recover a correction, follow an optional local search lead and catch a duplicate ID that a correct total concealed. Try the complete example with `okhema trial ikhnos badge-demo`, then repeat with `--apply` in a disposable location.
 
 **Since alpha.11** — Existing Memory commands and references continue to work. In Ikhnos, Advanced Memory takes an explicit request and a separately configured offline encoder. Self-Improvement can check each expected ID or suggest the next step in an ordered procedure. Both require independent verification in the same scope. A named procedure needs separate approval. Use `--basic` for the original Memory result. Advanced lookup and learning are off by default. Workspace creation commands now reject `-C` instead of silently ignoring it. Supply the destination as a positional argument.
 
-**Verification and rollback** — No schema migration or additional Rust dependency. Verify the candidate hash, compare both pickup commands, test a paused source, withdraw one example and check that the draft restriction survives. Back up the ledger, handoffs, Memory selections and learning references together. Review current withdrawals before restoring a policy. Keep the prior executable with its matching workspace and guides. See [UPDATE.md](UPDATE.md) before upgrading or restoring.
+**Verification and rollback** — No schema migration or additional Rust dependency. Verify the executable hash against the release receipt, compare both pickup commands, test a paused source, withdraw one example and check that the draft restriction survives. Back up the ledger, handoffs, Memory selections and learning references together. Review current withdrawals before restoring a policy. Keep the prior executable with its matching workspace and guides. See [UPDATE.md](UPDATE.md) before upgrading or restoring.
 
 ## Okhema 0.5.0-alpha.11 · One name across files and notes · schema 13
 

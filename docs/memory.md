@@ -1,6 +1,6 @@
 # Pick up where another agent stopped
 
-[Ikhnos](ikhnos.md) builds on the same selections and receipts in the alpha.12 source preview. The commands below continue to work on their documented versions. Use `okhema ikhnos pickup` to include an eligible learned check, or add `--advanced` with a topic and an approved offline encoder to try a semantic lead.
+[Ikhnos](ikhnos.md) builds on the same selections and receipts in alpha.12. The commands below continue to work on their documented versions. Use `okhema ikhnos pickup` to include an eligible learned check, or add `--advanced` with a topic and an approved offline encoder to try a semantic lead.
 
 Tell a new agent to continue a project. In a private Solo workspace it can start with the project's exact work scope. Your agent can enable Memory once, save material changes in the handoff it already writes and verify the next pickup. The local Solo workspace keeps the original Markdown and one small reference. [Set it up with your agent](#let-your-agent-handle-it).
 

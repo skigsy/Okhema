@@ -4,7 +4,7 @@ A handoff can tell you there should be eight badges. A total of eight can still 
 
 [Open the offline walkthrough](../examples/ikhnos.html) · [Existing Memory commands](memory.md) · [Review an update](../UPDATE.md)
 
-**Release candidate · 0.5.0-alpha.12.** The published alpha.11 installer supports Project Memory. For Ikhnos, build this checkout with `cargo build --locked` and use the resulting `target/debug/okhema` or `okhema.exe` by absolute path in the commands below. Check `okhema --version` first. No AI account or model is needed for the trial.
+[Install Okhema](../README.md#install) and check `okhema --version` for `0.5.0-alpha.12` or later. The trial runs locally without a model or AI account. To build from source, use `cargo build --locked` and run `target/debug/okhema` or `okhema.exe` by absolute path.
 
 ## The eighth badge
 

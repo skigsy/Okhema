@@ -7,7 +7,7 @@
 
 <div align="center">
 
-[Watch in 1080p](https://micahrobertson.com/assets/okhema.mp4) · [Install](#install) · [Download](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.11) · [Ikhnos](#ikhnos) · [Try it locally](#try-it-locally) · [Setup](INSTALL.md#your-first-workspace) · [Integrations](docs/architecture.md#bring-your-own-components)
+[Watch in 1080p](https://micahrobertson.com/assets/okhema.mp4) · [Install](#install) · [Download](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.12) · [Ikhnos](#ikhnos) · [Try it locally](#try-it-locally) · [Setup](INSTALL.md#your-first-workspace) · [Integrations](docs/architecture.md#bring-your-own-components)
 
 </div>
 
@@ -31,7 +31,7 @@ Ask a new agent to pick up a badge order. The handoff explains why the count cha
 | [Advanced Memory](docs/ikhnos.md#advanced-memory) | Suggests an original line when your question uses different words. Each request needs an explicit flag and a separately configured local encoder. |
 | [Self-Improvement](docs/ikhnos.md#self-improvement) | Catches missing IDs and [learns a sequence](docs/ikhnos.md#learn-the-next-step-in-a-procedure) from independently verified jobs. Suggests a next step only when the prerequisites match. |
 
-**Release candidate · alpha.12.** Download the HTML file and open it locally for a fictional replay. To try the real commands, [build this checkout](docs/ikhnos.md) and run `okhema trial ikhnos badge-demo`. The [published alpha.11 installers](#install) include Project Memory. Both optional features are off by default in a new workspace.
+**Try Ikhnos with alpha.12.** [Install Okhema](#install), then run `okhema trial ikhnos badge-demo` to preview the example. Add `--apply` to create the folder and open `badge-demo/Ikhnos.html`. The trial runs offline without a model. Advanced Memory and learning are off by default in your own workspace.
 
 ## Project Memory
 
@@ -49,7 +49,7 @@ In **Orbit**, select **Recount** to see why the first agent’s count of seven d
 
 In a private Solo workspace, turn on Memory once for the job. Your agent keeps the usual Markdown handoff current. A new agent can find it from the project’s exact work scope and check the original against the saved fingerprint. Both tools need access and must follow the project instructions. No chat import, separate notebook or background service.
 
-**[Try it with alpha.11](docs/memory.md#run-the-trial)** · Preview with `okhema trial memory badge-demo`. Add `--apply` to create a fresh local example, then open `badge-demo/Orbit.html`. [Ask about badge printing](docs/memory.md#find-the-line-that-changed) to see why the order is still on hold.
+**[Try the original Memory example](docs/memory.md#run-the-trial)** · Preview with `okhema trial memory badge-demo`. Add `--apply` to create a fresh local example, then open `badge-demo/Orbit.html`. [Ask about badge printing](docs/memory.md#find-the-line-that-changed) to see why the order is still on hold.
 
 **[What if you remember different words?](docs/memory.md#find-the-water-test)** · You ask whether the paper stock worked for *waterproof labels*. Both handoffs say *paper labels*. Your agent can try both phrases in one pickup. Run this from the folder containing the new `badge-demo` folder.
 
@@ -73,7 +73,7 @@ I keep the core small on purpose. I want the freedom to build just about anythin
 
 ## Install
 
-[Okhema 0.5.0-alpha.11](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.11) is an early preview. Pick your terminal and run one command. No compiler, admin access or AI account required.
+[Okhema 0.5.0-alpha.12](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.12) is an early preview. Pick your terminal and run one command. No compiler, admin access or AI account required.
 
 **Windows · PowerShell**
 
