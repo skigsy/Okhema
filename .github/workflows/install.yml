@@ -33,14 +33,28 @@ jobs:
           TMPDIR: ${{ runner.temp }}
         run: |
           if ($env:RUN_ID -notmatch '^[0-9]+$') { throw 'Expected a numeric run ID' }
-          $sha = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:RUN_ID" --jq .head_sha
-          if ($LASTEXITCODE -or $sha -notmatch '^[a-f0-9]{40}$') { throw 'Missing package revision' }
+          $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:RUN_ID" | ConvertFrom-Json
+          $sha = $run.head_sha
+          if ($LASTEXITCODE -or $sha -notmatch '^[a-f0-9]{40}$' -or
+              $run.path -ne '.github/workflows/packages.yml' -or
+              $run.event -ne 'workflow_dispatch' -or $run.conclusion -ne 'success' -or
+              $run.head_repository.full_name -ne $env:GITHUB_REPOSITORY) {
+            throw 'Expected a successful native package run in this repository'
+          }
           gh run download $env:RUN_ID --name "okhema-$env:PLATFORM-$sha" --dir "$env:RUNNER_TEMP/incoming"
           if ($LASTEXITCODE) { throw 'Cannot download package' }
           $archive = @(Get-ChildItem "$env:RUNNER_TEMP/incoming" -Recurse -File -Include *.tar.gz,*.zip)
           if ($archive.Count -ne 1) { throw 'Expected one archive' }
           Remove-Item Env:GH_TOKEN
-          ./scripts/test-install.ps1 -Archive $archive[0].FullName
+          $file = $archive[0].FullName
+          if ($sha -ceq $env:GITHUB_SHA) {
+            # Before publication, stage only this exact build in a disposable installer.
+            $digest = ((Get-Content -LiteralPath "$file.sha256" -Raw).Trim() -split '\s+')[0]
+            ./scripts/test-install.ps1 -Archive $file -StageCommit $sha -StageSha256 $digest
+          } else {
+            # A later installer commit must already pin the reviewed archive.
+            ./scripts/test-install.ps1 -Archive $file
+          }
       - name: Install from the public Windows command
         if: inputs.packages == '' && runner.os == 'Windows'
         shell: powershell

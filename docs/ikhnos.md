@@ -4,7 +4,7 @@ A handoff can tell you there should be eight badges. A total of eight can still 
 
 [Open the offline walkthrough](../examples/ikhnos.html) · [Existing Memory commands](memory.md) · [Review an update](../UPDATE.md)
 
-**Source preview · 0.5.0-alpha.12.** The published alpha.11 installer supports Project Memory. For Ikhnos, build this checkout with `cargo build --locked` and use the resulting `target/debug/okhema` or `okhema.exe` by absolute path in the commands below. Check `okhema --version` first. No AI account or model is needed for the trial.
+**Release candidate · 0.5.0-alpha.12.** The published alpha.11 installer supports Project Memory. For Ikhnos, build this checkout with `cargo build --locked` and use the resulting `target/debug/okhema` or `okhema.exe` by absolute path in the commands below. Check `okhema --version` first. No AI account or model is needed for the trial.
 
 ## The eighth badge
 
@@ -32,7 +32,7 @@ The `learning` check disappears. The same verified handoff and signature require
 
 ## Basic Memory
 
-A participating agent keeps the ordinary Markdown handoff current. Ask it to set up [one approved Solo job](memory.md#let-your-agent-handle-it), record corrections and their reasons at normal checkpoints, and verify the next pickup. Existing selections work as they are. `ikhnos` and `memory` share the same `enable`, `status`, `select`, `off`, `resume` and `read` controls. Pausing a name through either command pauses both. Only the Ikhnos pickup can add learning or an Advanced lead.
+A participating agent keeps the ordinary Markdown handoff current. Ask it to set up [one approved Solo job](memory.md#let-your-agent-handle-it), record corrections and their reasons at normal checkpoints, and verify the next pickup. Existing selections work as they are. `ikhnos` and `memory` share the same `enable`, `status`, `select`, `off`, `resume` and `read` controls. Pausing a name through either command pauses both. Only the Ikhnos pickup can add learning or an Advanced lead. Use `okhema ikhnos pickup SCOPE --basic` to bypass both on one read without changing your settings.
 
 ```sh
 okhema -C badge-demo ikhnos pickup Projects/studio --topic "waterproof labels" --alternate "paper labels"
@@ -42,7 +42,7 @@ Use the exact active claim. Supply `--with` only for additional approved selecti
 
 ## Advanced Memory
 
-Use this option only in an approved private session when wording differs enough to defeat text lookup. It sends the topic and eligible lines from one verified handoff to the configured local process. It never needs another project. Omit `--advanced` to skip the encoder, including when learning is on.
+Use this option only in an approved private session when wording differs enough to defeat text lookup. It sends the topic and eligible lines from one verified handoff to the configured local process. Check that subject to the saved restrictions before requesting inference. Omit any secrets. Never send this material to a remote service. It never needs another project. Omit `--advanced` to skip the encoder, including when learning is on.
 
 ```sh
 okhema -C badge-demo ikhnos pickup Projects/studio --topic "Which marker lasted through a soaking?" --advanced
@@ -56,6 +56,11 @@ A candidate points to the water test by source, hash and line. A similarity scor
 | `no_match` | No decisive suggestion. Keep the Basic result. |
 | `unavailable` | The runtime, files, time or input budget did not pass. Basic still works with valid evidence. |
 | `review_required` | The full handoff exceeds the inline limit. Read the original. No passage was encoded. |
+| `withheld` | The selection restricts inference. Keep the Basic result and review the limits with the owner. |
+
+First check the exact subject, numeric identifiers, quoted phrases and conditions. The encoder cannot override these checks. Archived headings, examples, quotations, fenced code, future entries, detected restrictions, lines containing URLs or inline code and handoffs with hidden HTML comments are excluded from ranking. The full authorized pickup retains the original evidence. Explicit restrictions such as “Basic only” or “No embeddings” prevent encoding. Always check the original limits yourself.
+
+Use at least two meaningful topic words. The `advanced` object reports `eligible_lines`, the number of inference batches in `model_calls` and elapsed milliseconds when ranking is attempted. A null count means the worker failed or timed out and its progress is unknown. One batch fits eight inputs including the topic. A missing suggestion can mean the reader was unable to establish a match.
 
 The optional worker runs for one request. No download, persistent vector cache or background service. It has a 12-second process deadline. It accepts up to 64 nonempty, nonheading lines, each at most 2,048 bytes, with a 512-token limit per input. Use a topic on a single selection. A changed source, changed receipt or pause during inference stops the whole pickup.
 
@@ -76,11 +81,11 @@ The preview uses `BAAI/bge-small-en-v1.5` revision `aa8f8b060edb00e03bfdd08813a2
 
 ## Self-Improvement
 
-The first portable check asks whether each expected ID occurs exactly once. It works for numbered badges, named files or other batches with explicit identifiers. It compares the recorded lists. A person or agent must still check that those lists describe the actual work.
+Two checks are available. [Ordered procedures](#learn-the-next-step-in-a-procedure) use the steps of independently verified jobs. The ID check asks whether each expected ID occurs exactly once. It works for numbered badges, named files or other batches with explicit identifiers. It compares the recorded lists. A person or agent must still check that those lists describe the actual work.
 
 Enable learning separately for an approved exact scope. Use `ikhnos learning observe SCOPE JOB` only for an independently authorized completed example. The agent can do this after verification. It must never scan history for examples or remove a Memory selection to qualify a job. Normal job completion has no dependency on learning.
 
-The verified example ends with a plain Markdown section like this one.
+Include the verified outcome above the final Markdown section. For example, record “Compared the morning order against the signed count sheet.” Then finish the handoff with these fields.
 
 ```markdown
 ## Verification
@@ -92,7 +97,7 @@ Result: verified
 
 For a current draft, use a fresh batch name and `Result: draft`. Keep any next steps or restrictions under `## Next`. Use one plain field per line. Each batch name and ID is 1–128 ASCII letters, digits, underscores, periods or hyphens. Batch names ignore case. IDs are case-sensitive, separated by spaces, with up to 128 entries per list. Repeating an expected ID makes the example ambiguous. The whole draft must fit the inline limit of 1,800 UTF-16 code units.
 
-Use only one unaliased scope per job. A queued job qualifies once its original owner starts it. Before admitting an archive, review the original, checkpoint and completion for restrictions. The reader withholds common warnings and instructions against reuse. It cannot interpret every wording. Use `off`, `withdraw` or `regress` to enforce a decision. A separate hold on printing stays in effect whether or not a check appears.
+Use only one unaliased scope per job. A queued job qualifies once its original owner starts it. Before admitting an archive, review the original, checkpoint and completion for restrictions. The reader withholds examples with common warnings and instructions against reuse. It cannot interpret every wording. Use `off`, `withdraw` or `regress` to enforce a decision. A separate hold on printing stays in effect whether or not a check appears.
 
 - Require three distinct batches with different expected sets from the same exact scope. Each must have a native claim, a checkpoint immediately before completion and an unchanged archive with the same fingerprint. Imports, transfers, aliases, jobs with notes and jobs bound to a separate Memory selection are ineligible. Leave their original restrictions in place.
 - Check the method against valid lists and deliberately substituted duplicates in both orders. Require improvement over checking totals with no lost controls. A tie leaves guidance withheld. The comparison counts are test results. They do not measure mistakes prevented in ordinary work.
@@ -108,3 +113,65 @@ Use only one unaliased scope per job. A queued job qualifies once its original o
 | `regress SCOPE` | Retire a harmful method for that scope. Ordinary enable cannot reverse retirement. |
 
 Keep private state in `.okhema/`. Existing selections remain in `memory/` beneath it. Learning stores scope, workspace identity, control state and references under `ikhnos/`. The `recovery capture` command omits both directories. Back them up separately with the matching ledger and original handoffs. Before restoring enabled policies, reconcile later withdrawals, pauses and retirements against the current owner record. A restored policy can become active as soon as its sources verify. See [the update guide](../UPDATE.md). A result always leaves `action_authorized` false. Access, ownership and approval stay with the original work.
+
+## Learn the next step in a procedure
+
+Suppose three print jobs passed independent review. Each went through inspection, proofing and sign-off, in that order. With only an inspection recorded on a new job, Ikhnos can point to proofing. If someone skips inspection, the reader stays silent. A suggested step never authorizes signing, printing or sending.
+
+Enable the scope and the specific procedure separately. You can use this feature without first training the ID check.
+
+```sh
+okhema ikhnos learning enable Projects/shop
+okhema ikhnos learning enable Projects/shop --procedure press-proof
+```
+
+Use the established job workflow. Check the files and record what actually happened in the handoff. An eligible completed example looks like this.
+
+```markdown
+Compared the spring proof against the signed sample.
+
+## Verification
+Procedure: press-proof
+Case: spring
+Inputs: spring.pdf stock-a
+Completed: inspect proof sign
+Result: verified
+```
+
+After the owner of each job verifies and checkpoints the final handoff, completes the work and checks the archive, admit only approved examples. In these commands, `spring`, `summer` and `winter` stand for three existing job IDs.
+
+```sh
+okhema ikhnos learning observe Projects/shop spring --procedure press-proof
+okhema ikhnos learning observe Projects/shop summer --procedure press-proof
+okhema ikhnos learning observe Projects/shop winter --procedure press-proof
+okhema ikhnos learning status Projects/shop --procedure press-proof
+```
+
+Two agreeing examples propose the sequence. A third independent example tests it. The reader compares checking the set of steps with checking their order, using the verified sequence and swaps of neighboring steps. A contradiction in any admitted case withholds advice. Up to 12 cases can support a named procedure. Rewording the same case or reordering its input list cannot add support. Only admit genuinely separate work. Labels alone cannot prove independence.
+
+Use a new case and input set on the next selected job. Record only completed steps.
+
+```markdown
+Checked the source file. The owner still needs to review the proof.
+
+## Verification
+Procedure: press-proof
+Case: autumn
+Inputs: autumn.pdf stock-b
+Completed: inspect
+Result: draft
+
+## Next
+Hold dispatch until the owner signs.
+```
+
+After checkpointing, `okhema ikhnos pickup Projects/shop` can return `learning.next` as `proof`, with `inspect` under `learning.prerequisites` and the original jobs and hashes under `learning.sources`. Only a nonempty, unfinished sequence that matches the beginning of the learned order can receive advice. Repeated, skipped, reordered or finished steps receive none.
+
+Use 2–32 unique step labels in a completed example. Procedure and step labels follow Memory naming rules. Start with a lowercase ASCII letter or digit, use up to 64 lowercase letters, digits, hyphens or underscores and avoid reserved device names. Case and input labels follow the batch ID grammar above and ignore case. Use a single verification block in each handoff.
+
+To stop a specific check, use `off` with its name. To remove one example, use `withdraw` with its original job ID. To retire a procedure after a regression, use `regress` with its name. Scope-wide pause and retirement take precedence over every procedure. Enabling the scope again cannot clear a named pause or retirement.
+
+```sh
+okhema ikhnos learning off Projects/shop --procedure press-proof
+okhema ikhnos learning withdraw Projects/shop spring --procedure press-proof
+```

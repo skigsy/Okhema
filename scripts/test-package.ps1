@@ -32,6 +32,10 @@ try {
     }
     if ($build.commit -ne $Commit -or (Get-FileHash $exe).Hash -ne $build.sha256) { throw 'Candidate identity mismatch' }
     if ((& $exe release | Out-String) -notmatch $build.sha256) { throw 'Runtime digest mismatch' }
+    # Exercise the extracted binary on every native package host before upload.
+    & $exe trial swarm okhema-demo --apply > demo.txt
+    & "$PSScriptRoot/test-first-run.ps1" -Executable $exe -RequireIkhnos
+
     & $exe init Studio --preview > preview.txt
     if (Test-Path Studio) { throw 'Preview wrote the workspace' }
     & $exe init Studio --apply > apply.txt

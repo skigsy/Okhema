@@ -34,12 +34,20 @@ impl<'a> Query<'a> {
 
     pub(super) fn matches(&self, text: &str, folded: &str, input: &str) -> bool {
         self.keys.iter().all(|key| terms(folded).any(|w| w == *key))
-            && self.exact.iter().all(|key| words(text).any(|w| w == *key))
-            && input
-                .split('"')
-                .skip(1)
-                .step_by(2)
-                .all(|label| text.contains(label))
+            && self.preserves_literals(text, input)
+    }
+
+    pub(super) fn preserves_literals(&self, text: &str, input: &str) -> bool {
+        self.exact.iter().all(|key| words(text).any(|w| w == *key))
+            && input.split('"').skip(1).step_by(2).all(|label| {
+                let word = |c: char| c.is_alphanumeric() || c == '_';
+                !label.is_empty()
+                    && text.match_indices(label).any(|(i, _)| {
+                        (!label.starts_with(word) || !text[..i].ends_with(word))
+                            && (!label.ends_with(word)
+                                || !text[i + label.len()..].starts_with(word))
+                    })
+            })
     }
 }
 
@@ -75,7 +83,7 @@ pub(in crate::memory) fn search(
     for item in records.iter().filter(|e| e.meta.get("same_as").is_none()) {
         let mut best = None;
         let mut holds = [None, None];
-        for (line, date, raw) in passages(item, today) {
+        for (line, date, raw) in passages(&item.body, today) {
             if bad_date(date, raw) {
                 continue;
             }

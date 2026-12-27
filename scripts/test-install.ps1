@@ -3,7 +3,13 @@
 # Exercise both installers against the native package on their respective hosts.
 #requires -Version 7.2
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Archive, [string]$PreviousArchive)
+param(
+    [Parameter(Mandatory)][string]$Archive,
+    [string]$PreviousArchive,
+    [ValidatePattern('^[0-9a-fA-F]{40}$')][string]$StageCommit,
+    [ValidatePattern('^[0-9a-fA-F]{64}$')][string]$StageSha256
+)
+if ([bool]$StageCommit -ne [bool]$StageSha256) { throw 'Supply both the staged commit and trusted archive hash' }
 
 $ErrorActionPreference = 'Stop'
 $Archive = (Resolve-Path -LiteralPath $Archive).Path
@@ -14,10 +20,48 @@ $bin = Join-Path $trial 'bin with spaces'
 $exe = Join-Path $bin $(if ($IsWindows) { 'okhema.exe' } else { 'okhema' })
 $previous = $env:OKHEMA_INSTALL_DIR, $env:OKHEMA_ARCHIVE
 
+# Rehearse an unpublished package without changing the public installer pins.
+# Both inputs must come from a trusted build of this exact revision.
+function New-StagedInstaller([string]$Template) {
+    if ((Get-FileHash -LiteralPath $Archive).Hash -ne $StageSha256) { throw 'Staged archive mismatch' }
+    if ($IsWindows) {
+        $zip = [IO.Compression.ZipFile]::OpenRead($Archive)
+        try {
+            $reader = [IO.StreamReader]::new($zip.GetEntry('build.json').Open())
+            try { $build = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+        } finally { $zip.Dispose() }
+    } else {
+        $build = tar -xOzf $Archive ./build.json | ConvertFrom-Json
+        if ($LASTEXITCODE) { throw 'Cannot read package identity' }
+    }
+    $manifest = Join-Path $repo 'Cargo.toml'
+    $version = (Select-String -LiteralPath $manifest -Pattern '^version = "([^"]+)"$').Matches.Groups[1].Value
+    if ($build.commit -ne $StageCommit -or $build.version -cne $version -or
+        $build.sha256 -cnotmatch '^[0-9a-f]{64}$' -or $build.host -cnotmatch '^[a-z0-9_-]+$') {
+        throw 'Staged package does not match the reviewed build'
+    }
+    $text = Get-Content -LiteralPath $Template -Raw
+    $text = $text -creplace "(?m)(version\s*=\s*)'[^']+'", ('$1' + "'$version'")
+    if ($IsWindows) {
+        if ($build.host -cne 'x86_64-pc-windows-msvc') { throw 'Expected a Windows package' }
+        $text = $text -creplace '(\$archiveSha = '')[a-f0-9]{64}', ('${1}' + $StageSha256.ToLowerInvariant())
+        $text = $text -creplace '(\$exeSha = '')[a-f0-9]{64}', ('${1}' + $build.sha256)
+    } else {
+        $hostPattern = '(?m)^(\s*' + $build.host + '\)\s+archive_sha=)[a-f0-9]{64}(\s+exe_sha=)[a-f0-9]{64}'
+        $text = $text -creplace $hostPattern, ('${1}' + $StageSha256.ToLowerInvariant() + '${2}' + $build.sha256)
+    }
+    if (!$text.Contains($StageSha256.ToLowerInvariant()) -or !$text.Contains($build.sha256)) {
+        throw 'Installer has no matching host pins'
+    }
+    $file = Join-Path $trial (Split-Path $Template -Leaf)
+    [IO.File]::WriteAllText($file, $text)
+    $file
+}
+
 function Test-InstallerResult([string]$ExpectedError) {
     $PSNativeCommandUseErrorActionPreference = $false
-    $result = if ($IsWindows) { pwsh -NoProfile -File "$repo/install.ps1" 2>&1 }
-              else { sh "$repo/install.sh" 2>&1 }
+    $result = if ($IsWindows) { pwsh -NoProfile -File $installer 2>&1 }
+              else { sh $installer 2>&1 }
     if ($ExpectedError) {
         if (!$LASTEXITCODE -or ($result | Out-String) -notmatch $ExpectedError) {
             throw "Expected '$ExpectedError'. Got $result"
@@ -35,6 +79,8 @@ function Test-InstallerResult([string]$ExpectedError) {
 }
 
 [void][IO.Directory]::CreateDirectory($trial)
+$installer = if ($IsWindows) { "$repo/install.ps1" } else { "$repo/install.sh" }
+if ($StageCommit) { $installer = New-StagedInstaller $installer }
 Push-Location $trial
 try {
     $env:OKHEMA_INSTALL_DIR = $bin
@@ -66,7 +112,9 @@ try {
     if ($LASTEXITCODE -or (Test-Path okhema-demo)) { throw 'Demo preview failed or made changes' }
     & $exe trial swarm okhema-demo --apply
     if ($LASTEXITCODE -or !(Get-Item okhema-demo/studio/Projects/orbit/relic.svg).Length) { throw 'Demo failed' }
-    & "$PSScriptRoot/test-first-run.ps1" -Executable $exe
+    $isCandidate = (& $exe --version) -cne 'okhema 0.5.0-alpha.11'
+    if ($LASTEXITCODE -or ($StageCommit -and !$isCandidate)) { throw 'Expected the Ikhnos candidate' }
+    & "$PSScriptRoot/test-first-run.ps1" -Executable $exe -RequireIkhnos:$isCandidate
 
     & $exe init MyWorkspace --preview | Out-Null
     if ($LASTEXITCODE -or (Test-Path MyWorkspace)) { throw 'Workspace preview failed or made changes' }
@@ -91,11 +139,14 @@ try {
     if (@(Get-ChildItem -LiteralPath $project -Force).Count -ne 1 -or
         (Get-FileHash -LiteralPath $source).Hash -ne $sourceHash) { throw 'Source project changed' }
 
-    if ($env:GITHUB_ACTIONS -eq 'true' -and !$PreviousArchive) {
-        $previousName = (Split-Path $Archive -Leaf).Replace('okhema-0.5.0-alpha.11-', 'okhema-0.5.0-alpha.10-')
-        if ($previousName -notmatch '^okhema-0\.5\.0-alpha\.10-[a-z0-9_.-]+$') { throw 'Unexpected archive name' }
+    if ($isCandidate -and $env:GITHUB_ACTIONS -eq 'true' -and !$PreviousArchive) {
+        $version = (& $exe --version) -creplace '^okhema ', ''
+        $name = Split-Path $Archive -Leaf
+        if (!$name.StartsWith("okhema-$version-")) { throw 'Unexpected candidate archive name' }
+        $previousName = $name.Replace("okhema-$version-", 'okhema-0.5.0-alpha.11-')
+        if ($previousName -cnotmatch '^okhema-0\.5\.0-alpha\.11-[a-z0-9_.-]+$') { throw 'Unexpected archive name' }
         $PreviousArchive = Join-Path $trial $previousName
-        Invoke-WebRequest "https://github.com/skigsy/Okhema/releases/download/v0.5.0-alpha.10/$previousName" -OutFile $PreviousArchive
+        Invoke-WebRequest "https://github.com/skigsy/Okhema/releases/download/v0.5.0-alpha.11/$previousName" -OutFile $PreviousArchive
     }
     if ($PreviousArchive) {
         & "$PSScriptRoot/test-upgrade.ps1" -Candidate $exe -PreviousArchive $PreviousArchive

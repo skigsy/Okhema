@@ -19,6 +19,9 @@ pub enum Command {
         /// Ask the configured offline encoder for one lead in this handoff only
         #[arg(long, requires = "topic", conflicts_with = "with")]
         advanced: bool,
+        /// Return just the original Memory result, even when learning is enabled
+        #[arg(long, conflicts_with = "advanced")]
+        basic: bool,
     },
     /// Manage reuse of verified checks for an exact project scope
     #[command(subcommand)]
@@ -49,7 +52,14 @@ pub fn run(db: &mut Connection, root: &Path, cmd: Command) -> Result<()> {
     match cmd {
         Command::Selection(cmd) => select(db, root, cmd),
         Command::Learning(cmd) => learning::run(db, root, cmd),
-        Command::Pickup { request, advanced } => {
+        Command::Pickup {
+            request,
+            basic: true,
+            ..
+        } => super::run(db, root, super::Command::Pickup(request)),
+        Command::Pickup {
+            request, advanced, ..
+        } => {
             let output = resume(db, root, request, advanced, advanced::rank)?;
             println!("{output}");
             Ok(())
@@ -57,12 +67,23 @@ pub fn run(db: &mut Connection, root: &Path, cmd: Command) -> Result<()> {
     }
 }
 
+fn basic_only(limits: &str) -> bool {
+    limits
+        .to_ascii_lowercase()
+        .split(['.', '!', '?', ';'])
+        .any(|clause| {
+            let mut words = clause.split(|c: char| !c.is_alphanumeric());
+            words.clone().any(|word| word == "only")
+                && words.any(|word| matches!(word, "basic" | "literal" | "text"))
+        })
+}
+
 fn resume(
     db: &mut Connection,
     root: &Path,
     request: Pickup,
     advanced: bool,
-    rank: impl FnOnce(&Path, &str, &str) -> Result<Option<Value>>,
+    rank: impl FnOnce(&Path, &str, &[(usize, String)]) -> Result<Option<Value>>,
 ) -> Result<Value> {
     let mut tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let mut record = request.read(&tx, root)?;
@@ -74,28 +95,49 @@ fn resume(
         );
         // Never run an encoder on a withheld or truncated original. Do not
         // hold the ledger lock while waiting for an optional process.
-        let detail = if let Some(body) = record["handoff"].as_str() {
+        let today: String = tx.query_row("SELECT date('now')", [], |row| row.get(0))?;
+        let body = record["handoff"].as_str();
+        let withheld = record["limits"].as_str().is_none_or(advanced::withheld);
+        let passages = body
+            .filter(|_| !withheld)
+            .map(|text| context::for_ranking(text, topic, &today))
+            .unwrap_or_default();
+        let mut detail = if withheld {
+            json!({"state":"withheld", "model_calls":0})
+        } else if body.is_none() {
+            json!({"state": "review_required", "model_calls":0})
+        } else if passages.is_empty() {
+            json!({"state": "no_match", "model_calls":0})
+        } else {
             tx.commit()?;
-            let suggestion = rank(root, topic, body);
+            let start = std::time::Instant::now();
+            let suggestion = rank(root, topic, &passages);
+            let elapsed = start.elapsed().as_millis();
             tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
             require_solo(root)?;
-            // Even a failed worker must not fall back to stale evidence.
+            // A failed worker must not fall back to a stale authorization.
+            let current: String = tx.query_row("SELECT date('now')", [], |row| row.get(0))?;
             ensure!(
-                request.read(&tx, root)? == record,
+                current == today && request.read(&tx, root)? == record,
                 "pickup changed during ranking"
             );
-            match suggestion {
+            // The embedded worker encodes the topic plus lines in groups of eight.
+            let calls = (passages.len() + 1).div_ceil(8);
+            let mut result = match suggestion {
                 Ok(Some(mut lead)) => {
                     lead["source"] = record["source"].clone();
                     lead["sha256"] = record["sha256"].clone();
-                    json!({"state": "candidate", "lead": lead})
+                    lead["review_required"] = true.into();
+                    json!({"state": "candidate", "lead": lead, "model_calls":calls})
                 }
-                Ok(None) => json!({"state": "no_match"}),
-                Err(_) => json!({"state": "unavailable"}),
-            }
-        } else {
-            json!({"state": "review_required"})
+                Ok(None) => json!({"state": "no_match", "model_calls":calls}),
+                // On timeout the caller cannot know how far the worker got.
+                Err(_) => json!({"state": "unavailable", "model_calls":null}),
+            };
+            result["elapsed_ms"] = json!(elapsed);
+            result
         };
+        detail["eligible_lines"] = json!(passages.len());
         record["advanced"] = detail;
     }
     match learning::guidance(&tx, root, &request.scope, &record) {
@@ -138,7 +180,7 @@ mod tests {
             "Draft only",
         ])?;
         let file = root.join("Handoffs/proof.md");
-        fs::write(&file, "Wax pencil passed. Printing stays on hold.")?;
+        fs::write(&file, "Wax pencil passed.\nPrinting stays on hold.")?;
         action(&["work", "checkpoint", "proof", "sam", "checked"])?;
         let mut db = connect(&root.join(DB), false)?;
         for pause in [false, true] {
@@ -151,7 +193,7 @@ mod tests {
             let mut called = false;
             let result = resume(&mut db, &root, request, true, |_, _, body| {
                 called = true;
-                assert!(body.contains("Wax pencil"));
+                assert_eq!(body, &[(1, "Wax pencil passed.".to_owned())]);
                 if pause {
                     // A second connection must be able to take the write lock.
                     action(&["memory", "off", "desk"]).unwrap();
@@ -163,7 +205,7 @@ mod tests {
             });
             assert!(called && result.is_err());
             if !pause {
-                fs::write(&file, "Wax pencil passed. Revised proof remains on hold.")?;
+                fs::write(&file, "Wax pencil passed.\nRevised proof remains on hold.")?;
                 action(&["work", "checkpoint", "proof", "sam", "revised"])?;
             }
         }

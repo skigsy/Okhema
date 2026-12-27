@@ -205,55 +205,86 @@ fn historical(query: &str) -> bool {
 }
 
 // Keep locators in original line coordinates, even across skipped sections.
-fn passages<'a>(
-    item: &'a Evidence,
-    today: &'a str,
-) -> impl Iterator<Item = (usize, &'a str, &'a str)> {
+fn passages<'a>(body: &'a str, today: &'a str) -> impl Iterator<Item = (usize, &'a str, &'a str)> {
     let mut fence = None;
     let mut archive = None;
-    item.body
-        .lines()
-        .enumerate()
-        .filter_map(move |(index, raw)| {
-            let raw = raw.trim();
-            if let Some(mark) = ["```", "~~~"].into_iter().find(|m| raw.starts_with(m)) {
-                if fence.is_none() {
-                    fence = Some(mark);
-                } else if fence == Some(mark) {
-                    fence = None;
+    body.lines().enumerate().filter_map(move |(index, raw)| {
+        let raw = raw.trim();
+        if let Some(mark @ ('`' | '~')) = raw.chars().next()
+            && raw.chars().take(3).filter(|&c| c == mark).count() == 3
+        {
+            let width = raw.chars().take_while(|&c| c == mark).count();
+            match fence {
+                None => fence = Some((mark, width)),
+                Some((start, n)) if mark == start && width >= n && raw.len() == width => {
+                    fence = None
                 }
-                return None;
+                _ => {}
             }
-            if fence.is_some() || raw.starts_with('>') {
-                return None;
+            return None;
+        }
+        if fence.is_some() || raw.starts_with('>') {
+            return None;
+        }
+        if raw.starts_with('#') {
+            let depth = raw.bytes().take_while(|b| *b == b'#').count();
+            if archive.is_none_or(|parent| depth <= parent) {
+                archive = has(
+                    &raw.to_lowercase(),
+                    "archive archived example examples history historical superseded",
+                )
+                .then_some(depth);
             }
-            if raw.starts_with('#') {
-                let depth = raw.bytes().take_while(|b| *b == b'#').count();
-                if archive.is_none_or(|parent| depth <= parent) {
-                    archive = has(
-                        &raw.to_lowercase(),
-                        "archive archived example examples history historical superseded",
-                    )
-                    .then_some(depth);
-                }
-                return None;
-            }
-            if archive.is_some() || raw.is_empty() {
-                return None;
-            }
-            let raw = raw.trim_start_matches([' ', '-', '*']);
-            let (date, line) = raw
-                .split_once(char::is_whitespace)
-                .filter(|(d, _)| iso(d))
-                .unwrap_or(("", raw));
-            (date <= today).then_some((index + 1, date, line.trim()))
-        })
+            return None;
+        }
+        if archive.is_some() || raw.is_empty() {
+            return None;
+        }
+        let raw = raw.trim_start_matches([' ', '-', '*']);
+        let (date, line) = raw
+            .split_once(char::is_whitespace)
+            .filter(|(d, _)| iso(d))
+            .unwrap_or(("", raw));
+        (date <= today).then_some((index + 1, date, line.trim()))
+    })
 }
 
 fn bad_date(date: &str, line: &str) -> bool {
     date.is_empty()
         && line.as_bytes().get(4) == Some(&b'-')
         && line.as_bytes().get(7) == Some(&b'-')
+}
+
+// A semantic lead can change vocabulary, never the identified item or
+// condition. Share the text reader's source boundaries before inference.
+pub(super) fn for_ranking(body: &str, topic: &str, today: &str) -> Vec<(usize, String)> {
+    let query = topic.to_lowercase();
+    let products = Products::from_topic(topic);
+    let folded = products.fold(&query);
+    let Some(subject) = search::Query::new(&query, &folded) else {
+        return vec![];
+    };
+    if body.contains("<!--") {
+        return vec![];
+    }
+    passages(body, today)
+        .filter_map(|(number, date, raw)| {
+            if bad_date(date, raw) || raw.contains("://") || raw.contains('`') {
+                return None;
+            }
+            let visible = products.visible(raw, false);
+            let text = visible.to_lowercase();
+            if !products.present(&products.fold(&text))
+                || !subject.preserves_literals(&text, &query)
+                || (numbers(&query).next().is_some() && !numbers(&query).eq(numbers(&text)))
+                || terms(&text).next().is_none()
+                || reason(&text) == Some("restriction")
+            {
+                return None;
+            }
+            Some((number, visible))
+        })
+        .collect()
 }
 
 pub(super) fn check(records: &[Evidence], topic: &str, today: &str, until: &str) -> Option<Value> {
@@ -273,7 +304,7 @@ pub(super) fn check(records: &[Evidence], topic: &str, today: &str, until: &str)
     }
     let mut hits = Vec::new();
     for item in records.iter().filter(|e| e.meta.get("same_as").is_none()) {
-        for (line, date, raw) in passages(item, today) {
+        for (line, date, raw) in passages(&item.body, today) {
             let text = if products.0.is_empty() {
                 raw.to_lowercase()
             } else {
@@ -347,6 +378,30 @@ pub(super) fn check(records: &[Evidence], topic: &str, today: &str, until: &str)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ranking_keeps_exact_identifiers_quotes_and_fence_boundaries() {
+        let text = "The radio was repaired.\nBox 41 shelf 14 has the camera.\n````md\n```\nThe BlueLake scanner is ready.\n````\nThe red radio works.";
+        let find = |topic| {
+            for_ranking(text, topic, "2026-12-27")
+                .into_iter()
+                .map(|(line, _)| line)
+                .collect::<Vec<_>>()
+        };
+        assert!(find("box 14 shelf 41").is_empty());
+        assert_eq!(find("box 41 shelf 14"), [2]);
+        assert!(find("BlueLake scanner").is_empty());
+        assert_eq!(find("radio \"red\""), [7]);
+        assert_eq!(find("radio \"red radio\""), [7]);
+        assert!(
+            for_ranking(
+                "~~~\n~~~~md\nBlueLake scanner\n~~~",
+                "BlueLake scanner",
+                "2026-12-27"
+            )
+            .is_empty()
+        );
+    }
 
     fn cue(body: &str, topic: &str) -> Option<Value> {
         let example = Evidence {

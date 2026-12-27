@@ -29,9 +29,9 @@ Ask a new agent to pick up a badge order. The handoff explains why the count cha
 | --- | --- |
 | [Basic Memory](docs/ikhnos.md#basic-memory) | Picks up a verified handoff with its corrections, evidence and limits. Existing Memory selections work unchanged. |
 | [Advanced Memory](docs/ikhnos.md#advanced-memory) | Suggests an original line when your question uses different words. Each request needs an explicit flag and a separately configured local encoder. |
-| [Self-Improvement](docs/ikhnos.md#self-improvement) | Compares checking totals with checking each expected ID. Reuses the stronger check only with independent support in the same scope. |
+| [Self-Improvement](docs/ikhnos.md#self-improvement) | Catches missing IDs and [learns a sequence](docs/ikhnos.md#learn-the-next-step-in-a-procedure) from independently verified jobs. Suggests a next step only when the prerequisites match. |
 
-**Source preview · alpha.12.** Download the HTML file and open it locally for a fictional replay. To try the real commands, [build this checkout](docs/ikhnos.md) and run `okhema trial ikhnos badge-demo`. The [published alpha.11 installers](#install) include Project Memory. Both optional features are off by default in a new workspace.
+**Release candidate · alpha.12.** Download the HTML file and open it locally for a fictional replay. To try the real commands, [build this checkout](docs/ikhnos.md) and run `okhema trial ikhnos badge-demo`. The [published alpha.11 installers](#install) include Project Memory. Both optional features are off by default in a new workspace.
 
 ## Project Memory
 

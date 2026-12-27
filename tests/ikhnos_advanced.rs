@@ -25,6 +25,10 @@ fn cli(root: &Path, args: &[&str]) -> Command {
 }
 
 fn setup() -> tempfile::TempDir {
+    setup_with_limits(LIMITS)
+}
+
+fn setup_with_limits(limits: &str) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     let w = dir.path();
     run(&mut cli(w, &["attach", ".", "--apply"]));
@@ -42,7 +46,7 @@ fn setup() -> tempfile::TempDir {
     ));
     run(&mut cli(
         w,
-        &["memory", "enable", "paint", "proof", "--limits", LIMITS],
+        &["memory", "enable", "paint", "proof", "--limits", limits],
     ));
     fs::write(w.join("Handoffs/proof.md"), BODY).unwrap();
     run(&mut cli(
@@ -128,4 +132,77 @@ fn changed_model_files_do_not_get_a_vote() {
     assert!(result["advanced"].get("lead").is_none());
     assert_eq!(result["handoff"], BODY);
     assert_eq!(result["limits"], LIMITS);
+}
+
+#[test]
+fn excluded_or_incompatible_passages_never_reach_a_model() {
+    let dir = setup();
+    let w = dir.path();
+    fs::write(
+        w.join("Handoffs/proof.md"),
+        "\
+The BlueCloud radio in box 14 uses a copper lead.
+## History
+BlueLake radios were kept in box 41.
+## Current
+> BlueLake radio order
+~~~
+BlueLake radio order
+~~~
+2999-02-01 BlueLake radio order
+",
+    )
+    .unwrap();
+    run(&mut cli(
+        w,
+        &["work", "checkpoint", "proof", "sam", "reviewed"],
+    ));
+    for topic in [
+        "BlueLake radio order",
+        "radio in box 41",
+        "radio without copper",
+        "radio \"orange lead\"",
+        "historical radio order",
+    ] {
+        let mut request = lookup(w, topic);
+        request.env_remove("OKHEMA_IKHNOS_PYTHON");
+        let result: Value = serde_json::from_slice(&run(&mut request)).unwrap();
+        assert_eq!(result["advanced"]["state"], "no_match", "{topic}");
+        assert_eq!(result["advanced"]["eligible_lines"], 0);
+        assert_eq!(result["advanced"]["model_calls"], 0);
+        assert_eq!(result["limits"], LIMITS);
+    }
+}
+
+#[test]
+fn basic_override_ignores_optional_state_and_cannot_be_combined_with_advanced() {
+    let dir = setup();
+    let w = dir.path();
+    fs::create_dir(w.join(".okhema/ikhnos")).unwrap();
+    let basic = run(&mut cli(w, &["memory", "pickup", "studio"]));
+    assert_eq!(
+        run(&mut cli(w, &["ikhnos", "pickup", "studio", "--basic"])),
+        basic
+    );
+    let output = lookup(w, QUESTION).arg("--basic").output().unwrap();
+    assert!(!output.status.success() && output.stdout.is_empty());
+}
+
+#[test]
+fn a_basic_only_selection_prevents_encoding_even_with_an_explicit_flag() {
+    for limits in [
+        "Basic only. No printing.",
+        "No embeddings.",
+        "Do not use a model.",
+    ] {
+        let dir = setup_with_limits(limits);
+        let mut cmd = lookup(dir.path(), QUESTION);
+        cmd.env_remove("OKHEMA_IKHNOS_PYTHON");
+        let result: Value = serde_json::from_slice(&run(&mut cmd)).unwrap();
+        assert_eq!(result["advanced"]["state"], "withheld");
+        assert_eq!(result["advanced"]["model_calls"], 0);
+        assert_eq!(result["limits"], limits);
+        assert_eq!(result["handoff"], BODY);
+        assert_eq!(result["action_authorized"], false);
+    }
 }

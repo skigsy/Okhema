@@ -76,6 +76,11 @@ fn a_new_process_finds_the_duplicate_and_keeps_the_hold_after_withdrawal() {
     let pickup = || -> Value {
         serde_json::from_str(&ok(&desk, &["ikhnos", "pickup", "Projects/studio"])).unwrap()
     };
+    let basic = ok(&desk, &["memory", "pickup", "Projects/studio"]);
+    assert_eq!(
+        ok(&desk, &["ikhnos", "pickup", "Projects/studio", "--basic"]),
+        basic
+    );
     let before = pickup();
     assert_eq!(before["handoff"], proof);
     assert_eq!(before["action_authorized"], false);

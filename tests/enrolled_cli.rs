@@ -96,6 +96,40 @@ fn enrolled_commands_require_the_installed_adapter_and_never_open_solo() {
     assert!(!root.join("invocation").exists());
     fs::write(&approval, pin.to_string()).unwrap();
     assert!(invoke(&["work", "status"], true).contains("\"test\":true"));
+    // No Solo reader, grant or inferred step may cross into the shared ledger.
+    fs::remove_file(root.join("invocation")).unwrap();
+    for args in [
+        &["ikhnos", "pickup", "Projects/shop"][..],
+        &["ikhnos", "pickup", "Projects/shop", "--basic"],
+        &[
+            "ikhnos",
+            "pickup",
+            "Projects/shop",
+            "--topic",
+            "paper order",
+            "--advanced",
+        ],
+        &["ikhnos", "learning", "enable", "Projects/shop"],
+        &[
+            "ikhnos",
+            "learning",
+            "observe",
+            "Projects/shop",
+            "first",
+            "--procedure",
+            "proof",
+        ],
+        &["ikhnos", "status", "shop"],
+        &["memory", "pickup", "Projects/shop"],
+    ] {
+        let refusal = invoke(args, false);
+        assert!(
+            refusal.contains("unsupported on an enrolled workspace"),
+            "{args:?} {refusal}"
+        );
+        assert!(!root.join(".okhema/ikhnos").exists());
+        assert!(!root.join("invocation").exists());
+    }
     let empty = invoke(&["brief"], true);
     assert!(empty.contains("Open work") && empty.contains("Local adoption is disabled"));
     assert!(!empty.contains("okhema adopt"), "{empty}");

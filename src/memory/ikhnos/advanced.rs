@@ -33,6 +33,47 @@ fn external(root: &Path, key: &str) -> Result<String> {
     Ok(value)
 }
 
+// A negative restriction can veto a request. It can never authorize one.
+// Free text still needs review by the caller before asking for inference.
+pub(super) fn withheld(limits: &str) -> bool {
+    super::basic_only(limits)
+        || limits
+            .to_ascii_lowercase()
+            .split(['.', '!', '?', ';'])
+            .any(|clause| {
+                let has = |words: &[&str]| {
+                    clause
+                        .split(|c: char| !c.is_alphanumeric())
+                        .any(|word| words.contains(&word))
+                };
+                has(&[
+                    "no",
+                    "never",
+                    "not",
+                    "without",
+                    "avoid",
+                    "disable",
+                    "disabled",
+                    "forbidden",
+                    "prohibited",
+                    "blocked",
+                    "off",
+                    "don",
+                ]) && has(&[
+                    "ai",
+                    "model",
+                    "models",
+                    "embedding",
+                    "embeddings",
+                    "encoder",
+                    "encoding",
+                    "semantic",
+                    "inference",
+                    "advanced",
+                ])
+            })
+}
+
 fn infer(root: &Path, rows: &[&str]) -> Result<Vec<f64>> {
     let root = fsutil::normalized_path(root)?;
     let python = external(&root, "OKHEMA_IKHNOS_PYTHON")?;
@@ -84,24 +125,20 @@ fn lead(lines: &[usize], scores: &[f64]) -> Result<Option<Value>> {
     })))
 }
 
-pub(super) fn rank(root: &Path, topic: &str, body: &str) -> Result<Option<Value>> {
+pub(super) fn rank(
+    root: &Path,
+    topic: &str,
+    passages: &[(usize, String)],
+) -> Result<Option<Value>> {
     let mut rows = vec![topic];
     let mut lines = Vec::new();
-    for (i, raw) in body.lines().enumerate() {
-        let text = raw.trim();
-        if text.is_empty() || text.starts_with('#') {
-            continue;
-        }
-        // Never present partial coverage as if every passage had been ranked.
+    for (line, text) in passages {
         ensure!(
             lines.len() < 64 && text.len() <= 2048,
             "passage budget exceeded"
         );
-        lines.push(i + 1);
-        rows.push(text);
-    }
-    if lines.is_empty() {
-        return Ok(None);
+        lines.push(*line);
+        rows.push(text.as_str());
     }
     lead(&lines, &infer(root, &rows)?)
 }
