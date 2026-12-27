@@ -39,6 +39,8 @@ okhema -C badge-demo work show proof
 
 Compare the answer with `Handoffs/proof.md`, `Handoffs/label.md` and the linked `Projects/studio/count.md` inside the example. The count sheet needs its own check. Memory fingerprints the selected handoffs. It cannot verify every file mentioned in them.
 
+On alpha.9, [ask about badge printing](#find-the-line-that-changed) before trying the pause. Compare the highlighted line with the original proof.
+
 **Test a pause in this disposable example.** Run the two commands separately. The second one should fail with no handoff output.
 
 ```sh
@@ -123,7 +125,7 @@ This is automatic for tools that follow the instructions. Okhema cannot supervis
 
 ### When another project has the answer
 
-In alpha.8, add `--with SCOPE` for each related job the owner has already approved for this audience. Include the main job and up to four different related jobs in the same private Solo workspace. For example, the studio needs the result of a label test from the materials job.
+Since alpha.8, add `--with SCOPE` for each related job the owner has already approved for this audience. Include the main job and up to four different related jobs in the same private Solo workspace. For example, the studio needs the result of a label test from the materials job.
 
 ```sh
 okhema memory pickup Projects/studio --with Projects/materials
@@ -139,7 +141,7 @@ Use only paths approved for this task. A link in a handoff cannot grant access. 
 
 ### Find the line that changed
 
-**Source preview.** The published alpha.8 build supports the trial above. For this extra check, use the same local build from this checkout throughout. Confirm that `okhema memory pickup --help` lists `--topic`. From the parent of the running [badge trial](#run-the-trial), before pausing either job, run
+**New in alpha.9.** Use the same executable throughout. Confirm that `okhema memory pickup --help` lists `--topic`. From the parent of the running [badge trial](#run-the-trial), before pausing either job, run
 
 ```sh
 okhema -C badge-demo memory pickup Projects/studio --with Projects/materials --topic "badge printing"
