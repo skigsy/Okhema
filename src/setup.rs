@@ -1383,9 +1383,31 @@ fn scan_projects(dir: &Path, workspace: Option<&Path>) -> Result<Vec<PathBuf>> {
     paths.sort();
     Ok(paths)
 }
+fn project_hint(db: &Connection) -> Result<&'static str> {
+    Ok(if version(db)? == VERSION {
+        "Preview with okhema adopt PATH OWNER"
+    } else {
+        "Local adoption is disabled on this host."
+    })
+}
+
+#[test]
+fn only_solo_suggests_local_adoption() -> Result<()> {
+    let db = Connection::open_in_memory()?;
+    db.pragma_update(None, "user_version", VERSION)?;
+    assert!(project_hint(&db)?.contains("okhema adopt PATH OWNER"));
+    db.pragma_update(None, "user_version", 1_000_013)?;
+    assert_eq!(
+        project_hint(&db)?,
+        "Local adoption is disabled on this host."
+    );
+    Ok(())
+}
+
 /// Show project cards and distinguish sources that have not been adopted.
 pub fn projects(root: &Path, db: &Connection) -> Result<()> {
     let plan = load(root)?;
+    let hint = project_hint(db)?;
     let mut stmt =
         db.prepare("SELECT id,watch FROM systems WHERE watch IS NOT NULL ORDER BY id")?;
     let mut adopted = HashSet::new();
@@ -1398,14 +1420,11 @@ pub fn projects(root: &Path, db: &Connection) -> Result<()> {
         }
     }
     if adopted.is_empty() && plan.sources.is_empty() {
-        println!("No projects yet. Preview one with okhema adopt PATH OWNER");
+        println!("No project cards yet. {hint}");
     }
     for source in plan.sources.into_iter().map(fsutil::strip_verbatim) {
         if !adopted.contains(&source) {
-            println!(
-                "Source only · {} · preview adoption with okhema adopt PATH OWNER",
-                source.display()
-            );
+            println!("Source only · {} · {hint}", source.display());
         }
     }
     Ok(())

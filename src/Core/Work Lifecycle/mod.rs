@@ -451,6 +451,22 @@ fn changes(
     Ok(Some(files))
 }
 
+// Keep the source handoff intact. Only the current worker can inherit its
+// instructions, even when a restored or cancelled job has a valid receipt.
+fn display_handoff(db: &Connection, file: &Path, id: &str) -> Result<Option<handoff::Summary>> {
+    let Some(mut note) = handoff::read(file)? else {
+        return Ok(None);
+    };
+    if !db
+        .prepare("SELECT 1 FROM jobs WHERE id=? AND state='active' AND deadline>unixepoch()")?
+        .exists([id])?
+    {
+        note.next = None;
+        note.blocked = None;
+    }
+    Ok(Some(note))
+}
+
 fn show(db: &Connection, root: &Path, id: &str) -> Result<()> {
     ensure!(exists(db, id)?, "unknown work {id}");
     let adopted = adopted_dirs(db)?;
@@ -458,7 +474,7 @@ fn show(db: &Connection, root: &Path, id: &str) -> Result<()> {
     let relative = handoff::relative(db, root, id)?;
     let file = root.join(&relative);
     println!("\n{relative} · {}", handoff_state(db, &file, id)?);
-    if let Some(s) = handoff::read(&file)? {
+    if let Some(s) = display_handoff(db, &file, id)? {
         println!(
             "  Finished: {}",
             s.finished.as_deref().unwrap_or("not written yet")
@@ -531,7 +547,7 @@ pub fn handoffs(db: &Connection, root: &Path) -> Result<()> {
                 .map(|files| files.brief())
                 .unwrap_or_default();
             println!("  {relative} · {state}{changed}");
-            if let Some(s) = handoff::read(&file)? {
+            if let Some(s) = display_handoff(db, &file, &id)? {
                 if let Some(finished) = s.finished {
                     println!("  finished: {finished}");
                 }

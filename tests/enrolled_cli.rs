@@ -96,7 +96,24 @@ fn enrolled_commands_require_the_installed_adapter_and_never_open_solo() {
     assert!(!root.join("invocation").exists());
     fs::write(&approval, pin.to_string()).unwrap();
     assert!(invoke(&["work", "status"], true).contains("\"test\":true"));
-    assert!(invoke(&["brief"], true).contains("Open work"));
+    let empty = invoke(&["brief"], true);
+    assert!(empty.contains("Open work") && empty.contains("Local adoption is disabled"));
+    assert!(!empty.contains("okhema adopt"), "{empty}");
+    let config = root.join(".okhema/config.json");
+    let original = fs::read(&config).unwrap();
+    let mut plan: serde_json::Value = serde_json::from_slice(&original).unwrap();
+    plan["sources"] = json!([root.join("Sample")]);
+    fs::write(&config, plan.to_string()).unwrap();
+    let source = invoke(&["brief"], true);
+    assert!(
+        source.contains("Source only") && source.contains("Sample"),
+        "{source}"
+    );
+    assert!(
+        source.contains("Local adoption is disabled") && !source.contains("okhema adopt"),
+        "{source}"
+    );
+    fs::write(&config, original).unwrap();
     invoke(
         &[
             "shared",

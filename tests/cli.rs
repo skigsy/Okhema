@@ -743,7 +743,8 @@ fn storage_restore_from_snapshot_and_separately_saved_files() {
     }
     let show = ["work", "show", "menu"];
     let result = ok(restored.path(), &show);
-    assert!(result.contains("handoff current") && result.contains("Next: Check prices."));
+    assert!(result.contains("handoff current") && !result.contains("Next: Check prices."));
+    assert!(ok(restored.path(), &["handoff-read", "menu"]).contains("Check prices."));
     fs::write(restored.path().join(receipt), "Wrong revision").unwrap();
     assert!(ok(restored.path(), &show).contains("handoff edited"));
 }
@@ -2173,6 +2174,75 @@ fn daily_views_show_each_job_once_and_keep_real_blockers() {
     assert!(ok(&w, &["work", "status"]).contains("ready to start"));
     let closed = ok(&w, &["brief"]);
     assert!(closed.contains("Recent handoffs") && closed.contains("draw · amy · done"));
+    assert!(!closed.contains("Check the rings."), "{closed}");
+    assert!(!ok(&w, &["work", "show", "draw"]).contains("Check the rings."));
+    assert!(ok(&w, &["handoff-read", "draw"]).contains("Check the rings."));
+}
+
+#[test]
+fn expired_job_shows_history_without_offering_its_next_step() {
+    let (_t, w) = workspace();
+    assert!(ok(&w, &["brief"]).contains("okhema adopt PATH OWNER"));
+    ok(
+        &w,
+        &[
+            "work",
+            "claim",
+            "art",
+            "lee",
+            "Projects/art",
+            "--brief",
+            "Art",
+        ],
+    );
+    handoff(
+        &w,
+        "art",
+        "# Art\n\nSaved proof.\n\n## Next\n\nCheck the lettering.",
+    );
+    ok(&w, &["work", "checkpoint", "art", "lee", "proof"]);
+    let show = ["work", "show", "art"];
+    assert!(ok(&w, &show).contains("Check the lettering."));
+    rusqlite::Connection::open(w.join(".okhema/state.sqlite"))
+        .unwrap()
+        .execute("UPDATE jobs SET deadline=unixepoch() WHERE id='art'", [])
+        .unwrap();
+    for text in [ok(&w, &show), ok(&w, &["brief"])] {
+        assert!(!text.contains("Check the lettering."), "{text}");
+    }
+    assert!(ok(&w, &["handoff-read", "art"]).contains("Check the lettering."));
+}
+
+#[test]
+fn cancelled_handoff_keeps_its_blocker_as_history_only() {
+    let (_t, w) = workspace();
+    ok(
+        &w,
+        &[
+            "work",
+            "claim",
+            "art",
+            "lee",
+            "Projects/art",
+            "--brief",
+            "Art",
+        ],
+    );
+    let note = "# Art\n\nInitial proof.\n\n## Next\n\nBlocked: waiting for the artist.";
+    handoff(&w, "art", note);
+    ok(&w, &["work", "checkpoint", "art", "lee", "proof"]);
+    let show = ["work", "show", "art"];
+    for text in [ok(&w, &show), ok(&w, &["brief"])] {
+        assert!(text.contains("waiting for the artist"), "{text}");
+    }
+    ok(&w, &["work", "cancel", "art", "lee", "withdrawn"]);
+    for text in [ok(&w, &show), ok(&w, &["brief"])] {
+        assert!(
+            text.contains("cancelled") && !text.contains("waiting for the artist"),
+            "{text}"
+        );
+    }
+    assert!(ok(&w, &["handoff-read", "art"]).contains("waiting for the artist"));
 }
 
 #[test]
