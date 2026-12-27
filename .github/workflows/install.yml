@@ -17,7 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel]
-    runs-on: ${{ matrix.os }}
+    # Keep the artifact name from the macOS 15 build. Test that same arm64 package on macOS 26.
+    runs-on: ${{ matrix.os == 'macos-15' && 'macos-26' || matrix.os }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
