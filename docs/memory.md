@@ -14,9 +14,9 @@ Orbit replays fixed fictional records. It neither runs commands nor reads your w
 
 ## Run the trial
 
-The [alpha.7 installer](../README.md#install) supports [the manual exercise](#try-a-handoff). The commands here need the **0.5.0-alpha.8 source preview**. If building from this checkout, [choose a separate build cache](../INSTALL.md), run `cargo build --release --locked` and use the resulting executable in place of `okhema`. Keep it separate from installed copies. Check `okhema --version` first.
+[Install Okhema](../README.md#install) and run `okhema --version`. Use **0.5.0-alpha.8** or later for this trial. With alpha.7, [try the single-project handoff](#try-a-handoff).
 
-After building, change to an existing local directory **outside the checkout**. Use the same alpha.8 executable for every command. Let the trial create `badge-demo` here. Preview first.
+Choose a local folder outside your projects and cloud sync. Use the same executable throughout. Let Okhema create `badge-demo` for you. Preview the trial first.
 
 ```sh
 okhema trial memory badge-demo

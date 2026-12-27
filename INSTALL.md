@@ -8,7 +8,7 @@
 
 ## Install the command
 
-For a new installation, use the [one-command installer](README.md#install) or [download an archive](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.7). The installer checks SHA-256 for both the archive and executable, runs a version check and installs only the command. It leaves an identical copy alone and refuses to replace a different file. It never creates a workspace.
+For a new installation, use the [one-command installer](README.md#install) or [download an archive](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.8). The installer checks SHA-256 for both the archive and executable, runs a version check and installs only the command. It leaves an identical copy alone and refuses to replace a different file. It never creates a workspace.
 
 | System | Default location |
 | --- | --- |

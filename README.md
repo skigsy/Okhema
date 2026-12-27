@@ -7,7 +7,7 @@
 
 <div align="center">
 
-[Watch in 1080p](https://micahrobertson.com/assets/okhema.mp4) · [Install](#install) · [Download](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.7) · [Memory](#project-memory) · [Try it locally](#try-it-locally) · [Setup](INSTALL.md#your-first-workspace) · [Integrations](docs/architecture.md#bring-your-own-components)
+[Watch in 1080p](https://micahrobertson.com/assets/okhema.mp4) · [Install](#install) · [Download](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.8) · [Memory](#project-memory) · [Try it locally](#try-it-locally) · [Setup](INSTALL.md#your-first-workspace) · [Integrations](docs/architecture.md#bring-your-own-components)
 
 </div>
 
@@ -33,7 +33,7 @@ The first agent thought the count was seven. Select **Recount** in Orbit to see 
 
 In a private Solo workspace, turn on Memory once for the job. Your agent keeps the usual Markdown handoff current. A new agent can find it from the project’s exact work scope and check the original against the saved fingerprint. Both tools need access and must follow the project instructions. No chat import, separate notebook or background service.
 
-**Version guide** · The [alpha.7 download](#install) includes pickup by project. The [alpha.8 source preview](docs/memory.md#run-the-trial) adds the Orbit trial, checks for newer review notes and lets you pick up related jobs together.
+**[Try it with alpha.8](docs/memory.md#run-the-trial)** · Run `okhema trial memory badge-demo` to preview the order. Add `--apply` to create a new local example, then open `badge-demo/Orbit.html`.
 
 ## Why I built Okhema
 
@@ -47,7 +47,7 @@ I keep the core small on purpose. I want the freedom to build just about anythin
 
 ## Install
 
-[Okhema 0.5.0-alpha.7](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.7) is an early preview. Pick your terminal and run one command. No compiler, admin access or AI account required.
+[Okhema 0.5.0-alpha.8](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.8) is an early preview. Pick your terminal and run one command. No compiler, admin access or AI account required.
 
 **Windows · PowerShell**
 
