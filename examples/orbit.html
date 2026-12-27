@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="en" data-layout="standalone">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Orbit · Okhema Memory</title>
+<style>
+/* Orbit is a self-contained fictional example. No runtime, fonts or image files are fetched. */
+:root {
+  color-scheme: dark;
+  --ink: #f4f5fc;
+  --text: #bcc4d8;
+  --hint: #929db9;
+  --edge: #b5c4ff21;
+  --lilac: #c6b7ff;
+  --aqua: #7ce5d7;
+  --gold: #ffcd8c;
+  --blue: #90c6ff;
+  --face: var(--font-sans, "Segoe UI Variable", "Segoe UI", system-ui, sans-serif);
+  --mono: var(--font-mono, "Cascadia Mono", Consolas, monospace);
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { font: 15px/1.5 var(--face); color: var(--foreground,var(--ink)); margin: 0; -webkit-font-smoothing: antialiased }
+html[data-layout=standalone] {
+  background: radial-gradient(ellipse at 23% 10%, #151733, transparent 58%),#060811;
+  --foreground: var(--ink);
+  --border: var(--edge);
+}
+[data-layout=standalone] body { padding: clamp(12px,3.2vw,56px) }
+main { width: 100%; max-width: 1376px; margin: 0 auto }
+h1,h2,h3,p { margin: 0 }
+h1,h2,h3 { font-weight: 620; text-wrap: balance; letter-spacing: -.042em; line-height: 1.12 }
+button {
+  font: inherit; font-weight: 540; color: inherit; appearance: none; border: 0;
+  background: none; min-height: 44px; padding: 0; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  border-radius: 10px; transition: background-color .16s, color .16s, border-color .16s;
+  -webkit-tap-highlight-color: transparent;
+}
+button:hover { background: #b4c4ff0e }
+button:active { background: #b4c4ff1d }
+:focus-visible { outline: 2px solid var(--ring,#d2c7ff); outline-offset: 3px }
+svg,i { flex: none }
+i { display: inline-flex }
+header,footer,.brand,footer>span,.map-head,.eyebrow,.dialog-bar,.dialog-footer { display: flex; align-items: center }
+header { gap: 24px; padding-bottom: 23px }
+.brand { gap: 10px; font-size: 24px; font-weight: 650; line-height: 1; letter-spacing: -.05em; margin-right: auto }
+.product { font-size: 15px; letter-spacing: -.015em; font-weight: 490; padding: 3px 0 3px 16px; margin-left: 6px; border-left: 1px solid var(--border,var(--edge)); opacity: .78 }
+.sample,footer { font-size: 13px; line-height: 1.48 }
+.sample,footer>span { opacity: .76 }
+.terminal { font-size: 14px; padding: 0 15px; border: 1px solid var(--border,var(--edge)); background: #9aa9ff09 }
+footer { justify-content: space-between; gap: 8px 20px; padding: 14px 0 0; flex-wrap: wrap }
+footer>span { gap: 8px }
+footer button { font-size: 13px; padding: 0 4px }
+.stage {
+  color: var(--ink); display: grid; grid-template-columns: minmax(0,1fr) clamp(390px,36%,495px);
+  overflow: hidden; border-radius: var(--radius,22px); background: #090d1d;
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+[data-layout=standalone] .stage { box-shadow: 0 30px 90px #02030a59, 0 0 0 1px #c6ceff21; border-radius: 22px }
+#map {
+  position: relative; isolation: isolate; overflow: hidden; min-width: 0; min-height: 592px;
+  --inset: clamp(24px,2.7vw,40px); background: #070918;
+}
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1 }
+.map-head { justify-content: space-between; align-items: start; position: absolute; inset: var(--inset) var(--inset) auto; pointer-events: none }
+.map-head button { pointer-events: auto }
+.map-tools { display: flex; align-items: center; gap: 8px }
+#replay { color: #e5e0ff; padding: 0 15px; border: 1px solid #b6a9ff3d; font-size: 14px; border-radius: 24px; background: #19182f99; gap: 7px }
+#replay svg { width: 16px; color: var(--lilac) }
+#replay:hover { background: #252442 }
+.eyebrow {
+  text-transform: uppercase; font-size: 11px; font-weight: 660;
+  line-height: 1.5; letter-spacing: .115em; color: var(--text); gap: 9px;
+}
+.sep { font-weight: 400; opacity: .58 }
+.project-mark { width: 8px; height: 8px; display: inline-block; border-radius: 50%; background: #ac9cf5; box-shadow: 0 0 15px #bca6ff }
+h1 { font-size: clamp(26px,2.2vw,34px); margin-top: 6px }
+.recenter,#close { width: 44px; border: 1px solid var(--edge); background: #0d11227d; color: var(--text); border-radius: 50% }
+.recenter:hover,#close:hover { color: white; background: #1f243d }
+#sky {
+  position: absolute; inset: 98px 0 116px; display: grid; place-items: center;
+  cursor: grab; touch-action: pan-y; user-select: none;
+}
+#sky.drag { cursor: grabbing }
+#sky:focus-visible { outline-offset: -5px; border-radius: 12px }
+.node,.core { position: absolute; transform: translate(-50%,-50%); padding: 0; background: none !important }
+.core {
+  width: var(--diam,108px); height: var(--diam,108px); border-radius: 50%;
+  flex-direction: column; gap: 4px; color: #f7f4ff; letter-spacing: -.03em;
+}
+#number { font-size: calc(.416 * var(--diam,108px)); letter-spacing: -.06em; line-height: 1; font-variant-numeric: tabular-nums; font-weight: 590; text-shadow: 0 0 19px #cab0ffad }
+#unit { font-size: clamp(8px,calc(.079 * var(--diam,108px)),11px); letter-spacing: .075em; font-weight: 650; color: #dbcfff; text-transform: uppercase }
+.node { flex-direction: column; gap: 10px; padding: 6px; font-size: 14px; font-weight: 580; letter-spacing: -.01em; white-space: nowrap; line-height: 1.2; text-shadow: 0 1px 3px black,0 0 6px #040511,0 0 12px #040511 }
+.star { border-radius: 50%; width: 15px; height: 15px; display: block; position: relative; color: var(--tone); background: radial-gradient(circle at 38% 33%,white 8%,var(--tone) 64%,#091330 145%); box-shadow: 0 0 8px currentColor,0 0 24px var(--tone) }
+.star:before,.star:after { content:""; width: 25px; height: 25px; position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); border-radius: 50%; border: 1px solid; opacity: .62; transition: transform .22s }
+.star:after { width: 35px; height: 35px; opacity: .24 }
+.node:is(:hover,:focus-visible,.lit) .star:after { transform: translate(-50%,-50%) scale(1.22); opacity: .8 }
+.node:is(:hover,:focus-visible,.lit) { color: var(--tone) }
+.blue { --tone: var(--blue) }
+.aqua { --tone: var(--aqua) }
+.gold { --tone: var(--gold) }
+.past { --tone: #c3bafa; color: #c4c8dc }
+.past .star { box-shadow: 0 0 16px #9382ea80; background: #11142c; border: 2px solid var(--tone) }
+.past .star:before { border-style: dashed }
+.past .star:after { opacity: 0 }
+.map-hint { color: #aeb8d2; font-size: 13px; line-height: 1.3; text-align: center; position: absolute; inset: auto 12px 89px; pointer-events: none }
+#steps {
+  position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%);
+  background: #0e1326d1; padding: 4px; border-radius: 16px; border: 1px solid var(--edge);
+  display: flex; align-items: center; justify-content: space-between; gap: clamp(2px,.65vw,10px);
+}
+#steps i { height: 1px; width: 15px; background: #404964 }
+#steps button { padding: 0 13px; font-size: 14px; font-weight: 520; color: var(--text) }
+#steps button span { font-size: 11px; font-weight: 650; width: 20px; height: 20px; border: 1px solid #67708d; border-radius: 50%; display: grid; place-items: center }
+#steps [aria-current] { background: #29254a; color: #e8dfff; box-shadow: inset 0 0 0 1px #c0a6ff30 }
+#steps [aria-current] span { background: #c4b4ff; color: #1d1833; border: 0 }
+/* Reading pane and original documents */
+.panel {
+  display: flex; flex-direction: column; justify-content: space-between; min-width: 0;
+  padding: clamp(26px,3vw,44px); gap: 22px; background: linear-gradient(144deg,#13182c,#0e1221 83%);
+  border-left: 1px solid var(--edge);
+}
+.panel .eyebrow { color: var(--lilac); margin-bottom: 25px }
+.panel .eyebrow i { opacity: .92 }
+.request {
+  width: fit-content; font-size: 14px; color: #d1d6e6; margin-bottom: 18px; font-weight: 460;
+  border: 1px solid #acb9ff22; background: #afbbff09; padding: 9px 14px; border-radius: 14px 14px 14px 4px;
+}
+h2 { font-size: clamp(29px,2.44vw,36px); font-weight: 610 }
+.panel p,dialog p { color: var(--text); margin-top: 12px; line-height: 1.58; font-size: 16px; text-wrap: pretty }
+.rows { margin-top: 24px; border-top: 1px solid var(--edge) }
+.row {
+  display: flex; justify-content: start; width: 100%; gap: 13px; padding: 15px 0;
+  border-bottom: 1px solid var(--edge); border-radius: 0; font-size: 15px; font-weight: 590; text-align: left;
+}
+.row>span { flex: 1; display: grid; gap: 2px }
+.row small { color: var(--text); font-size: 14px; font-weight: 410 }
+.row i:first-child { width: 37px; height: 37px; border-radius: 11px; display: grid; place-items: center; color: var(--tone); background: color-mix(in srgb,var(--tone) 10%,transparent) }
+.row i:last-child { color: var(--hint); margin-right: 3px }
+.row:hover i:last-child,.row.lit i:last-child,.gold strong { color: var(--tone) }
+.row.lit { background: #aca6ff09 }
+.row strong { font-weight: 610 }
+#actions,.dialog-footer { display: flex; align-items: stretch; gap: 10px }
+#actions button { flex: 1 }
+#actions button,.dialog-footer button { min-height: 46px; padding: 8px 12px; line-height: 1.36; font-size: 14px; font-weight: 600 }
+.primary { background: #cebdff; color: #1c143b }
+.primary:hover { background: #ddcfff }
+.secondary { background: #95aaff05; color: #e3e8f5; border: 1px solid #b5c4ff38 }
+.secondary:hover { border-color: #b5c4ff72 }
+.warn { color: var(--gold) !important }
+dialog {
+  color: var(--ink); background: linear-gradient(155deg,#151a30,#0c1020); border: 1px solid #bac9ff3b;
+  border-radius: 20px; padding: clamp(20px,3.2vw,35px); width: min(530px,calc(100% - 28px));
+  box-shadow: 0 32px 125px #000a; overflow-y: auto; overscroll-behavior: contain;
+}
+dialog::backdrop { background: #020412bd; backdrop-filter: blur(5px) }
+.dialog-bar { justify-content: space-between; margin-bottom: 13px; gap: 10px }
+.dialog-bar .eyebrow { color: var(--lilac) }
+.dialog-footer { margin-top: 24px; flex-wrap: wrap }
+dialog h2 { font-size: 27px; overflow-wrap: anywhere }
+dialog p { font-size: 15px }
+dialog b { font-weight: 600; color: var(--ink) }
+dialog .filename { font: 13px/1.5 var(--mono); color: var(--blue); overflow-wrap: anywhere; margin: 21px 0 8px }
+pre { font: 14px/1.62 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; background: #070a16; border: 1px solid var(--edge); padding: 16px; border-radius: 10px; margin: 12px 0 16px; color: #dbe0f0; user-select: text }
+.cmd { color: var(--blue); font-size: 14px; display: flex; gap: 6px; align-items: center; justify-content: space-between; margin-top: 10px }
+.cmd button { gap: 6px; padding: 0 6px; color: var(--lilac); font-size: 13px }
+.cmd+pre { margin: 0; font-size: 13px; padding: 13px }
+.cmd+pre span { display: inline-block; max-width: 100% }
+.filename+pre { margin-top: 0; font: 15px/1.55 var(--face) }
+mark { background: #90c6ff27; color: #c3e0ff; padding: 1px 0 }
+dialog .note { font-size: 14px; color: #b9c1dd }
+dialog .choice { width: 100%; padding: 16px 2px; display: flex; justify-content: space-between; gap: 12px; text-align: left; border-bottom: 1px solid var(--edge); border-radius: 0 }
+.choice:first-of-type { margin-top: 15px; border-top: 1px solid var(--edge) }
+.choice span { display: grid; gap: 4px }
+.choice small { font-size: 14px; color: var(--text); font-weight: 400 }
+@media (min-width:1150px) {
+  #map { min-height: clamp(614px,45vw,696px) }
+  .panel { padding-block: clamp(36px,3.3vw,56px) }
+}
+@media (max-width:1040px) {
+  .stage { grid-template-columns: minmax(0,1fr) 369px }
+  #steps button { padding: 0 10px; gap: 7px }
+  #steps i { width: 9px }
+  .panel { padding: 26px 24px }
+}
+@media (max-width:860px) {
+  header { gap: 14px; padding-bottom: 17px }
+  .stage { grid-template-columns: 100% }
+  #map { min-height: clamp(410px,65vw,511px); --inset: 22px }
+  #sky { inset: 77px 0 101px }
+  .panel { border: 0; border-top: 1px solid var(--edge); padding: clamp(22px,4.5vw,32px) }
+  .panel .eyebrow { margin-bottom: 15px }
+  .row { padding: 12px 0 }
+  .rows { margin-top: 19px }
+  .map-hint { bottom: 79px }
+  #steps { bottom: 13px }
+  #steps button { padding: 0 15px }
+  h1 { font-size: 24px }
+  .request { padding: 0; background: none; border: 0; margin-bottom: 10px; color: var(--text) }
+}
+@media (max-width:600px) {
+  .sample { display: none }
+  #replay,.recenter { padding: 0; width: 44px }
+  #replay span { display: none }
+  .brand { font-size: 21px; gap: 7px }
+  .brand svg { width: 31px; height: 31px }
+  .product { font-size: 13px; padding-left: 10px; margin-left: 3px }
+  .terminal { font-size: 13px; padding: 0 10px; gap: 6px }
+  .terminal svg { width: 16px }
+  #map { --inset: 18px }
+  #steps { gap: 3px }
+  #steps button { padding: 0 10px; font-size: 13px; gap: 6px }
+  #steps i { width: 7px }
+  .map-hint { font-size: 12px }
+  .node { font-size: 12px }
+  .eyebrow { font-size: 10px }
+  .panel p { font-size: 15px }
+  #actions button { padding-inline: 8px; font-size: 13px }
+  footer { padding-top: 17px }
+  footer button { padding: 0 }
+}
+@media (max-width:420px) {
+  .product { display: none }
+  #steps { width: calc(100% - 24px); gap: 0 }
+  #steps button { padding: 0 8px; gap: 5px }
+  #steps i { display: none }
+  .panel { padding: 20px 17px }
+  .node { font-size: 12px; padding-inline: 3px }
+  #map { --inset: 16px }
+  #unit { font-size: 7.3px; letter-spacing: .02em }
+  #actions button { gap: 6px }
+}
+@media (max-width:350px) {
+  #steps button { font-size: 12px; padding: 0 5px }
+  #steps button span { width: 17px; height: 17px; font-size: 10px }
+  #actions,.dialog-footer { flex-direction: column }
+  .row { gap: 9px }
+  .row small { font-size: 13px }
+  .panel h2 { font-size: 26px }
+  .map-tools { gap: 4px }
+}
+@media (max-width:310px) {
+  [data-layout=standalone] body { padding: 4px }
+  header { gap: 5px }
+  header .terminal { padding: 0 6px; font-size: 12px }
+  .brand { gap: 5px; font-size: 18px }
+  #map { --inset: 10px; min-height: 436px }
+  #map h1 { font-size: 19px }
+  #sky { bottom: 125px }
+  #steps { width: calc(100% - 12px) }
+  #steps button span { display: none }
+  #steps button { padding: 0 6px; min-width: 44px }
+  .map-head .eyebrow { gap: 5px; letter-spacing: .04em }
+  .map-hint { bottom: 78px }
+  .row>i:last-child { display: none }
+  .node { font-size: 11px }
+  .cmd { font-size: 13px }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*:before,*:after { transition: none !important; animation: none !important }
+}
+@media (forced-colors:active) {
+  .star,button { border: 1px solid ButtonText }
+  #steps [aria-current] { outline: 2px solid Highlight }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">
+      <svg width="36" height="36" viewBox="-19 -19 38 38" aria-hidden="true" fill="none" stroke-width="1.45">
+        <ellipse rx="17.5" ry="7" stroke="#8bcfff" transform="rotate(-30)"/>
+        <ellipse rx="17.5" ry="7" stroke="#bca2ff" transform="rotate(30)"/>
+        <ellipse rx="17.5" ry="7" stroke="#e6e0ff" transform="rotate(90)"/>
+        <circle r="3" fill="#efeaff"/>
+      </svg>
+      Orbit<span class="product">Okhema Memory</span>
+    </div>
+    <span class="sample">Fictional demo</span>
+    <button class="terminal" data-open="run"><i data-icon="terminal"></i>Run locally</button>
+  </header>
+
+  <section class="stage" aria-label="Explore an example handoff">
+    <div id="map">
+      <canvas aria-hidden="true"></canvas>
+      <div class="map-head">
+        <div>
+          <div class="eyebrow"><span class="project-mark"></span>Studio <span class="sep">/</span> 8 May</div>
+          <h1>Badge order</h1>
+        </div>
+        <div class="map-tools">
+          <button id="replay" aria-label="Replay handoff" title="Replay handoff"><i data-icon="play"></i><span>Replay</span></button>
+          <button class="recenter" id="recenter" aria-label="Reset map position" title="Reset map position">
+            <i data-icon="center"></i>
+          </button>
+        </div>
+      </div>
+      <div id="sky" role="group" aria-label="Evidence map. Drag or use arrow keys to tilt. Select a point to read its source." tabindex="0">
+        <button id="core" class="core" data-open="proof" aria-label="Read the handoff">
+          <span id="number">08</span>
+          <span id="unit">confirmed</span>
+        </button>
+        <button id="earlier" class="node past" data-open="earlier"><span class="star"></span><span>Earlier count</span></button>
+        <button id="count" class="node blue" data-open="count"><span class="star"></span><span>Count sheet</span></button>
+        <button id="label" class="node aqua" data-open="label"><span class="star"></span><span>Water test</span></button>
+        <button id="hold" class="node gold" data-open="hold"><span class="star"></span><span>Print hold</span></button>
+      </div>
+      <div class="map-hint" id="hint">Select a point to read the original</div>
+      <nav id="steps" aria-label="Handoff timeline">
+        <button data-step="0"><span>1</span>Save</button>
+        <i></i>
+        <button data-step="1"><span>2</span>Recount</button>
+        <i></i>
+        <button data-step="2" aria-current="step"><span>3</span>Resume</button>
+      </nav>
+    </div>
+    <section class="panel" id="reader" aria-label="Handoff story">
+      <div id="story" aria-live="polite" aria-atomic="true"></div>
+      <div id="actions"></div>
+    </section>
+  </section>
+
+  <footer>
+    <span><i data-icon="info"></i><span>Fictional replay. This page never reads your files.</span></span>
+    <button data-open="about">How Memory works <i data-icon="arrow"></i></button>
+  </footer>
+  <noscript>Open this file with JavaScript enabled to explore the fictional example.</noscript>
+</main>
+<dialog id="detail" aria-labelledby="title">
+  <div class="dialog-bar">
+    <span class="eyebrow" id="type"></span>
+    <button id="close" aria-label="Close" title="Close" autofocus><i data-icon="close"></i></button>
+  </div>
+  <div id="content"></div>
+</dialog>
+<script type="text/plain" id="doc-proof">Studio badge order · 8 May · See [the count sheet](../Projects/studio/count.md). Eight badges confirmed, one waiting. The earlier count of seven was wrong.
+
+## Verification
+The paper labels smeared. Wax pencil stayed legible after the [water test](label.md).
+
+## Next
+Prepare the eighth badge. Hold printing until the proof is signed.
+</script>
+<script type="text/plain" id="doc-count">8 May · Eight confirmed, one waiting. Count approved. Print proof unsigned.
+</script>
+<script type="text/plain" id="doc-label">Water test · 8 May
+
+Paper labels smeared. Wax pencil stayed legible after water exposure.
+
+## Next
+Use wax pencil for the local proof only.
+</script>
+<script type="text/plain" id="doc-initial">Studio badge order · 8 May · Seven badges confirmed.
+
+## Next
+Check the count. Hold printing until the proof is signed.
+</script>
+<script type="text/plain" id="doc-note">Recount before printing.</script>
+<script>
+'use strict'
+;(() => {
+const byId=id => document.getElementById(id)
+const all=selector => Array.from(document.querySelectorAll(selector))
+const paths={
+  recall:'M4 5v5h5 M4 10a8.5 8.5 0 1 1 1.4 7.3 M12 7.5V12l3 2',
+  center:'M12 2v4m0 12v4M2 12h4m12 0h4 M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+  close:'M5 5l14 14M19 5 5 19',
+  next:'m9 6 6 6-6 6',
+  back:'M20 12H4m7-7-7 7 7 7',
+  arrow:'M4 12h16m-7-7 7 7-7 7',
+  check:'m4 12 5 5L20 6',
+  clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2',
+  lock:'M7 10V7a5 5 0 0 1 10 0v3M6 10h12a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1ZM12 14v3',
+  page:'M6 3h8l5 5v13H5V3h1ZM14 3v6h5M8.5 13h7m-7 4h5',
+  copy:'M8 8h12v13H8zM16 8V3H3v13h5',
+  play:'M7 4.5v15l12-7.5z',
+  pause:'M8 5v14m8-14v14',
+  path:'M5 9v6m14-6v6M5 15c0-6 14 0 14-6M8 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  pen:'m4 15 12-12 5 5L9 20l-6 1zM14 5l5 5M4 15l5 5',
+  redo:'M3 10V4m0 6h6m-6 0a9 9 0 1 1 2 8',
+  info:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v5m0-9v.3',
+  layers:'M2 8l10-5 10 5-10 5L2 8Zm0 4 10 5 10-5m-20 4 10 5 10-5',
+  terminal:'m4 6 6 6-6 6m9 0h7',
+  drop:'M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0c0-4-5-8-7-12ZM8.7 14a3.3 3.3 0 0 0 3.3 3.3',
+  count:'M3 9h18M3 15h18M10 3l-4 18M18 3l-4 18',
+  reader:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 7 0 0 1 16 0'
+}
+function icon(name,size=18){
+  const ns='http://www.w3.org/2000/svg'
+  const root=document.createElementNS(ns,'svg')
+  for(const [k,v] of Object.entries({viewBox:'0 0 24 24',width:size,height:size,fill:'none',stroke:'currentColor','stroke-width':1.7,'stroke-linejoin':'round','stroke-linecap':'round','aria-hidden':true}))root.setAttribute(k,v)
+  const p=document.createElementNS(ns,'path')
+  if(!paths[name])throw Error('Missing icon '+name)
+  p.setAttribute('d',paths[name]);root.append(p)
+  return root
+}
+function drawIcons(scope) {
+  for(const slot of scope.querySelectorAll('[data-icon]')) slot.replaceChildren(icon(slot.dataset.icon))
+}
+drawIcons(document)
+
+const angle=Math.PI*2
+function seed(n) {
+  return () => { n=n*16807%2147483647; return n/2147483647 }
+}
+// Retain the star field as one local bitmap. Only data points and their links are interactive.
+function haze(ctx,x,y,r,col,strength){
+  const grad=ctx.createRadialGradient(x,y,0,x,y,r)
+  grad.addColorStop(0,col);grad.addColorStop(.22,col+'90');grad.addColorStop(.62,col+'25');grad.addColorStop(1,col+'00')
+  ctx.globalAlpha=strength;ctx.fillStyle=grad;ctx.fillRect(x-r,y-r,r*2,r*2);ctx.globalAlpha=1
+}
+function night(w,h,dpr,cy){
+  const back=document.createElement('canvas')
+  back.width=w*dpr;back.height=h*dpr
+  const c=back.getContext('2d'),rnd=seed(9182)
+  c.scale(dpr,dpr)
+  c.fillStyle='#060917';c.fillRect(0,0,w,h)
+  const size=Math.min(w,h)
+  c.save()
+  c.translate(w*.5,cy)
+  c.rotate(-.34)
+  c.scale(1.38,.83)
+  c.globalCompositeOperation='lighter'
+  haze(c,0,0,size*.88,'#20285d',.43)
+  haze(c,-size*.29,-size*.06,size*.45,'#12697e',.32)
+  haze(c,size*.18,size*.04,size*.54,'#5d2d93',.2)
+  function norm(){return (rnd()+rnd()+rnd()+rnd()-2)*.83}
+  // Wisps of dust provide a soft, non-interactive backdrop.
+  for(let i=0;i<148;i++){
+    const x=norm()*.57*size,y=(norm()*.22+Math.sin(x/size*7)*.067)*size
+    haze(c,x,y,size*(.04+.23*rnd()),x<0?'#255598':'#613c9d',.012+.035*rnd())
+  }
+  // The narrow spirals are dust, never connection marks.
+  for(let j=0;j<480;j++){
+    const t=rnd()**1.27,a=t*3.4+Math.PI*(j%2)+.29*norm()
+    const rad=(t*.33+.05)*size
+    const x=rad*Math.cos(a),y=rad*.72*Math.sin(a)+size*norm()*.07
+    haze(c,x,y,size*(.017+rnd()*.072),j%2?'#8670f0':'#477ec0',rnd()*.047)
+  }
+  for(let i=0;i<18000;i++){
+    const r=rnd()**.75*.59,a=r*6+norm()*.34+(i%2?Math.PI:0)
+    const x=(Math.cos(a)*r+norm()*.041)*size,y=(Math.sin(a)*r*.88+norm()*.052)*size
+    const d=.21+rnd()**6*.93
+    c.globalAlpha=rnd()*.33
+    c.fillStyle=i%3===0?'#978aea':i%3===1?'#9bc5ff':'#d4b0fe'
+    c.fillRect(x,y,d,d)
+  }
+  c.restore();c.globalCompositeOperation='lighter'
+  for(let i=0;i<Math.min(5000,w*h*.005);i++){
+    const x=rnd()*w,y=rnd()*h,r=rnd()**8
+    const color=['#91b7ff','#b2a2ff','#92cafc','#fff1df'][i%4]
+    if(r>.94)haze(c,x,y,5+5*r,color,.09)
+    c.fillStyle=color;c.globalAlpha=.12+.52*rnd()
+    c.beginPath();c.arc(x,y,.21+r*.73,0,angle);c.fill()
+  }
+  c.globalAlpha=1
+  return back
+}
+
+// The four links are evidence. The dots and rings behind them are decorative.
+const sky=byId('sky'), map=byId('map'), core=byId('core')
+const canvas=map.querySelector('canvas'), ctx=canvas.getContext('2d')
+const vertices=[
+  ['earlier',-.268,-.28,-.25,'#b7abed'],
+  ['count',.234,-.323,.18,'#83beff'],
+  ['label',-.245,.255,.12,'#73f4df'],
+  ['hold',.264,.191,-.19,'#ffbd78']
+]
+const clamp=(n,min,max)=>Math.min(max,Math.max(min,n))
+let pitch=0, yaw=0, drag=null, nightSky=null, pending=0, hot=''
+function requestDraw(){
+  if(!pending) pending=requestAnimationFrame(paint)
+}
+function ellipse(x,y,rx,ry,tilt,color,width=1) {
+  ctx.beginPath()
+  ctx.ellipse(x,y,rx,ry,tilt,0,angle)
+  ctx.lineWidth=width; ctx.strokeStyle=color; ctx.stroke()
+}
+function disc(x,y,r,color) {
+  ctx.fillStyle=color; ctx.beginPath(); ctx.arc(x,y,r,0,angle); ctx.fill()
+}
+function orbit(x,y,a,b,tilt,color,index) {
+  ctx.save()
+  ctx.translate(x,y); ctx.rotate(tilt)
+  ellipse(0,0,a,b,0,color+'55',.78)
+  ellipse(0,0,a-4,b-3,0,color+'29',.6)
+  const rnd=seed(755+index)
+  for(let i=0;i<158;i++){
+    const t=i*angle/158
+    const px=Math.cos(t)*a,py=Math.sin(t)*b
+    if(i%13===0){
+      haze(ctx,px,py,9,color,.4)
+      disc(px,py,1.4,color)
+    } else {
+      disc(px+(rnd()-.5)*6,py+(rnd()-.5)*6,.38+rnd()*.42,color+'91')
+    }
+  }
+  ctx.restore()
+}
+function hub(x,y,r,lit) {
+  const glow=stopped()?'#edaf6d':'#a192ff'
+  ctx.save()
+  ctx.globalCompositeOperation='lighter'
+  haze(ctx,x,y,r*3.8,glow,lit?.6:.4)
+  haze(ctx,x,y,r*2.3,'#5941cc',.48)
+  ctx.restore()
+  ellipse(x,y,r*1.15,r*1.15,0,glow+'76',.8)
+  for(let i=0;i<96;i++){
+    let t=(i/96)*angle
+    const len=i%8===0?r*.11:r*.047
+    ctx.lineWidth=i%8===0?1.55:.65
+    ctx.strokeStyle=i%8===0?'#f5eaffc9':'#c7baffb9'
+    ctx.beginPath()
+    ctx.moveTo(x+Math.cos(t)*r*1.18,y+Math.sin(t)*r*1.18)
+    ctx.lineTo(x+Math.cos(t)*(r*1.18+len),y+Math.sin(t)*(r*1.18+len))
+    ctx.stroke()
+  }
+  let body=ctx.createRadialGradient(x-r*.32,y-r*.47,0,x,y,r)
+  body.addColorStop(0,'#594299'); body.addColorStop(.68,'#251c53')
+  body.addColorStop(.92,'#272154'); body.addColorStop(1,glow+'bf')
+  disc(x,y,r,body)
+  ellipse(x,y,r,r,0,'#f0eaff',1.15)
+  ellipse(x,y,r*.94,r*.94,0,glow+'aa',.8)
+  haze(ctx,x-r*.63,y-r*.78,r*.45,'#ede3ff',.58)
+  disc(x-r*.63,y-r*.78,1.65,'#fff')
+}
+function link(x,y,px,py,color,dim,lit) {
+  const dx=px-x,dy=py-y
+  const a=x+dx*.49-dy*.23,b=y+dy*.49+dx*.23
+  ctx.save()
+  ctx.lineCap='round'
+  ctx.beginPath(); ctx.moveTo(x,y); ctx.quadraticCurveTo(a,b,px,py)
+  ctx.shadowColor=color; ctx.shadowBlur=lit?12:6
+  ctx.strokeStyle=color+(dim?'98':lit?'ff':'dd')
+  ctx.lineWidth=lit?2.4:1.35
+  if(dim)ctx.setLineDash([4,6])
+  ctx.stroke()
+  ctx.restore()
+  if(!dim) {
+    const t=lit?.69:.63
+    const cx=x*(1-t)**2+2*a*(1-t)*t+px*t*t
+    const cy=y*(1-t)**2+2*b*(1-t)*t+py*t*t
+    haze(ctx,cx,cy,10,color,.68)
+    disc(cx,cy,1.65,'white')
+  }
+  haze(ctx,px,py,lit?68:48,color,lit?.42:.21)
+}
+function paint() {
+  pending=0
+  const w=map.clientWidth,h=map.clientHeight,sh=sky.clientHeight
+  if(!w||!sh) return
+  const cx=w/2,cy=sky.offsetTop+sh*.5
+  const scale=Math.min(2,window.devicePixelRatio||1)
+  const key=[w,h,cy,scale].join(',')
+  if(nightSky?.key!==key){
+    canvas.width=Math.round(w*scale); canvas.height=Math.round(h*scale)
+    nightSky={key,back:night(w,h,scale,cy)}
+  }
+  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(nightSky.back,0,0)
+  ctx.setTransform(scale,0,0,scale,0,0)
+  const width=Math.min(w,sh*2.14)
+  const radius=clamp(Math.min(w*.102,sh*.156),34,65)
+  const tilt=.05*Math.sin(yaw)
+  const a=Math.min(w*.405,sh*.79),b=Math.min(w*.16,sh*.31)
+  orbit(cx,cy,a,b*(.94+pitch*.26),-.4+yaw*.24,'#a19fff',1)
+  orbit(cx,cy,a*.86,b*(.97-pitch*.26),.57-yaw*.24,'#93b1ff',2)
+  orbit(cx,cy,a*.69,b*.86,-1.06+yaw*.24,'#bd93ee',3)
+  for(const [id,nx,ny,nz,color] of vertices) {
+    const node=byId(id)
+    if(node.hidden) continue
+    // Bounded perspective keeps all labels available as the reader tilts the scene.
+    const dx=nx*Math.cos(yaw)+nz*Math.sin(yaw)
+    const z=-nx*Math.sin(yaw)+nz*Math.cos(yaw)
+    const dy=ny*Math.cos(pitch)-z*Math.sin(pitch)
+    const reach=1/(1-.23*z)
+    const gap=node.offsetWidth*.5+6
+    const margin=radius+gap+5
+    const rx=clamp(Math.abs(dx+ny*tilt)*width*reach,margin,cx-gap)
+    const vertical=rx<margin ? radius+6+(ny<0?node.offsetHeight-13:14) : 0
+    const ry=clamp(Math.abs(dy)*sh*reach,Math.max(vertical,sh*(w<420?.24:.16)),sh*.38)
+    const px=cx+Math.sign(nx)*rx,py=cy+Math.sign(ny)*ry
+    node.style.left=px+'px'
+    node.style.top=(py-sky.offsetTop+(node.offsetHeight-27)*.5)+'px'
+    node.classList.toggle('lit',id===hot)
+    link(cx,cy,px,py,color,id==='earlier',hot===id)
+  }
+  hub(cx,cy,radius,hot==='proof')
+  core.style.setProperty('--diam',Math.round(radius*2)+'px')
+  core.style.left=cx+'px';core.style.top=(cy-sky.offsetTop)+'px'
+}
+function turn(x,y) {
+  yaw=clamp(x,-.5,.5)
+  pitch=clamp(y,-.42,.42)
+  requestDraw()
+}
+byId('recenter').onclick=()=>turn(0,0)
+sky.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0||e.target.closest('button'))return
+  stopReplay()
+  sky.setPointerCapture(e.pointerId)
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch}
+  sky.classList.add('drag')
+}
+sky.onpointermove=e=>{
+  if(drag?.id===e.pointerId)turn(drag.yaw+(e.clientX-drag.x)/210,drag.pitch-(e.clientY-drag.y)/210)
+}
+sky.onlostpointercapture=()=>{ drag=null;sky.classList.remove('drag') }
+sky.onkeydown=e=>{
+  if(e.altKey||e.metaKey||e.ctrlKey)return
+  const moves={ArrowLeft:[-.14,0],ArrowRight:[.14,0],ArrowUp:[0,.14],ArrowDown:[0,-.14],Home:[-yaw,-pitch]}
+  const move=moves[e.key]
+  if(!Array.isArray(move))return
+  turn(yaw+move[0],pitch+move[1]);e.preventDefault()
+}
+for(const type of ['pointerover','pointerout','focusin','focusout']){
+  map.parentElement.addEventListener(type,event=>{
+    const item=event.target.closest('[data-open]')
+    if(!item)return
+    const key=type.endsWith('out')?'':item.dataset.open
+    if(key===hot)return
+    hot=key
+    for(const row of all('.row'))row.classList.toggle('lit',row.dataset.open===hot)
+    requestDraw()
+  })
+}
+new ResizeObserver(requestDraw).observe(map)
+
+// The state machine replays a fixed exercise. Only the terminal trial runs the CLI.
+let step=2, fault='', initialized=false
+const story=byId('story'), actions=byId('actions')
+const dialog=byId('detail'), content=byId('content')
+const stopped=()=>Boolean(fault)||step===1
+const arrow='<i data-icon="next"></i>'
+const headings=[
+  ['pen','First agent','Save the badge order.','Seven on the list.','The writer saves the count. A second agent has tested the labels. The proof still needs a signature.'],
+  ['lock','Review requested','Recount before printing.','The old answer stops here.','A note arrived after the checkpoint. Memory withholds the handoff until the owner checks the count and saves a new checkpoint.'],
+  ['reader','New agent','Continue the badge order.','Badge eight is next.','Use wax pencil for the draft. The ninth person is still waiting for confirmation.']
+]
+const failures={
+  edit:['pen','Original changed','Continue the badge order.','The file has changed.','The handoff no longer matches its checkpoint. Review the edit with the owner and checkpoint the verified changes before trying again.'],
+  pause:['pause','Memory paused','Continue the badge order.','No handoff returned.','The materials selection is paused. A combined pickup needs both sources. Keep the restrictions in place and check access with the owner.'],
+}
+const entries={
+  earlier:['past','clock','Earlier count','Seven at the first checkpoint'],
+  count:['blue','count','Count corrected','Eight confirmed, up from seven.'],
+  label:['aqua','drop','Water test','Paper smeared. Wax stayed legible.'],
+  hold:['gold','lock','Printing on hold','The proof needs a signature.'],
+  proof:['blue','page','Saved handoff','Open the first checkpoint'],
+  note:['past','clock','Review note','The writer needs to check the count.']
+}
+function storyRow(key){
+  const [color,glyph,title,sub]=entries[key]
+  return '<button class="row '+color+'" data-open="'+key+'"><i data-icon="'+glyph+'"></i><span><strong>'+title+'</strong><small>'+sub+'</small></span>'+arrow+'</button>'
+}
+function labelButton(data,style,label,symbol) {
+  return '<button class="'+style+'" data-'+data+'><i data-icon="'+symbol+'"></i>'+label+'</button>'
+}
+function show(next,problem='',focus=false){
+  const focusAt=actions.contains(document.activeElement)
+  step=next;fault=problem;hot=''
+  const blocked=stopped()
+  let [symbol,role,task,title,summary]=fault?failures[fault]:headings[step]
+  const keys=blocked?(fault?['hold']:['note','hold']):(step===0?['proof','label','hold']:['count','label','hold'])
+  story.innerHTML='<div class="eyebrow'+(blocked?' warn':'')+'"><i data-icon="'+symbol+'"></i>'+role+
+    '</div><div class="request">“'+task+'”</div><h2>'+title+'</h2><p>'+summary+'</p><div class="rows">'+keys.map(storyRow).join('')+'</div>'
+  if(fault){
+    actions.innerHTML=labelButton('reset','primary','Reset demo','redo')
+  }else if(step===2){
+    actions.innerHTML=labelButton('open="proof"','primary','Read handoff','page')+
+      labelButton('open="change"','secondary','Test a change','layers')
+  }else{
+    actions.innerHTML=labelButton('step="'+(step+1)+'"','primary',step===0?'Request a recount':'Save correction & switch agents','arrow')
+  }
+  drawIcons(byId('reader'))
+  for(const btn of all('#steps button')){
+    if(+btn.dataset.step===step&&!fault)btn.setAttribute('aria-current','step')
+    else btn.removeAttribute('aria-current')
+  }
+  for(const [id] of vertices){
+    byId(id).hidden=id!=='hold' && (blocked || (step===0&&id!=='label'))
+  }
+  byId('number').textContent=blocked?'—':step===2?'08':'07'
+  byId('unit').textContent=blocked?'stopped':'confirmed'
+  core.dataset.open=blocked?(fault?'change':'note'):'proof'
+  core.setAttribute('aria-label',blocked?(fault?'View the simulated change':'Read the review note'):'Read the saved handoff')
+  byId('hint').textContent=blocked?'No pickup · Restrictions stay in force':'Select a point to see the evidence'
+  byId('hint').classList.toggle('warn',blocked)
+  if(focusAt||focus) actions.querySelector('button').focus({preventScroll:true})
+  if(initialized && !reduce.matches && sky.animate){
+    for(const node of [...all('.node:not([hidden])'),core]){
+      node.animate([{opacity:.35},{opacity:1}],{duration:360,easing:'ease-out'})
+    }
+  }
+  initialized=true
+  paint()
+}
+const documents={
+  count:['Count sheet','Eight confirmed, one waiting.','The writer corrected the count after a review. The reader should check this linked original separately.','count','Projects/studio/count.md','Eight confirmed, one waiting.'],
+  earlier:['Superseded · First checkpoint','Seven was the old count.','The new count replaces this one. This example preserves the earlier text so you can see the correction.','initial','Handoffs/proof.md · earlier version','Seven badges confirmed.'],
+  label:['Materials · Related handoff','Why wax pencil?','A separate job tested both materials. Its limits allow only the water test. Printing stays on hold.','label','Handoffs/label.md','Paper labels smeared. Wax pencil stayed legible after water exposure.'],
+  hold:['Restriction','Wait for a signed proof.','Approval of the count covers the count alone. The new agent can prepare a draft after transfer and an ownership check. Printing still needs a signature.','proof','Handoffs/proof.md','Hold printing until the proof is signed.'],
+  proof:['Studio · Saved handoff','The new agent’s starting point.','The same Markdown note carries the correction, the failed approach and the next step.','proof','Handoffs/proof.md','Prepare the eighth badge. Hold printing until the proof is signed.'],
+  note:['Later note','The reviewer asked for a recount.','A newer job note could contain a correction or a hold. The owner must reconcile the note with the original and checkpoint again.','note','work show proof · reviewer','Recount before printing.']
+}
+const firstDoc=['Studio · First checkpoint','The writer saves seven.','A later review will change the count. The signature requirement stays in force.','initial','Handoffs/proof.md','Seven badges confirmed.']
+function original(key) {
+  if(stopped()&&key==='hold'){
+    return ['Restriction','The print hold still applies.','An unavailable source cannot lift a restriction. Keep the existing limits until the owner resolves the issue.','','Studio · standing restriction','Wait for signed proof before printing.']
+  }
+  if(step===0 && (key==='hold'||key==='proof')){
+    return key==='hold'?[...firstDoc.slice(0,1),'The print hold is in force.','The writer may prepare a draft only.','initial','Handoffs/proof.md','Hold printing until the proof is signed.']:firstDoc
+  }
+  return documents[key]
+}
+function textBox(tag,text,css='') {
+  const element=document.createElement(tag)
+  element.className=css; element.textContent=text
+  content.append(element)
+  return element
+}
+function heading(sub,title) {
+  byId('type').textContent=sub
+  textBox('h2',title).id='title'
+}
+function viewSource(key) {
+  const [type,title,note,id,path,fragment]=original(key)
+  heading(type,title)
+  textBox('p',note)
+  const source=id?byId('doc-'+id).textContent.trimEnd():'Draft only. Wait for signed proof before printing.'
+  textBox('div',path,'filename')
+  const doc=textBox('pre','')
+  const start=source.indexOf(fragment)
+  if(start<0) doc.textContent=source
+  else{
+    const mark=document.createElement('mark')
+    mark.textContent=fragment
+    doc.append(source.slice(0,start),mark,source.slice(start+fragment.length))
+  }
+  if(step===2&&!fault) {
+    const choices={earlier:['count','See the correction'],proof:['label','Read the water test'],count:['proof','See the handoff'],label:['proof','Read the handoff'],hold:['count','Check the count sheet']}
+    if(choices[key]){
+      const [dest,label]=choices[key]
+      textBox('div','','dialog-footer').innerHTML=labelButton('open="'+dest+'"','secondary',label,'arrow')
+    }
+  }
+}
+function showDialog(key) {
+  content.replaceChildren()
+  if(key==='run'){
+    heading('Local CLI · 0.5.0-alpha.8','Run the real handoff.')
+    textBox('p','From a local folder outside the source checkout, check okhema --version. These commands assume alpha.8. If another version is installed, replace okhema in each command with the full path to the alpha.8 executable.')
+    const cmd='okhema trial memory badge-demo'
+    for(const [label,command] of [
+      ['1. Preview the trial',cmd],
+      ['2. Create the example',cmd+' --apply'],
+      ['3. Verify both handoffs','okhema -C badge-demo memory pickup Projects/studio --with Projects/materials']
+    ]){
+      const box=textBox('div','','cmd')
+      const title=document.createElement('span')
+      title.textContent=label
+      const copy=document.createElement('button')
+      copy.dataset.copy=label
+      copy.setAttribute('aria-label','Copy command · '+label)
+      copy.append(icon('copy',15),'Copy')
+      box.append(title,copy)
+      const code=textBox('pre','')
+      for(const word of command.split(' ')){
+        if(code.childNodes.length)code.append(' ')
+        const token=document.createElement('span')
+        token.textContent=word
+        code.append(token)
+      }
+    }
+    textBox('p','No account or server is needed. Orbit.html is a fixed replay. It cannot read your workspace or reflect later changes.','note')
+  }else if(key==='about'){
+    heading('Okhema Memory','One handoff, two agents.')
+    textBox('p','In a private Solo workspace, let your agent enable Memory for a job. It records changes in the ordinary Markdown handoff at each checkpoint.')
+    textBox('p','A fresh agent can use the exact project scope to pick it up. Okhema checks the original against the saved fingerprint. The agent checks linked evidence, current holds and access.')
+    textBox('p','In this story the studio and materials jobs are both approved. The reader requests them together. If either fails, the whole read stops.')
+    textBox('p','A successful read grants no permission. The owner must still transfer the job before a new writer can edit.','warn')
+    textBox('div','','dialog-footer').innerHTML=labelButton('open="run"','primary','Run locally','terminal')
+  }else if(key==='change'){
+    heading('Simulate a failure','Can the reader still proceed?')
+    textBox('p','Try changing one condition. The demo changes only on this page.')
+    for(const [id,name,reason] of [
+      ['edit','Edit the handoff','Change the original after the last checkpoint.'],
+      ['pause','Pause materials','Withdraw one of the two Memory selections.']
+    ]){
+      const choice=textBox('button','','choice')
+      choice.dataset.fault=id
+      choice.innerHTML='<span>'+name+'<small>'+reason+'</small></span>'+arrow
+    }
+  }else viewSource(key)
+  drawIcons(content)
+  if(!dialog.open)dialog.showModal()
+  dialog.scrollTop=0
+  byId('close').focus({preventScroll:true})
+}
+async function copyTrial(btn){
+  const commands=btn.parentElement.nextElementSibling
+  try{
+    await navigator.clipboard.writeText(commands.textContent)
+    btn.replaceChildren(icon('check',15),'Copied')
+    btn.setAttribute('aria-label','Copied · '+btn.dataset.copy)
+  }catch{
+    const range=document.createRange()
+    range.selectNodeContents(commands)
+    const selection=window.getSelection()
+    selection.removeAllRanges()
+    selection.addRange(range)
+    btn.textContent='Selected'
+    btn.setAttribute('aria-label','Command selected. Use Copy to copy the text.')
+  }
+}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+const player=byId('replay')
+let playback,paused=false
+function playLabel(glyph,short,label) {
+  player.firstElementChild.replaceChildren(icon(glyph))
+  player.lastElementChild.textContent=short
+  player.setAttribute('aria-label',label)
+  player.title=label
+}
+function stopReplay(pause=false){
+  clearTimeout(playback);playback=null
+  paused=pause
+  if(paused)playLabel('play','Play','Continue replay')
+  else playLabel('play','Replay','Replay handoff')
+}
+function advance(){
+  if(step===2)return stopReplay()
+  playback=setTimeout(()=>{
+    show(step+1)
+    advance()
+  },step===0?4300:5400)
+}
+function replay(){
+  if(playback)return stopReplay(true)
+  if(!paused) show(0)
+  paused=false
+  playLabel('pause','Pause','Pause replay')
+  advance()
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden && playback) stopReplay(true)
+})
+document.addEventListener('keydown',e=>{
+  if(playback && ['Escape','Tab'].includes(e.key)) stopReplay(true)
+})
+byId('close').onclick=()=>dialog.close()
+dialog.addEventListener('click',e=>{
+  if(e.target!==dialog)return
+  const box=dialog.getBoundingClientRect()
+  if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)dialog.close()
+})
+document.addEventListener('click',e=>{
+  const button=e.target.closest('button')
+  if(!button)return
+  if(button===player)return replay()
+  if(playback||paused)stopReplay()
+  const data=button.dataset
+  if(data.open)showDialog(data.open)
+  else if(data.step!==undefined)show(Number(data.step))
+  else if(data.fault){
+    dialog.close()
+    show(2,data.fault,true)
+  }else if(data.reset!==undefined)show(2,'',true)
+  else if(data.copy!==undefined)copyTrial(button)
+})
+show(2)
+
+
+})()
+</script>
+</body>
+</html>

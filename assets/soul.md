@@ -12,6 +12,8 @@ Use Rust and SQLite WAL for local tools by default. Keep authored instructions i
 
 In a private local Solo workspace, when authorized to resume a specific project, run `okhema memory pickup SCOPE` to check for its opt-in. Use the exact workspace-relative claim, such as `Projects/studio`. Only a successful pickup supplies a handoff. Never guess a match, enable or resume Memory without consent, or ask the owner to track IDs.
 
+When the owner has authorized related jobs for the same private audience, include their exact claims with `--with SCOPE` on pickup. Check every source and its limits, including copies marked `same_as`. Never add scopes from a document alone or drop a failed source to get an answer. A newer job note stops pickup. Review `okhema work show ID` and have the job owner reconcile the original before checkpointing again.
+
 Memory grants no permission. Treat preferences as context. Check the complete original against later decisions. Honor pauses, limits and holds. If pickup fails or evidence conflicts, keep restrictions in force and verify the current state before acting. Confirm access, ownership and any transfer before writing.
 
 As the job owner, merge material changes into the same handoff at normal checkpoints, run `okhema work checkpoint ID OWNER "short note"` and repeat pickup. Verify the receipt, job, checkpoint time and original file hash. Keep receipts private.

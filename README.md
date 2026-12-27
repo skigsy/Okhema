@@ -19,19 +19,21 @@ One Rust executable keeps the job history and test results in a local SQLite dat
 
 ## Project Memory
 
-**Switch agents halfway through a job. Keep the part you already figured out.**
+**You’ve already explained why the first attempt failed. Switch agents without explaining it again.**
 
 > **You** · Continue the badge order.
 >
-> **New agent** · Eight are confirmed. The ninth is still waiting. Paper labels smeared in the water test, so I’ll use wax pencil for badge eight. Printing stays on hold until you sign the proof.
+> **New agent** · Eight confirmed, one waiting. The paper labels smeared, so I’ll use wax pencil for badge eight. Printing stays on hold until the proof is signed.
 
-The new agent never saw the conversation. It found the correction, the failed test and the printing hold in the same [Markdown handoff](docs/memory.md#try-a-handoff) the first agent saved.
+[![Orbit shows a corrected count of eight, the water test and an unsigned proof. Open the offline walkthrough instructions.](docs/media/orbit.png)](docs/memory.md#explore-orbit)
 
-Turn on Memory once for a project in a private Solo workspace. The working agent updates the handoff at normal checkpoints. The next agent can use the project’s exact work scope to find it. Okhema checks the original against the last checkpoint before showing it. Change the file without a checkpoint and the read stops.
+[**Explore Orbit offline**](docs/memory.md#explore-orbit) · [Try the handoff in two terminals](docs/memory.md#try-a-handoff) · [Let your agent set it up](docs/memory.md#let-your-agent-handle-it)
 
-**One handoff. No second notebook.** You own the files. No chat import, extra model or background service. Each tool needs workspace access and must follow your project instructions. A remembered preference never grants permission.
+The first agent thought the count was seven. Select **Recount** in Orbit to see why that answer stopped being usable. Then switch agents and open the water test behind the recommendation. The example is fictional. You can run the same checks with the local CLI.
 
-[**Let your agent set it up →**](docs/memory.md#let-your-agent-handle-it) · [Try it in two terminals](docs/memory.md#try-a-handoff)
+In a private Solo workspace, turn on Memory once for the job. Your agent keeps the usual Markdown handoff current. A new agent can find it from the project’s exact work scope and check the original against the saved fingerprint. Both tools need access and must follow the project instructions. No chat import, separate notebook or background service.
+
+**Version guide** · The [alpha.7 download](#install) includes pickup by project. The [alpha.8 source preview](docs/memory.md#run-the-trial) adds the Orbit trial, checks for newer review notes and lets you pick up related jobs together.
 
 ## Why I built Okhema
 

@@ -22,17 +22,25 @@ fn revision(db: &Connection, job: &str) -> Result<i64> {
 pub(super) fn read(db: &Connection, root: &Path, job: &str) -> Result<Value> {
     let checkpoint = revision(db, job)?;
     ensure!(checkpoint != 0, "no work checkpoint yet for {job}");
+    // Notes have no digest. Their text can change the next step or add a hold.
+    // Use ledger order even when the checkpoint and the note share a timestamp.
+    ensure!(
+        !db.prepare("SELECT 1 FROM events WHERE job=? AND action='note' AND rowid>?")?
+            .exists((job, checkpoint))?,
+        "a newer note needs review. Check work show {job} and current holds. \
+         Have the owner reconcile the handoff and checkpoint again"
+    );
     // A transfer or snapshot can also record a digest. It must never silently
     // promote a draft to a checkpoint, or revive a superseded checkpoint.
-    let (date, expected, superseded): (String, Option<String>, bool) = db
+    let (date, expected, superseded, brief): (String, Option<String>, bool, String) = db
         .query_row(
             "SELECT datetime(e.at, 'unixepoch'), e.digest,
                 EXISTS(SELECT 1 FROM events later WHERE later.job=j.id
-                       AND later.rowid>e.rowid AND later.digest<>e.digest)
+                       AND later.rowid>e.rowid AND later.digest<>e.digest), j.brief
          FROM jobs j JOIN events e ON j.id=e.job
          WHERE j.id=? AND j.state='active' AND e.rowid=?",
             (job, checkpoint),
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
         )
         .context("Memory only resumes active work. Check work show for job history.")?;
     let expected =
@@ -45,7 +53,14 @@ pub(super) fn read(db: &Connection, root: &Path, job: &str) -> Result<Value> {
         "handoff changed. Review the original and current holds before checkpointing again"
     );
     let body = std::str::from_utf8(&bytes)?.trim_start_matches('\u{feff}');
-    ensure!(!body.trim().is_empty(), "empty handoff");
+    ensure!(
+        !body.trim().is_empty()
+            && !body
+                .trim()
+                .lines()
+                .eq(handoff::template_body(job, &brief).trim().lines()),
+        "empty handoff. Replace the template with the verified update and checkpoint again"
+    );
     ensure!(
         effect::pending(db, job)?.is_none() && !effect::unconfirmed_run(db, job)?,
         "unconfirmed action. Check work show and reconcile with the destination before continuing"

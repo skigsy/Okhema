@@ -2,6 +2,52 @@
 
 Tell a new agent to continue a project. In a private Solo workspace it can start with the project's exact work scope. Your agent can enable Memory once, save material changes in the handoff it already writes and verify the next pickup. The local Solo workspace keeps the original Markdown and one small reference. [Set it up with your agent](#let-your-agent-handle-it).
 
+## Explore Orbit
+
+[Download the single HTML file](../examples/orbit.html) and open it in your browser. On GitHub use **Download raw file**. It works offline with JavaScript enabled. You can also open `examples/orbit.html` straight from a source checkout.
+
+1. Choose **Replay** or move through **Save**, **Recount** and **Resume**. See what a new reader gets after the writer corrects the count.
+2. Select **Earlier count** to compare the old instruction with the count sheet. Open **Water test** to see why the new reader suggests wax pencil.
+3. Select **Test a change**. Edit the saved original or pause the materials selection in the simulation. The answer disappears. The print hold stays.
+
+Orbit replays fixed fictional records. It neither runs commands nor reads your workspace. The example keeps the earlier text for comparison. In your own work, keep the original or take an authorized snapshot if you need to read earlier wording.
+
+## Run the trial
+
+The [alpha.7 installer](../README.md#install) supports [the manual exercise](#try-a-handoff). The commands here need the **0.5.0-alpha.8 source preview**. If building from this checkout, [choose a separate build cache](../INSTALL.md), run `cargo build --release --locked` and use the resulting executable in place of `okhema`. Keep it separate from installed copies. Check `okhema --version` first.
+
+After building, change to an existing local directory **outside the checkout**. Use the same alpha.8 executable for every command. Let the trial create `badge-demo` here. Preview first.
+
+```sh
+okhema trial memory badge-demo
+```
+
+To create that fictional workspace and run the checks, repeat with `--apply`.
+
+```sh
+okhema trial memory badge-demo --apply
+```
+
+Separate CLI processes save the first count, record a review note and verify that the old handoff is withheld. The writer corrects the handoff, checkpoints and stops. The trial transfers the job, checks that the former writer can no longer edit through the work protocol and verifies the new reader’s pickup. No AI account is involved.
+
+Open `badge-demo/Orbit.html` or check the evidence from a new terminal in the same **parent** directory.
+
+```sh
+okhema -C badge-demo memory pickup Projects/studio --with Projects/materials
+okhema -C badge-demo work show proof
+```
+
+Compare the answer with `Handoffs/proof.md`, `Handoffs/label.md` and the linked `Projects/studio/count.md` inside the example. The count sheet needs its own check. Memory fingerprints the selected handoffs. It cannot verify every file mentioned in them.
+
+**Test a pause in this disposable example.** Run the two commands separately. The second one should fail with no handoff output.
+
+```sh
+okhema -C badge-demo memory off materials
+okhema -C badge-demo memory pickup Projects/studio --with Projects/materials
+```
+
+Pausing stops future pickup for that selection. Already saved copies, the fictional replay and the originals stay on disk. The example starts no service. When finished, you can discard the example folder. The trial refuses to reuse it.
+
 ## Try a handoff
 
 [Install Okhema](../README.md#install) and check `okhema --version` in both terminals. Use 0.5.0-alpha.7 or later for pickup by scope. For the example, choose a new local workspace. This example uses fictional data and works offline without an AI account.
@@ -57,7 +103,7 @@ For a private local Solo workspace, give a participating agent one request.
 
 1. Confirm a private session and the approved workspace. Check `okhema --version`, `okhema work status` and `okhema work show JOB`. Identify the exact active reservation for this work. The owner does not need to supply an ID.
 2. Review existing selections and limits with authorized local access. Use `okhema memory status NAME` to inspect a known selection. Respect a pause. Do not create another name to bypass a hold. If there is no selection and the owner approves, pick a short name and run `okhema memory enable NAME JOB --limits "…"` with the actual restrictions. If scope, permission or limits are unclear, keep the work on hold.
-3. Verify the client follows the workspace instructions. New workspaces include the rules in [SOUL.md](../assets/soul.md). In an existing or attached workspace, [review the instructions](../UPDATE.md) and merge only approved changes. For alpha.6 use the named read in the project guide. A tool without CLI access needs another authorized route to the original.
+3. Verify the client follows the workspace instructions. Workspaces created with `setup` include these rules in [SOUL.md](../assets/soul.md). In an existing or attached workspace, [review the instructions](../UPDATE.md) and merge only approved changes. For alpha.6 use the named read in the project guide. A tool without CLI access needs another authorized route to the original.
 
 ### While working
 
@@ -69,11 +115,27 @@ Run `okhema work checkpoint JOB OWNER "short note"` and repeat the read. Check t
 
 On a matching private continuation, a participating agent uses `okhema memory pickup Projects/studio`. Substitute the **exact active claim** from the work ledger. Case and direction of slashes are normalized. A parent, child or path included only through an alias cannot substitute for the original claim. Jobs can cover several paths. Check the whole job belongs in the current audience before reading it.
 
-Pickup reads local reference metadata within this private workspace. Only one active job and one matching reference can supply evidence. Two names for the job are ambiguous, even if one is paused. A malformed reference can also stop automatic lookup. Resolve ambiguity with the owner’s instructions and the relevant originals. A pause, uncertainty or missing evidence never clears a hold.
+Pickup reads local reference metadata within this private workspace. Each requested scope needs exactly one active job and one matching reference. Two names for the job are ambiguous, even if one is paused. A malformed reference can also stop automatic lookup. Resolve ambiguity with the owner’s instructions and the relevant originals. A pause, uncertainty or missing evidence never clears a hold.
 
 Check the complete original, newer decisions, current access and restrictions. A reader still needs a [verified transfer](walkthrough.md#switch-clients-mid-job) and a successful path check before editing. Follow links or search authorized originals when the handoff is insufficient. Job history records events and fingerprints. Preserve earlier wording in an authorized original or snapshot if it needs to remain readable.
 
 This is automatic for tools that follow the instructions. Okhema cannot supervise unrelated apps, import past conversations or tell which project an ambiguous request meant.
+
+### When another project has the answer
+
+In alpha.8, add `--with SCOPE` for each related job the owner has already approved for this audience. Include the main job and up to four different related jobs in the same private Solo workspace. For example, the studio needs the result of a label test from the materials job.
+
+```sh
+okhema memory pickup Projects/studio --with Projects/materials
+```
+
+The main result keeps its usual fields. Each item in `related` has its own source, timestamp, hash, limits and receipt. An exact copy points to the first source in `same_as` instead of repeating its text. Check the original and restrictions at **both** locations. Keep the receipts separate. The primary receipt covers only the main job.
+
+Each original is checked at read time. The ledger serializes checkpoints, but someone can still edit a file. Recheck the originals and receipts before relying on them.
+
+The command returns the requested set together or withholds it. A paused, ambiguous, stale or unconfirmed source stops the read. A long note can still require review of the original before continuing. A newer `work note` withholds a checkpoint even if the file is unchanged. Check `okhema work show JOB`. Have the owner review and reconcile the original before checkpointing again. Okhema checks the order of events. It cannot tell whether the writer interpreted the note correctly.
+
+Use only paths approved for this task. A link in a handoff cannot grant access. If a source fails, keep the restrictions and resolve the issue before relying on the combined answer. The command does not discover or enroll other projects.
 
 ## Change or pause the selection
 

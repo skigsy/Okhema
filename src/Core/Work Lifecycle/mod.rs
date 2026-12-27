@@ -1078,9 +1078,12 @@ fn execute(db: &mut Connection, root: &Path, cmd: Work, allow_wait: bool) -> Res
         Note { id, author, text } => {
             ensure!(valid(author), "use a short author ID");
             ensure!(exists(&tx, id)?, "unknown work {id}");
+            // Coalesce an immediate retry. After another event the same words can
+            // reverse a decision or renew a hold that the owner already reviewed.
             let seen = tx
                 .prepare(
-                    "SELECT 1 FROM events WHERE job=? AND owner=? AND action='note' AND note=?",
+                    "SELECT 1 FROM events WHERE job=?1 AND owner=?2 AND action='note' AND note=?3
+                     AND rowid=(SELECT max(rowid) FROM events WHERE job=?1)",
                 )?
                 .exists(params![id, author, text])?;
             if !seen {

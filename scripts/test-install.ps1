@@ -92,10 +92,10 @@ try {
         (Get-FileHash -LiteralPath $source).Hash -ne $sourceHash) { throw 'Source project changed' }
 
     if ($env:GITHUB_ACTIONS -eq 'true' -and !$PreviousArchive) {
-        $previousName = (Split-Path $Archive -Leaf).Replace('okhema-0.5.0-alpha.7-', 'okhema-0.5.0-alpha.6-')
-        if ($previousName -notmatch '^okhema-0\.5\.0-alpha\.6-[a-z0-9_.-]+$') { throw 'Unexpected archive name' }
+        $previousName = (Split-Path $Archive -Leaf).Replace('okhema-0.5.0-alpha.8-', 'okhema-0.5.0-alpha.7-')
+        if ($previousName -notmatch '^okhema-0\.5\.0-alpha\.7-[a-z0-9_.-]+$') { throw 'Unexpected archive name' }
         $PreviousArchive = Join-Path $trial $previousName
-        Invoke-WebRequest "https://github.com/skigsy/Okhema/releases/download/v0.5.0-alpha.6/$previousName" -OutFile $PreviousArchive
+        Invoke-WebRequest "https://github.com/skigsy/Okhema/releases/download/v0.5.0-alpha.7/$previousName" -OutFile $PreviousArchive
     }
     if ($PreviousArchive) {
         & "$PSScriptRoot/test-upgrade.ps1" -Candidate $exe -PreviousArchive $PreviousArchive

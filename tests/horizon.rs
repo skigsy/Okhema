@@ -25,6 +25,73 @@ fn ok(dir: &Path, args: &[&str]) -> String {
     String::from_utf8(out.stdout).unwrap()
 }
 #[test]
+fn memory_trial_switches_readers_in_a_new_local_folder_only() {
+    let parent = tempfile::tempdir().unwrap();
+    let d = parent.path();
+    let preview = ok(d, &["trial", "memory", "badge desk"]);
+    assert!(preview.contains("Preview") && preview.contains("--apply"));
+    let quoted = if cfg!(windows) {
+        "okhema.exe'"
+    } else {
+        "okhema'"
+    };
+    assert!(
+        preview.contains(&format!("{quoted} trial memory ")),
+        "{preview}"
+    );
+    let w = d.join("badge desk");
+    assert!(!w.exists());
+    let args = ["trial", "memory", "badge desk", "--apply"];
+    assert!(
+        !run(d, &["-C", ".", "trial", "memory", "badge desk", "--apply"])
+            .status
+            .success()
+    );
+    assert!(!w.exists());
+    let log = ok(d, &args);
+    assert!(log.contains("Orbit.html") && log.contains("memory pickup"));
+    assert!(log.contains(&format!("{quoted} -C ")), "{log}");
+    assert!(!run(d, &args).status.success());
+    assert!(w.join("AGENTS.md").is_file());
+    let instructions = fs::read_to_string(w.join("SOUL.md")).unwrap();
+    assert!(instructions.contains("memory pickup SCOPE") && instructions.contains("--with"));
+    let orbit = fs::read_to_string(w.join("Orbit.html")).unwrap();
+    let source = fs::read_to_string(w.join("Handoffs/proof.md")).unwrap();
+    let related = fs::read_to_string(w.join("Handoffs/label.md")).unwrap();
+    let count = fs::read_to_string(w.join("Projects/studio/count.md")).unwrap();
+    assert!(source.contains("Eight badges confirmed, one waiting"));
+    assert!(source.contains("earlier count of seven was wrong"));
+    assert!(source.contains("Hold printing until the proof is signed"));
+    assert!(related.contains("Wax pencil") && count.contains("Print proof unsigned"));
+    for original in [&source, &related, &count] {
+        assert!(orbit.contains(original.trim_end()), "missing {original}");
+    }
+    let read = [
+        "memory",
+        "pickup",
+        "Projects/studio",
+        "--with",
+        "Projects/materials",
+    ];
+    let picked: Value = serde_json::from_str(&ok(&w, &read)).unwrap();
+    assert_eq!(picked["handoff"], source);
+    assert_eq!(picked["action_authorized"], false);
+    assert_eq!(picked["related"][0]["handoff"], related);
+    assert_eq!(picked["related"][0]["action_authorized"], false);
+    assert!(ok(&w, &["work", "show", "proof"]).contains("Recount before printing"));
+    let check = |owner| {
+        run(&w, &["work", "check", "proof", owner, "Projects/studio"])
+            .status
+            .success()
+    };
+    assert!(check("reader") && !check("writer"));
+    ok(&w, &["memory", "off", "materials"]);
+    let paused = run(&w, &read);
+    assert!(!paused.status.success() && paused.stdout.is_empty());
+    assert_eq!(fs::read_to_string(w.join("Orbit.html")).unwrap(), orbit);
+}
+
+#[test]
 fn swarm_builds_one_piece_and_keeps_a_searchable_handoff() {
     let t = tempfile::tempdir().unwrap();
     let d = t.path();

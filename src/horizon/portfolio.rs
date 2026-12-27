@@ -5,11 +5,19 @@
 use super::*;
 use serde_json::Value;
 use std::process::Command;
+#[path = "memory.rs"]
+mod memory;
 #[path = "swarm.rs"]
 mod swarm;
 
 #[derive(Subcommand)]
 pub enum Trial {
+    /// Pass a fictional order to a new reader and explore the evidence in Orbit
+    Memory {
+        destination: PathBuf,
+        #[arg(long)]
+        apply: bool,
+    },
     /// Build one artwork with parallel workers, a waiting claim and a transfer
     Swarm {
         destination: PathBuf,
@@ -32,6 +40,7 @@ pub enum Trial {
 pub fn trial(action: Trial) -> Result<()> {
     let consumer = matches!(action, Trial::Read { .. });
     match action {
+        Trial::Memory { destination, apply } => memory::run(&destination, apply),
         Trial::Swarm { destination, apply } => swarm::run(&destination, apply),
         Trial::Read { file } | Trial::Produce { file } => {
             let payload: Value = serde_json::from_slice(&fs::read(file)?)?;

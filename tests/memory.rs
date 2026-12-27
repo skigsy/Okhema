@@ -91,6 +91,18 @@ fn memory_requires_a_valid_opt_in_and_stores_only_a_reference() {
 }
 
 #[test]
+fn checkpointing_the_untouched_template_does_not_supply_evidence() {
+    let dir = workspace();
+    let w = dir.path();
+    cli(w, ENABLE, true);
+    cli(w, &["work", "checkpoint", "paint", "sam", "renewed"], true);
+    cli(w, READ, false);
+    cli(w, &["memory", "pickup", "paint"], false);
+    checkpoint(w, "paint", PROOF);
+    assert_eq!(memory(w, "read")["handoff"], PROOF);
+}
+
+#[test]
 fn only_the_latest_explicit_checkpoint_of_an_active_job_is_readable() {
     let dir = workspace();
     let w = dir.path();
@@ -328,6 +340,140 @@ fn pickup_follows_the_latest_checkpoint_and_its_receipt() {
     assert_eq!(current, memory(w, "read"));
     assert_eq!(current["handoff"], PROOF);
     assert_ne!(current["receipt"], first["receipt"]);
+}
+
+#[test]
+fn a_new_note_withholds_both_reads_until_the_owner_checks_it() {
+    let dir = workspace();
+    let w = dir.path();
+    cli(w, ENABLE, true);
+    checkpoint(w, "paint", PROOF);
+    let pickup = &["memory", "pickup", "paint"];
+    let first = memory(w, "read");
+    claim(w, "frame");
+    cli(w, &["work", "note", "frame", "lea", "Different job"], true);
+    assert_eq!(first, memory(w, "read"));
+    let hold = &["work", "note", "paint", "lea", "Stop preparing badges"];
+    cli(w, hold, true);
+    cli(w, READ, false);
+    cli(w, pickup, false);
+    let pending = memory(w, "status");
+    assert_eq!(pending["limits"], LIMITS);
+    assert_ne!(pending["receipt"], first["receipt"]);
+    cli(w, hold, true);
+    assert_eq!(memory(w, "status"), pending);
+    let revised = "Update from the studio.\n## Next\nWait for a new count.";
+    checkpoint(w, "paint", revised);
+    assert_eq!(memory(w, "read")["handoff"], revised);
+    cli(w, hold, true);
+    cli(w, pickup, false);
+}
+
+#[test]
+fn repeating_an_instruction_after_a_reversal_is_a_new_note() {
+    let dir = workspace();
+    let w = dir.path();
+    cli(w, ENABLE, true);
+    checkpoint(w, "paint", PROOF);
+    let note = |text: &str| {
+        cli(w, &["work", "note", "paint", "lea", text], true);
+        memory(w, "status")["receipt"].clone()
+    };
+    let hold = "Stop the water test";
+    let original = note(hold);
+    assert_eq!(note(hold), original);
+    let resume = note("Resume the water test");
+    assert_ne!(original, resume);
+    let renewed = note(hold);
+    assert_ne!(resume, renewed);
+    assert_eq!(note(hold), renewed);
+    let history = cli(w, &["work", "show", "paint"], true);
+    assert_eq!(history.matches(hold).count(), 2);
+    cli(w, READ, false);
+}
+
+#[test]
+fn connected_pickup_keeps_each_restriction_and_merges_only_exact_copies() {
+    let dir = workspace();
+    let w = dir.path();
+    cli(w, ENABLE, true);
+    checkpoint(w, "paint", PROOF);
+    for (job, body, limit) in [
+        ("a", PROOF, "No delivery"),
+        ("b", "Use ivory", "First proof only"),
+        ("c", "Use ivory", "Do not print"),
+        ("d", "Use ivory.", "Standard edition only"),
+        ("e", "Other project", "Unrelated"),
+    ] {
+        claim(w, job);
+        cli(w, &["memory", "enable", job, job, "--limits", limit], true);
+        checkpoint(w, job, body);
+    }
+    let mut request = vec!["memory", "pickup", "paint"];
+    let single = memory(w, "read");
+    assert!(!single.to_string().contains("ivory"));
+    for id in ["a", "b", "c", "d"] {
+        request.extend(["--with", id]);
+    }
+    let bundle = cli(w, &request, true);
+    assert!(!bundle.contains("Unrelated"));
+    assert_eq!(bundle.matches("cobalt").count(), 1);
+    let mut result: Value = serde_json::from_str(&bundle).unwrap();
+    let peers = result.as_object_mut().unwrap().remove("related").unwrap();
+    assert_eq!(result, single);
+    assert_eq!(peers.as_array().unwrap().len(), 4);
+    assert_eq!(peers[0]["same_as"], SOURCE);
+    assert_eq!(peers[0]["limits"], "No delivery");
+    assert_eq!(peers[1]["handoff"], "Use ivory");
+    assert_eq!(peers[2]["same_as"], "Handoffs/b.md");
+    assert_eq!(peers[2]["limits"], "Do not print");
+    assert_eq!(peers[3]["handoff"], "Use ivory.");
+    for (peer, id) in peers.as_array().unwrap().iter().zip(["a", "b", "c", "d"]) {
+        let read = cli(w, &["memory", "read", id], true);
+        let mut one: Value = serde_json::from_str(&read).unwrap();
+        if peer.get("same_as").is_some() {
+            one.as_object_mut().unwrap().remove("handoff");
+            one["same_as"] = peer["same_as"].clone();
+        }
+        assert_eq!(peer, &one);
+    }
+    request.extend(["--with", "e"]);
+    cli(w, &request, false);
+}
+
+#[test]
+fn connected_pickup_never_returns_a_partial_result_or_skips_a_paused_copy() {
+    let dir = workspace();
+    let w = dir.path();
+    cli(w, ENABLE, true);
+    checkpoint(w, "paint", PROOF);
+    claim(w, "label");
+    let both = &["memory", "pickup", "paint", "--with", "label"];
+    cli(w, &["memory", "pickup", "paint", "--with", "PAINT"], false);
+    cli(w, both, false);
+    cli(
+        w,
+        &["memory", "enable", "ink", "label", "--limits", LIMITS],
+        true,
+    );
+    checkpoint(w, "label", PROOF);
+    cli(w, both, true);
+    fs::write(w.join("Handoffs/label.md"), "Unconfirmed change").unwrap();
+    cli(w, both, false);
+    checkpoint(w, "label", PROOF);
+    cli(w, &["work", "note", "label", "lea", "Stop"], true);
+    cli(w, both, false);
+    checkpoint(w, "label", "Stop for review.");
+    cli(w, both, true);
+    cli(w, &["memory", "off", "ink"], true);
+    cli(w, both, false);
+    cli(w, &["memory", "pickup", "paint"], true);
+    cli(
+        w,
+        &["memory", "enable", "second", "label", "--limits", LIMITS],
+        true,
+    );
+    cli(w, both, false);
 }
 
 #[test]

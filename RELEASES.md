@@ -1,4 +1,16 @@
-# Okhema 0.5.0-alpha.7 · Continue by project · schema 13
+# Okhema 0.5.0-alpha.8 · Follow the correction · schema 13
+
+Run `okhema trial memory badge-demo` to preview a fictional order. Add `--apply` to create a new local Solo workspace. The trial checks a recount, a water test and an ownership transfer in separate processes. Open `badge-demo/Orbit.html` to replay the story and inspect the sources. Orbit contains a fixed example and never reads your workspace.
+
+**Since alpha.7** — In a private Solo workspace, a reader can add up to four approved exact scopes to `memory pickup` with `--with`. Each job retains its own source, receipt and limits. Identical handoffs share one copy of the text. When a required source fails a check, the entire read stops.
+
+A newer job note now withholds the earlier handoff until the owner reviews the note and checkpoints again. An immediate duplicate note from the same author still coalesces. Repeating it after another job event records it again. A checkpoint of the unchanged starter template supplies no evidence.
+
+**Compatibility and choices** — No schema migration, new dependency, service or reindexing. Single-scope pickup and named reads keep their response format. Memory remains opt-in. The combined read stays local to one Solo workspace. Existing workspaces can [review the new agent guidance](UPDATE.md) separately. The note history change applies to the local work ledger even without Memory.
+
+**Verification and rollback** — Check the release and executable fingerprints. In the disposable example, run `okhema -C badge-demo memory pickup Projects/studio --with Projects/materials`. Pause materials and verify the combined read stops. Preserve the stopped workspace, previous executable and previous instructions together. Follow [UPDATE.md](UPDATE.md) before any change. With alpha.7 read each approved project separately and check job history for newer notes yourself.
+
+## Okhema 0.5.0-alpha.7 · Continue by project · schema 13
 
 In a private local Solo workspace, a participating agent can run `okhema memory pickup Projects/studio` to find the one selected handoff for that exact active claim. The working agent keeps the existing Markdown handoff current. A reader gets the same checkpoint, limits and receipt as a named read. The command cannot approve an action or transfer ownership.
 
