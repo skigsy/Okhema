@@ -1,4 +1,14 @@
-# Okhema 0.5.0-alpha.9 · Find the line that changed · schema 13
+# Okhema 0.5.0-alpha.10 · A second way to ask · schema 13
+
+Ask about waterproof labels. The workshop wrote “paper labels” in the test report. The reader can find the failed test and the separate instruction to wait for a signature.
+
+**Since alpha.9** — Add `--alternate` to a private Solo topic pickup for up to three line references in the same approved originals. The optional second wording comes from the caller. Each lead shows which wording found it. A separate restriction can appear beside a lead. Verify both in context. The offline Orbit example and the trial use the same fictional order.
+
+**Compatibility and choices** — Ordinary pickup and the topic response format stay unchanged. Topic checks now skip nested archive sections and headings marked “Example”. Memory stays opt-in on schema 13. No migration, service, index, model or new dependency is required. Review [instruction changes](UPDATE.md) separately. A word match can miss a correction or point to unrelated text. Preserve all limits and confirm authority independently.
+
+**Verification and rollback** — Check the executable hash and `okhema release`. In a disposable folder run `okhema trial memory badge-demo --apply`. Verify the water test at line 3 of the label handoff and the printing hold at line 7 of the proof. Pausing materials must stop the combined pickup. Omit the alternate to return to the previous response. Preserve the stopped workspace, previous binary and matching instructions together and follow [UPDATE.md](UPDATE.md) before any rollback.
+
+## Okhema 0.5.0-alpha.9 · Find the line that changed · schema 13
 
 The badge count changed from seven to eight. Can you print? Check line 7 of the proof. The signature is still missing.
 

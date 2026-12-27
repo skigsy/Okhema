@@ -86,13 +86,19 @@ pub(super) fn read(
     workspace: &str,
     scope: &str,
     with: &[String],
-    topic: Option<&str>,
+    query: Option<(&str, Option<&str>)>,
 ) -> Result<Value> {
-    if let Some(words) = topic {
+    if let Some((words, alternate)) = query {
         ensure!(
             !words.trim().is_empty() && words.chars().count() <= 256,
             "use a short topic (1 to 256 characters)"
         );
+        if let Some(words) = alternate {
+            ensure!(
+                !words.trim().is_empty() && words.chars().count() <= 256,
+                "use a short alternate (1 to 256 characters)"
+            );
+        }
     }
     let before = selections(db, root, dir, workspace, scope, with)?;
     let mut results = Vec::new();
@@ -122,13 +128,16 @@ pub(super) fn read(
         let stamp = receipt(db, &item.job, &bytes)?;
         describe(result, item, stamp);
     }
-    if let Some(topic) = topic {
+    if let Some((topic, alternate)) = query {
         let (today, until): (String, String) =
             db.query_row("SELECT date('now'), date('now','+14 days')", [], |row| {
                 Ok((row.get(0)?, row.get(1)?))
             })?;
         if let Some(check) = context::check(&results, topic, &today, &until) {
             results[0].meta["check"] = check;
+        }
+        if let Some(other) = alternate {
+            results[0].meta["search"] = context::search(&results, topic, other, &today);
         }
     }
     let mut records = results.into_iter().map(recall::Evidence::finish);

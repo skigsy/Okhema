@@ -8,7 +8,8 @@ Tell a new agent to continue a project. In a private Solo workspace it can start
 
 1. Choose **Replay** or move through **Save**, **Recount** and **Resume**. See what a new reader gets after the writer corrects the count.
 2. Select **Earlier count** to compare the old instruction with the count sheet. Open **Water test** to see why the new reader suggests wax pencil.
-3. Select **Test a change**. Edit the saved original or pause the materials selection in the simulation. The answer disappears. The print hold stays.
+3. In the alpha.10 source example, choose **Try different wording** from **Water test**. Open each lead, then use **Back to leads** to check the separate print hold. **Run locally** shows the [CLI commands](#find-the-water-test).
+4. Close the dialog and select **Test a change**. Edit the saved original or pause the materials selection in the simulation. The answer disappears. The print hold stays.
 
 Orbit replays fixed fictional records. It neither runs commands nor reads your workspace. The example keeps the earlier text for comparison. In your own work, keep the original or take an authorized snapshot if you need to read earlier wording.
 
@@ -39,7 +40,7 @@ okhema -C badge-demo work show proof
 
 Compare the answer with `Handoffs/proof.md`, `Handoffs/label.md` and the linked `Projects/studio/count.md` inside the example. The count sheet needs its own check. Memory fingerprints the selected handoffs. It cannot verify every file mentioned in them.
 
-On alpha.9, [ask about badge printing](#find-the-line-that-changed) before trying the pause. Compare the highlighted line with the original proof.
+Before pausing either job, [ask about badge printing](#find-the-line-that-changed) on alpha.9 or later. With the alpha.10 source candidate you can also [find the water test](#find-the-water-test) under different wording.
 
 **Test a pause in this disposable example.** Run the two commands separately. The second one should fail with no handoff output.
 
@@ -141,7 +142,7 @@ Use only paths approved for this task. A link in a handoff cannot grant access. 
 
 ### Find the line that changed
 
-**New in alpha.9.** Use the same executable throughout. Confirm that `okhema memory pickup --help` lists `--topic`. From the parent of the running [badge trial](#run-the-trial), before pausing either job, run
+**Since alpha.9.** Use the same executable throughout. Confirm that `okhema memory pickup --help` lists `--topic`. From the parent of the running [badge trial](#run-the-trial), before pausing either job, run
 
 ```sh
 okhema -C badge-demo memory pickup Projects/studio --with Projects/materials --topic "badge printing"
@@ -160,6 +161,31 @@ With `--topic "Harbor mural frames"`, the reader gets the June 9 line and a `com
 - New Solo guides tell participating agents to add the subject during ordinary pickup when supported. Keep the **same approved scopes**. Use a few non-sensitive words. Command history may retain arguments. Skip the hint for historical questions and use ordinary pickup with older builds.
 - A hint adds at most one `check` with a path, original SHA-256, one-based line and reason. A comparison adds one earlier location. A timing hint looks for a line ending in `due YYYY-MM-DD` from today through 14 days ahead, in UTC. It runs during pickup. There is no reminder service.
 - This is a small English word match. The first two distinct subject words need to appear on the same line. Comparisons use leading dates in `YYYY-MM-DD` form and matching subject words. It can miss paraphrases, mix similar subjects or return nothing. The agent still interprets the change, checks every restriction and follows authorized links. Neither a match nor silence grants permission. Omit `--topic` for ordinary pickup or [pause the selection](#change-or-pause-the-selection) to stop recall.
+
+### Find the water test
+
+**0.5.0-alpha.10 source candidate only.** The published alpha.9 build supports `--topic` alone. Check that `okhema memory pickup --help` lists `--alternate`. Use that executable for a fresh [badge trial](#run-the-trial) and run this from the parent folder before pausing either job.
+
+```sh
+okhema -C badge-demo memory pickup Projects/studio --with Projects/materials --topic "waterproof labels" --alternate "paper labels"
+```
+
+Neither handoff says *waterproof labels*. Both say *paper labels*, so `search.state` is `review` and both entries in `search.leads` have `assisted: true`. Open the originals to see what the test actually established.
+
+| Where to look | What to check |
+| --- | --- |
+| `Handoffs/proof.md:4` | The studio recorded that the paper labels smeared. Follow the water test link. |
+| `Handoffs/label.md:3` | Wax pencil stayed legible after water exposure. The next step limits its use to the local proof. |
+| `Handoffs/proof.md:7` | The studio lead’s separate `restriction` points here. Printing still requires a signed proof. |
+
+**For agents.** When the task mentions the paper stock, include *paper labels* in the first pickup. Skip an alternate if you’re unsure. The phrases must share a subject word, here *labels*. Preserve names, numbers, units, negatives and conditions. Use only the exact approved scopes. Okhema matches words locally without a model. It never chooses projects for you.
+
+`--alternate` requires `--topic`. Each phrase must be nonblank and at most 256 characters. Keep sensitive wording out of command history.
+
+Only `--alternate` adds `search` to a successful pickup. It contains no handoff text. The usual pickup fields can still contain the originals.
+
+- Direct matches (`assisted: false`) come first. You get up to three leads, at most one per distinct original. Each has `source`, `sha256`, a one-based `line`, `assisted` and `review_required: true`. A detected hold can add its own `restriction` with `source`, `sha256` and `line`.
+- If nothing matches, `search.state` is `no_match` and `search.leads` is empty. A word match can miss a restriction. Check every original and its limits either way. All holds remain in force.
 
 ## Change or pause the selection
 

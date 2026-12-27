@@ -175,7 +175,7 @@ dialog .note { font-size: 14px; color: #b9c1dd }
 dialog .choice { width: 100%; padding: 16px 2px; display: flex; justify-content: space-between; gap: 12px; text-align: left; border-bottom: 1px solid var(--edge); border-radius: 0 }
 .choice:first-of-type { margin-top: 15px; border-top: 1px solid var(--edge) }
 .choice span { display: grid; gap: 4px }
-.choice small { font-size: 14px; color: var(--text); font-weight: 400 }
+.choice small { font-size: 14px; color: var(--text); font-weight: 400; overflow-wrap: anywhere }
 @media (min-width:1150px) {
   #map { min-height: clamp(614px,45vw,696px) }
   .panel { padding-block: clamp(36px,3.3vw,56px) }
@@ -726,12 +726,13 @@ function heading(sub,title) {
   byId('type').textContent=sub
   textBox('h2',title).id='title'
 }
-function viewSource(key) {
-  const [type,title,note,id,path,fragment]=original(key)
+function viewSource(key,line) {
+  const [type,title,note,id,path,highlight]=original(key)
   heading(type,title)
   textBox('p',note)
   const source=id?byId('doc-'+id).textContent.trimEnd():'Draft only. Wait for signed proof before printing.'
-  textBox('div',path,'filename')
+  const fragment=line?source.split('\n')[line-1]:highlight
+  textBox('div',line?path+':'+line:path,'filename')
   const doc=textBox('pre','')
   const start=source.indexOf(fragment)
   if(start<0) doc.textContent=source
@@ -740,24 +741,44 @@ function viewSource(key) {
     mark.textContent=fragment
     doc.append(source.slice(0,start),mark,source.slice(start+fragment.length))
   }
-  if(step===2&&!fault) {
+  if(line){
+    textBox('div','','dialog-footer').innerHTML=labelButton('open="leads"','secondary','Back to leads','back')
+  }else if(step===2&&!fault) {
     const choices={earlier:['count','See the correction'],proof:['label','Read the water test'],count:['proof','See the handoff'],label:['proof','Read the handoff'],hold:['count','Check the count sheet']}
     if(choices[key]){
       const [dest,label]=choices[key]
-      textBox('div','','dialog-footer').innerHTML=labelButton('open="'+dest+'"','secondary',label,'arrow')
+      const footer=textBox('div','','dialog-footer')
+      footer.innerHTML=labelButton('open="'+dest+'"','secondary',label,'arrow')
+      if(key==='label'||key==='proof')footer.innerHTML+=labelButton('open="leads"','primary','Try different wording','path')
     }
   }
 }
-function showDialog(key) {
+function showDialog(key,line) {
   content.replaceChildren()
-  if(key==='run'){
-    heading('Local CLI · 0.5.0-alpha.9','Run the real handoff.')
-    textBox('p','From a local folder outside the source checkout, check okhema --version. These commands assume alpha.9. If another version is installed, replace okhema in each command with the full path to the alpha.9 executable.')
+  if(key==='leads'&&step===2&&!fault){
+    heading('Two leads · Same approved handoffs','Were the labels waterproof?')
+    textBox('p','Neither handoff says “waterproof labels.” The reader adds “paper labels” as an alternate phrase. Open each lead to check what the test showed.')
+    for(const [id,number,title] of [
+      ['label',3,'Materials · Water test'],
+      ['proof',4,'Studio · Verification'],
+      ['hold',7,'Separate restriction · Printing on hold']
+    ]){
+      const row=textBox('button','','choice'+(id==='hold'?' warn':''))
+      row.dataset.open=id
+      row.dataset.line=number
+      row.innerHTML='<span>'+title+'<small>'+documents[id][4]+':'+number+'</small></span>'+arrow
+    }
+    textBox('p','Wax pencil stayed legible. The studio still needs a signed proof to print.','note')
+    textBox('div','','dialog-footer').innerHTML=labelButton('open="run"','secondary','Run locally','terminal')
+  }else if(key==='run'){
+    heading('Local CLI · 0.5.0-alpha.10','Run the real handoff.')
+    textBox('p','From a local folder outside the source checkout, check okhema --version. If you have another version installed, use the full path to the alpha.10 executable in each command.')
     const cmd='okhema trial memory badge-demo'
     for(const [label,command] of [
       ['1. Preview the trial',cmd],
       ['2. Create the example',cmd+' --apply'],
-      ['3. Find the printing hold','okhema -C badge-demo memory pickup Projects/studio --with Projects/materials --topic badge-printing']
+      ['3. Find the printing hold','okhema -C badge-demo memory pickup Projects/studio --with Projects/materials --topic badge-printing'],
+      ['4. Try different wording','okhema -C badge-demo memory pickup Projects/studio --with Projects/materials --topic "waterproof labels" --alternate "paper labels"']
     ]){
       const box=textBox('div','','cmd')
       const title=document.createElement('span')
@@ -794,7 +815,7 @@ function showDialog(key) {
       choice.dataset.fault=id
       choice.innerHTML='<span>'+name+'<small>'+reason+'</small></span>'+arrow
     }
-  }else viewSource(key)
+  }else viewSource(key,line)
   drawIcons(content)
   if(!dialog.open)dialog.showModal()
   dialog.scrollTop=0
@@ -863,7 +884,7 @@ document.addEventListener('click',e=>{
   if(button===player)return replay()
   if(playback||paused)stopReplay()
   const data=button.dataset
-  if(data.open)showDialog(data.open)
+  if(data.open)showDialog(data.open,data.line)
   else if(data.step!==undefined)show(Number(data.step))
   else if(data.fault){
     dialog.close()

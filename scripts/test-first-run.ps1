@@ -30,7 +30,7 @@ if (!$brief.Contains('Recent handoffs') -or !$brief.Contains('lens · four · do
 Write-Host "Verified Okhema $version, welcome, work status, brief and handoff history"
 
 $limits = 'Draft only. Hold printing.'
-$note = "Corrected the count to eight. Paper smeared. Use wax pencil.`n`n## Next`nHold printing until the proof is signed."
+$note = "Corrected the count to eight. Paper labels smeared. Use wax pencil.`n`n## Next`nHold printing until the proof is signed."
 $file = Join-Path $studio 'Handoffs/proof.md'
 & $Executable -C $studio memory enable studio proof --limits $limits | Out-Null
 & $Executable -C $studio work check proof one Projects/proof | Out-Null
@@ -48,6 +48,15 @@ if ($topic.check.source -cne $read.source -or $topic.check.sha256 -cne $read.sha
     $topic.check.line -ne 4 -or $topic.check.reason -cne 'restriction' -or
     $topic.receipt -cne $read.receipt -or $topic.action_authorized -ne $false) { throw 'Printing hold missing' }
 Write-Host "Verified topic pickup against the original printing hold."
+$pair = & $Executable -C $studio memory pickup Projects/proof --topic "waterproof labels" --alternate "paper labels" | ConvertFrom-Json
+$lead = $pair.search.leads[0]
+if ($pair.search.state -cne 'review' -or $pair.search.leads.Count -ne 1 -or
+    $lead.assisted -ne $true -or $lead.review_required -ne $true -or $lead.line -ne 1 -or
+    $lead.source -cne $read.source -or $lead.sha256 -cne $read.sha256 -or
+    $lead.restriction.line -ne 4 -or $lead.restriction.source -cne $read.source -or
+    $lead.restriction.sha256 -cne $read.sha256 -or $pair.receipt -cne $read.receipt -or
+    $pair.action_authorized -ne $false) { throw 'Alternate pickup lost the original or print hold' }
+Write-Host "Verified alternate pickup and separate printing hold."
 & $Executable -C $studio memory off studio | Out-Null
 $paused = & $Executable -C $studio memory status studio | ConvertFrom-Json
 if ($paused.enabled -isnot [bool] -or $paused.enabled -or $paused.job) { throw 'Memory pause failed' }

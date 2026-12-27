@@ -8,15 +8,9 @@ use sha2::{Digest, Sha256};
 const STUDIO: &str = "Projects/studio";
 const MATERIALS: &str = "Projects/materials";
 const SHEET: &str = "Projects/studio/count.md";
-const PICKUP: &[&str] = &[
-    "memory",
-    "pickup",
-    STUDIO,
-    "--with",
-    MATERIALS,
-    "--topic",
-    "badge-printing",
-];
+const PICKUP: &[&str] = &["memory", "pickup", STUDIO, "--with", MATERIALS];
+const TOPIC: &str = "waterproof labels";
+const ALTERNATE: &str = "paper labels";
 const DRAFT: &str = "Draft only. Wait for signed proof before printing.";
 const TEST: &str = "Water test only. No printing.";
 
@@ -53,6 +47,38 @@ fn verify(bundle: &Value, proof: &str) -> Result<()> {
                 && item["action_authorized"] == false,
             "could not verify the {name} handoff and restrictions"
         );
+    }
+    Ok(())
+}
+
+fn verify_labels(bundle: &Value, hold: &Value) -> Result<()> {
+    verify(bundle, PROOF)?;
+    let search = &bundle["search"];
+    let leads = search["leads"].as_array().context("missing label leads")?;
+    ensure!(
+        search["state"] == "review" && leads.len() == 2,
+        "expected both label references for review"
+    );
+    for (item, line) in [(bundle, 4), (&bundle["related"][0], 3)] {
+        let lead = leads
+            .iter()
+            .find(|l| l["source"] == item["source"])
+            .context("missing water test reference")?;
+        ensure!(
+            lead["sha256"] == item["sha256"]
+                && lead["line"] == line
+                && lead["assisted"] == true
+                && lead["review_required"] == true,
+            "could not verify the water test reference"
+        );
+        if item["job"] == "proof" {
+            ensure!(
+                ["source", "sha256", "line"]
+                    .iter()
+                    .all(|&k| lead["restriction"][k] == hold[k]),
+                "the label search lost the printing hold"
+            );
+        }
     }
     Ok(())
 }
@@ -106,8 +132,9 @@ pub(super) fn run(destination: &Path, apply: bool) -> Result<()> {
         Ok(out.stdout)
     };
     let step = |args: &[&str]| call(args, None);
+    let printing = [PICKUP, &["--topic", "badge-printing"]].concat();
     let pickup = |proof: &str| -> Result<Value> {
-        let bundle = serde_json::from_slice(&step(PICKUP)?)?;
+        let bundle = serde_json::from_slice(&step(&printing)?)?;
         verify(&bundle, proof)?;
         Ok(bundle)
     };
@@ -146,7 +173,7 @@ pub(super) fn run(destination: &Path, apply: bool) -> Result<()> {
 
     let first = pickup(INITIAL)?;
     step(&["work", "note", "proof", "reviewer", NOTE])?;
-    call(PICKUP, Some("a newer note needs review"))?;
+    call(&printing, Some("a newer note needs review"))?;
     println!("1. A reviewer requested a recount. Pickup withheld the old count of seven.");
 
     step(&["work", "check", "proof", "writer", SHEET])?;
@@ -202,14 +229,23 @@ pub(super) fn run(destination: &Path, apply: bool) -> Result<()> {
     );
     println!("4. Check Handoffs/proof.md:7. The proof is unsigned. Printing stays on hold.");
 
+    let labels = [PICKUP, &["--topic", TOPIC, "--alternate", ALTERNATE]].concat();
+    verify_labels(&serde_json::from_slice(&step(&labels)?)?, check)?;
+    println!(
+        "5. Review “{ALTERNATE}” for “{TOPIC}” at Handoffs/proof.md:4 and Handoffs/label.md:3. Keep the hold at Handoffs/proof.md:7."
+    );
+
     let orbit = dir.join("Orbit.html");
     fs::write(&orbit, include_str!("../../examples/orbit.html"))?;
     println!("\nOpen the fictional walkthrough\n  {}", orbit.display());
-    let command = PICKUP.join(" ");
-    if let (Ok(tool), Ok(folder)) = (tool, folder) {
-        println!("\nVerify both handoffs again\n  {tool} -C {folder} {command}");
+    let command = if let (Ok(tool), Ok(folder)) = (tool, folder) {
+        println!("\nVerify both handoffs again");
+        format!("{tool} -C {folder} {}", PICKUP.join(" "))
     } else {
-        println!("\nIn the new workspace, use this executable with the arguments\n  {command}");
-    }
+        println!("\nIn the new workspace, use this executable with the arguments");
+        PICKUP.join(" ")
+    };
+    println!("  {command} --topic badge-printing");
+    println!("  {command} --topic \"{TOPIC}\" --alternate \"{ALTERNATE}\"");
     Ok(())
 }

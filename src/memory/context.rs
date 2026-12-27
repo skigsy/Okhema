@@ -5,6 +5,10 @@
 use super::recall::Evidence;
 use serde_json::{Value, json};
 
+// Search is a short reading list. It cannot select a job or infer a decision.
+mod search;
+pub(super) use search::search;
+
 fn terms(text: &str) -> impl Iterator<Item = &str> {
     const SKIP: &str = "a about all and are both can change changed check continue current did for from have how latest need next now our please project resume should still the this today use was what when where which will with work would you your";
     text.split(|c: char| !c.is_alphanumeric())
@@ -101,23 +105,24 @@ fn subject(text: &str) -> Vec<&str> {
     terms(text).take(2).chain(numbers(text)).collect()
 }
 
-pub(super) fn check(records: &[Evidence], topic: &str, today: &str, until: &str) -> Option<Value> {
-    let query = topic.to_lowercase();
-    let mut wanted = terms(&query);
-    let first = wanted.next()?;
-    let second = wanted.find(|s| *s != first)?;
-    if has(&query, "history historical originally original previously")
+fn historical(query: &str) -> bool {
+    has(query, "history historical originally original previously")
         || ["as of ", "what was ", "what were ", "back then"]
             .iter()
             .any(|s| query.contains(s))
-    {
-        return None;
-    }
-    let mut hits = Vec::new();
-    for item in records.iter().filter(|e| e.meta.get("same_as").is_none()) {
-        let mut fence = None;
-        let mut archive = false;
-        for (index, raw) in item.body.lines().enumerate() {
+}
+
+// Keep locators in original line coordinates, even across skipped sections.
+fn passages<'a>(
+    item: &'a Evidence,
+    today: &'a str,
+) -> impl Iterator<Item = (usize, &'a str, &'a str)> {
+    let mut fence = None;
+    let mut archive = None;
+    item.body
+        .lines()
+        .enumerate()
+        .filter_map(move |(index, raw)| {
             let raw = raw.trim();
             if let Some(mark) = ["```", "~~~"].into_iter().find(|m| raw.starts_with(m)) {
                 if fence.is_none() {
@@ -125,42 +130,62 @@ pub(super) fn check(records: &[Evidence], topic: &str, today: &str, until: &str)
                 } else if fence == Some(mark) {
                     fence = None;
                 }
-                continue;
+                return None;
             }
             if fence.is_some() || raw.starts_with('>') {
-                continue;
+                return None;
             }
             if raw.starts_with('#') {
-                archive = has(
-                    &raw.to_lowercase(),
-                    "archive archived examples history historical superseded",
-                );
-                continue;
+                let depth = raw.bytes().take_while(|b| *b == b'#').count();
+                if archive.is_none_or(|parent| depth <= parent) {
+                    archive = has(
+                        &raw.to_lowercase(),
+                        "archive archived example examples history historical superseded",
+                    )
+                    .then_some(depth);
+                }
+                return None;
             }
-            if archive || raw.is_empty() {
-                continue;
+            if archive.is_some() || raw.is_empty() {
+                return None;
             }
             let raw = raw.trim_start_matches([' ', '-', '*']);
             let (date, line) = raw
                 .split_once(char::is_whitespace)
                 .filter(|(d, _)| iso(d))
                 .unwrap_or(("", raw));
-            if date > today {
-                continue;
-            }
-            let text = line.trim().to_lowercase();
+            (date <= today).then_some((index + 1, date, line.trim()))
+        })
+}
+
+fn bad_date(date: &str, line: &str) -> bool {
+    date.is_empty()
+        && line.as_bytes().get(4) == Some(&b'-')
+        && line.as_bytes().get(7) == Some(&b'-')
+}
+
+pub(super) fn check(records: &[Evidence], topic: &str, today: &str, until: &str) -> Option<Value> {
+    let query = topic.to_lowercase();
+    let mut wanted = terms(&query);
+    let first = wanted.next()?;
+    let second = wanted.find(|s| *s != first)?;
+    if historical(&query) {
+        return None;
+    }
+    let mut hits = Vec::new();
+    for item in records.iter().filter(|e| e.meta.get("same_as").is_none()) {
+        for (line, date, raw) in passages(item, today) {
+            let text = raw.to_lowercase();
             if terms(&text).any(|s| s == first) && terms(&text).any(|s| s == second) {
                 // Never discard a competing numbered item to promote an older hit.
                 if (numbers(&query).next().is_some() && !numbers(&query).eq(numbers(&text)))
-                    || (date.is_empty()
-                        && raw.as_bytes().get(4) == Some(&b'-')
-                        && raw.as_bytes().get(7) == Some(&b'-'))
+                    || bad_date(date, raw)
                 {
                     return None;
                 }
                 hits.push(Hit {
                     meta: &item.meta,
-                    line: index + 1,
+                    line,
                     date,
                     text,
                 });

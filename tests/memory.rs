@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Micah Robertson
 // SPDX-License-Identifier: MIT
 
-use serde_json::Value;
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{fs, path::Path, process::Command};
 
@@ -642,9 +642,123 @@ fn topic_preserves_the_full_response_and_never_quotes_a_long_original() {
     for entry in [&result, &result["related"][0]] {
         assert!(entry["review_required"].is_string());
     }
+    let assisted = [args.as_slice(), &["--alternate", "ferry license"]].concat();
+    let with_search = cli(w, &assisted, true);
+    assert!(!with_search.contains("signed") && !with_search.contains("🌊"));
+    let mut found: Value = serde_json::from_str(&with_search).unwrap();
+    let search = found.as_object_mut().unwrap().remove("search").unwrap();
+    assert_eq!(found, serde_json::from_str::<Value>(&raw).unwrap());
+    let leads = search["leads"].as_array().unwrap();
+    assert_eq!(leads.len(), 1);
+    assert_eq!(leads[0]["source"], SOURCE);
+    assert_eq!(leads[0]["line"], 4);
+    assert_eq!(leads[0]["assisted"], false);
     fs::write(w.join("Handoffs/copy.md"), "Edited").unwrap();
     cli(w, &args, false);
+    cli(w, &assisted, false);
     checkpoint(w, "copy", &body);
     cli(w, &["work", "note", "copy", "sam", "Stop"], true);
     cli(w, &args, false);
+    cli(w, &assisted, false);
+    checkpoint(w, "copy", &body);
+    cli(w, &["memory", "off", "copy"], true);
+    cli(w, &assisted, false);
+}
+
+#[test]
+fn alternate_requires_a_topic_and_matching_terms_in_one_selected_line() {
+    let dir = workspace();
+    let w = dir.path();
+    cli(w, ENABLE, true);
+    checkpoint(w, "paint", "Paper samples faded.\nLabels smudged.");
+    claim(w, "other");
+    cli(
+        w,
+        &["memory", "enable", "other", "other", "--limits", LIMITS],
+        true,
+    );
+    checkpoint(w, "other", "Waterproof labels approved.");
+
+    cli(
+        w,
+        &["memory", "pickup", "paint", "--alternate", "paper labels"],
+        false,
+    );
+    let topic = "waterproof labels";
+    let request = |words: &str, alternate: &str, ok| {
+        cli(
+            w,
+            &[
+                "memory",
+                "pickup",
+                "paint",
+                "--topic",
+                words,
+                "--alternate",
+                alternate,
+            ],
+            ok,
+        )
+    };
+    for invalid in [" ", &"é".repeat(257)] {
+        request(invalid, "paper labels", false);
+        request(topic, invalid, false);
+    }
+    let mut expected = memory(w, "read");
+    expected["search"] = json!({"state":"no_match", "leads":[]});
+    for alternate in ["paper labels", "paper samples", &"é".repeat(256)] {
+        let found: Value = serde_json::from_str(&request(topic, alternate, true)).unwrap();
+        assert_eq!(found, expected);
+    }
+}
+
+#[test]
+fn alternate_adds_only_bounded_review_pointers_and_keeps_the_direct_check() {
+    let dir = workspace();
+    let w = dir.path();
+    cli(w, ENABLE, true);
+    checkpoint(
+        w,
+        "paint",
+        "Paper labels smeared.\n## Next\nHold printing until signed.",
+    );
+    let add = |job: &str, body: &str| {
+        claim(w, job);
+        cli(w, &["memory", "enable", job, job, "--limits", LIMITS], true);
+        checkpoint(w, job, body);
+    };
+    add("ink", "Waterproof labels failed.");
+    let mut args = vec![
+        "memory",
+        "pickup",
+        "paint",
+        "--with",
+        "ink",
+        "--topic",
+        "waterproof labels",
+    ];
+    let mut expected: Value = serde_json::from_str(&cli(w, &args, true)).unwrap();
+    assert_eq!(expected["check"]["reason"], "decision");
+    assert!(expected.get("search").is_none());
+    let direct = &expected["related"][0];
+    let leads = json!([
+        {"source":direct["source"], "sha256":direct["sha256"], "line":1,
+         "assisted":false, "review_required":true},
+        {"source":SOURCE, "sha256":expected["sha256"], "line":1,
+         "assisted":true, "review_required":true,
+         "restriction":{"source":SOURCE, "sha256":expected["sha256"], "line":3}}
+    ]);
+    expected["search"] = json!({"state":"review", "leads":leads});
+    args.extend(["--alternate", "paper labels"]);
+    let found: Value = serde_json::from_str(&cli(w, &args, true)).unwrap();
+    assert_eq!(found, expected);
+
+    for job in ["dye", "wax"] {
+        add(job, &format!("Paper labels tested with {job}."));
+        args.extend(["--with", job]);
+    }
+    let capped: Value = serde_json::from_str(&cli(w, &args, true)).unwrap();
+    let top = capped["search"]["leads"].as_array().unwrap();
+    assert_eq!(top.len(), 3);
+    assert_eq!(top[0], leads[0]);
 }

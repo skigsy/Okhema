@@ -598,6 +598,12 @@ const RELEASES: &[Templates] = &[
         skills: include_str!("../assets/releases/0.5.0-alpha.7/skills.json"),
         index: "Read SOUL.md first. Open START_HERE.md for commands. For Okhema updates, follow [.okhema/UPDATE.md](.okhema/UPDATE.md) before any upgrade. Use {folder} for new projects. Each job keeps its handoff in Handoffs. Current profile is {level}.",
     },
+    Templates {
+        soul: include_str!("../assets/releases/0.5.0-alpha.9/soul.md"),
+        start: include_str!("../assets/releases/0.5.0-alpha.7/start.md"),
+        skills: include_str!("../assets/releases/0.5.0-alpha.7/skills.json"),
+        index: "Read SOUL.md first. Open START_HERE.md for commands. For Okhema updates, follow [.okhema/UPDATE.md](.okhema/UPDATE.md) before any upgrade. Use {folder} for new projects. Each job keeps its handoff in Handoffs. Current profile is {level}.",
+    },
 ];
 /// Digests of the instruction files this release wrote, by path.
 const MANIFEST: &str = ".okhema/instructions.json";

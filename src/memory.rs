@@ -38,6 +38,9 @@ pub enum Command {
         /// Point to one passage worth checking within these handoffs.
         #[arg(long, value_name = "WORDS")]
         topic: Option<String>,
+        /// Also look for a second wording of that subject within the same originals.
+        #[arg(long, requires = "topic", value_name = "WORDS")]
+        alternate: Option<String>,
     },
     /// Show the restrictions and current receipt without reading the handoff
     Status { name: String },
@@ -203,8 +206,21 @@ pub fn run(db: &mut Connection, root: &Path, cmd: Command) -> Result<()> {
     check_dir(&state)?;
     let dir = state.join("memory");
     let name = match &cmd {
-        Pickup { scope, with, topic } => {
-            let output = pickup::read(&tx, root, &dir, &workspace, scope, with, topic.as_deref())?;
+        Pickup {
+            scope,
+            with,
+            topic,
+            alternate,
+        } => {
+            let output = pickup::read(
+                &tx,
+                root,
+                &dir,
+                &workspace,
+                scope,
+                with,
+                topic.as_deref().map(|q| (q, alternate.as_deref())),
+            )?;
             tx.commit()?;
             println!("{output}");
             return Ok(());

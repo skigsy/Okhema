@@ -23,19 +23,25 @@ One Rust executable keeps the job history and test results in a local SQLite dat
 
 > **You** · Continue the badge order.
 >
-> **New agent** · Eight confirmed, one waiting. The paper labels smeared, so I’ll use wax pencil for badge eight. Printing stays on hold until the proof is signed.
+> **New agent** · Eight confirmed, one waiting. The paper labels smeared in water. Wax pencil stayed legible, so I’ll use it for the draft. Printing stays on hold until the proof is signed.
 
 [![Orbit shows a corrected count of eight, the water test and an unsigned proof. Open the offline walkthrough instructions.](docs/media/orbit.png)](docs/memory.md#explore-orbit)
 
 [**Explore Orbit offline**](docs/memory.md#explore-orbit) · [Try the handoff in two terminals](docs/memory.md#try-a-handoff) · [Let your agent set it up](docs/memory.md#let-your-agent-handle-it)
 
-The first agent thought the count was seven. Select **Recount** in Orbit to see why that answer stopped being usable. Then switch agents and open the water test behind the recommendation. The example is fictional. You can run the same checks with the local CLI.
+In **Orbit**, select **Recount** to see why the first agent’s count of seven disappears. Choose **Resume** and open **Water test**. Select **Try different wording** to follow both leads back to the original lines. This interactive walkthrough uses fictional records and runs offline.
 
 In a private Solo workspace, turn on Memory once for the job. Your agent keeps the usual Markdown handoff current. A new agent can find it from the project’s exact work scope and check the original against the saved fingerprint. Both tools need access and must follow the project instructions. No chat import, separate notebook or background service.
 
-**[Try it with alpha.9](docs/memory.md#run-the-trial)** · Run `okhema trial memory badge-demo` to preview the order. Add `--apply` to create a new local example, then open `badge-demo/Orbit.html`.
+**[Try it with alpha.9](docs/memory.md#run-the-trial)** · Preview with `okhema trial memory badge-demo`. Add `--apply` to create a fresh local example, then open `badge-demo/Orbit.html`. [Ask about badge printing](docs/memory.md#find-the-line-that-changed) to see why the order is still on hold.
 
-**[Find the line that changed](docs/memory.md#find-the-line-that-changed)** · The count changed. Can we print? With `--topic "badge printing"`, the next agent can point straight to line 7 of the proof. The signature is still missing. When a dated decision changes, Memory can also point back to the earlier wording. It checks only the handoffs approved for that pickup.
+**[What if you remember different words?](docs/memory.md#find-the-water-test)** · You ask whether the paper stock worked for *waterproof labels*. Both handoffs say *paper labels*. With the **alpha.10 source candidate**, your agent can supply both phrases in one pickup. Run this from the parent of a fresh trial created with that build.
+
+```sh
+okhema -C badge-demo memory pickup Projects/studio --with Projects/materials --topic "waterproof labels" --alternate "paper labels"
+```
+
+The water test appears in `Handoffs/proof.md:4` and `Handoffs/label.md:3`. A separate pointer to `Handoffs/proof.md:7` keeps the print hold in view. Okhema matches words locally in the two approved handoffs. It uses no model and never guesses which projects to open.
 
 ## Why I built Okhema
 
