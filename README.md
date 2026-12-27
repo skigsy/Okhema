@@ -7,7 +7,7 @@
 
 <div align="center">
 
-[Watch in 1080p](https://micahrobertson.com/assets/okhema.mp4) · [Install](#install) · [Download](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.11) · [Memory](#project-memory) · [Try it locally](#try-it-locally) · [Setup](INSTALL.md#your-first-workspace) · [Integrations](docs/architecture.md#bring-your-own-components)
+[Watch in 1080p](https://micahrobertson.com/assets/okhema.mp4) · [Install](#install) · [Download](https://github.com/skigsy/Okhema/releases/tag/v0.5.0-alpha.11) · [Ikhnos](#ikhnos) · [Try it locally](#try-it-locally) · [Setup](INSTALL.md#your-first-workspace) · [Integrations](docs/architecture.md#bring-your-own-components)
 
 </div>
 
@@ -16,6 +16,22 @@
 **Okhema is a local workspace for AI agents.** Your projects stay in their own folders. The [tools you connect](docs/architecture.md#bring-your-own-components) can share project rules, see who’s reserved each file and pick up unfinished work from the last saved checkpoint.
 
 One Rust executable keeps the job history and test results in a local SQLite database. Each handoff is a Markdown file you can open in any text editor. Your chats, accounts and permissions stay with each tool.
+
+## Ikhnos
+
+**Eight badges. Two sevens. No eight.**
+
+Ask a new agent to pick up a badge order. The handoff explains why the count changed from seven to eight and why the studio switched to wax pencil. Three earlier orders showed that the studio checked every ID. Ikhnos applies that check to the draft and finds the duplicate. Printing still needs a signed proof.
+
+[**Explore the eighth badge**](examples/ikhnos.html) · [**Run the trial**](docs/ikhnos.md#the-eighth-badge) · [**How the checks work**](docs/ikhnos.md#self-improvement)
+
+| Feature | What it does |
+| --- | --- |
+| [Basic Memory](docs/ikhnos.md#basic-memory) | Picks up a verified handoff with its corrections, evidence and limits. Existing Memory selections work unchanged. |
+| [Advanced Memory](docs/ikhnos.md#advanced-memory) | Suggests an original line when your question uses different words. Each request needs an explicit flag and a separately configured local encoder. |
+| [Self-Improvement](docs/ikhnos.md#self-improvement) | Compares checking totals with checking each expected ID. Reuses the stronger check only with independent support in the same scope. |
+
+**Source preview · alpha.12.** Download the HTML file and open it locally for a fictional replay. To try the real commands, [build this checkout](docs/ikhnos.md) and run `okhema trial ikhnos badge-demo`. The [published alpha.11 installers](#install) include Project Memory. Both optional features are off by default in a new workspace.
 
 ## Project Memory
 
@@ -100,12 +116,7 @@ Open the `relic.svg` file Okhema prints. The handoff shows who saved the iris, w
 
 New workspaces start in Solo mode with no background service. You choose which tools to connect and when to enable automation or remote access.
 
-<p align="center">
-  <picture>
-    <source media="(min-width: 700px)" srcset="docs/media/capabilities-wide.png">
-    <img src="docs/media/capabilities.png" width="100%" alt="Workspace essentials include handoffs, parallel work, project memory, a project map, shared rules and recovery to a separate folder. Optional features include verification, automation, monitoring, tool permissions, integrations and access across devices. Eternal Memory is in development.">
-  </picture>
-</p>
+[Workspace basics](docs/workspace.md) · [Ikhnos](docs/ikhnos.md) · [Project map](HORIZON.md#see-what-connects-to-one-project) · [Verification](HORIZON.md#check-a-change-across-projects) · [Recovery](UPDATE.md)
 
 **Working in parallel?** File reservations work when connected tools check them before editing. Stop the current writer before handing a job to another tool.
 

@@ -1,0 +1,97 @@
+// Copyright (C) 2026 Micah Robertson
+// SPDX-License-Identifier: MIT
+
+use serde_json::{Value, json};
+use std::{
+    fs,
+    path::Path,
+    process::{Command, Output},
+};
+
+fn run(dir: &Path, arguments: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_okhema"))
+        .current_dir(dir)
+        .args(arguments)
+        .output()
+        .unwrap()
+}
+
+fn ok(dir: &Path, arguments: &[&str]) -> String {
+    let out = run(dir, arguments);
+    assert!(
+        out.status.success(),
+        "{arguments:?}: {} {}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    String::from_utf8(out.stdout).unwrap()
+}
+
+#[test]
+fn preview_and_refusals_leave_the_destination_untouched() {
+    let parent = tempfile::tempdir().unwrap();
+    let d = parent.path();
+    let preview = ok(d, &["trial", "ikhnos", "proof desk"]);
+    assert!(preview.contains("Preview") && preview.contains("--apply"));
+    assert!(preview.contains("Ikhnos.html") && preview.contains("offline"));
+    let destination = d.join("proof desk");
+    assert!(
+        !run(d, &["-C", ".", "trial", "ikhnos", "proof desk", "--apply"])
+            .status
+            .success()
+    );
+    assert_eq!(fs::read_dir(d).unwrap().count(), 0);
+    fs::create_dir(&destination).unwrap();
+    assert!(
+        !run(d, &["trial", "ikhnos", "proof desk", "--apply"])
+            .status
+            .success()
+    );
+    assert_eq!(fs::read_dir(destination).unwrap().count(), 0);
+}
+
+#[test]
+fn a_new_process_finds_the_duplicate_and_keeps_the_hold_after_withdrawal() {
+    let parent = tempfile::tempdir().unwrap();
+    let d = parent.path();
+    let args = ["trial", "ikhnos", "proof desk", "--apply"];
+    let log = ok(d, &args);
+    for hint in [
+        "Ikhnos.html",
+        "ikhnos pickup Projects/studio",
+        "Handoffs/proof.md",
+        "Printing stays on hold",
+    ] {
+        assert!(log.contains(hint), "{log}");
+    }
+    let desk = d.join("proof desk");
+    let story = fs::read_to_string(desk.join("Ikhnos.html")).unwrap();
+    let proof = fs::read_to_string(desk.join("Handoffs/proof.md")).unwrap();
+    assert!(proof.contains("Eight badges confirmed") && proof.contains("Wax pencil"));
+    assert!(proof.contains("Hold printing until the proof is signed."));
+    assert!(story.contains(proof.trim_end()));
+    assert!(story.contains("Advanced Memory"));
+    assert!(!run(d, &args).status.success());
+
+    let pickup = || -> Value {
+        serde_json::from_str(&ok(&desk, &["ikhnos", "pickup", "Projects/studio"])).unwrap()
+    };
+    let before = pickup();
+    assert_eq!(before["handoff"], proof);
+    assert_eq!(before["action_authorized"], false);
+    assert_eq!(before["learning"]["outcome"], "mismatch");
+    assert_eq!(before["learning"]["duplicate"], json!(["7"]));
+    assert_eq!(before["learning"]["missing"], json!(["8"]));
+    let archive = desk.join("Handoffs/done");
+    for job in ["dawn", "noon", "dusk"] {
+        let prior = fs::read_to_string(archive.join(format!("{job}.md"))).unwrap();
+        assert!(story.contains(prior.trim_end()));
+    }
+    fs::write(archive.join("noon.md"), "Evidence withdrawn.").unwrap();
+    let after = pickup();
+    assert!(after.get("learning").is_none());
+    assert_eq!(after["handoff"], proof);
+    assert_eq!(after["limits"], before["limits"]);
+    assert_eq!(after["action_authorized"], false);
+    assert_eq!(fs::read_to_string(desk.join("Ikhnos.html")).unwrap(), story);
+}

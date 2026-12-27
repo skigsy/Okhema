@@ -2,6 +2,10 @@
 
 **Moving from an earlier workspace?** Okhema uses `.okhema` and `OKHEMA_*` settings. Keep older state directories with their original executables and backups. Settle pending work there. Start in a separate directory and bring over reviewed project files and notes. Never replay an old action on a new ledger. See [release notes](RELEASES.md).
 
+**Reviewing Ikhnos?** The preview keeps existing Memory selections, restrictions and receipts. Compare a fresh `memory pickup SCOPE` with `ikhnos pickup SCOPE` on a disposable copy before enabling either option. No model or learning enrollment comes with an update. An older executable ignores the learning references.
+
+**Before restoring a preview workspace**, keep a consistent private backup of the ledger, original handoffs, `.okhema/memory` and `.okhema/ikhnos`. Back up both directories separately from `recovery capture`, which omits them. Start in a disposable location with the encoder disconnected and the optional directories set aside. Verify the ledger and originals, then reconcile current access, pauses, withdrawals and retirements before restoring any selection or policy. An older enabled policy may resume as soon as it can verify its sources. Leave uncertain references out and review them with the owner.
+
 Preview the update against your own tools, permissions and local changes. Keep the current version until you have reviewed the plan and tested recovery.
 
 > Review this Okhema release against my workspace. Start read-only. Show

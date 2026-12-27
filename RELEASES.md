@@ -1,4 +1,12 @@
-# Okhema 0.5.0-alpha.11 · One name across files and notes · schema 13
+# Okhema 0.5.0-alpha.12 · Ikhnos preview · schema 13
+
+**Local candidate.** The published alpha.11 installers still deliver alpha.11. This source adds [Ikhnos](docs/ikhnos.md) to Solo. Recover a correction, follow an optional local search lead and catch a duplicate ID that a correct total concealed. Try the complete example with `okhema trial ikhnos badge-demo`, then repeat with `--apply` in a disposable location.
+
+**Since alpha.11** — Existing Memory commands and references continue to work. In Ikhnos, Advanced Memory takes an explicit request and a separately configured offline encoder. Self-Improvement can reuse an exact coverage check supported by three independently verified batches in one scope. Neither option runs by default. Workspace creation commands now reject `-C` instead of silently ignoring it. Supply the destination as a positional argument.
+
+**Verification and rollback** — No schema migration or additional Rust dependency. Verify the candidate hash, compare both pickup commands, test a paused source, withdraw one example and check that the draft restriction survives. Keep the prior executable with its matching workspace and guides. See [UPDATE.md](UPDATE.md) before upgrading or restoring.
+
+## Okhema 0.5.0-alpha.11 · One name across files and notes · schema 13
 
 Ask for the CopperLeaf proof. One person saved `copperleaf-proof.md`. Another wrote “Copper Leaf printing is on hold.” A new agent can find the file reference and check the separate restriction in the same handoff.
 

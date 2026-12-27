@@ -93,3 +93,24 @@ fn attach_registers_the_owner_graph_without_importing_or_indexing_projects() {
     assert!(root.join("Systems/map.md").is_file());
     assert!(!root.join("Mainframe").exists());
 }
+
+#[test]
+fn standalone_creation_never_ignores_an_explicit_workspace() {
+    let cwd = tempfile::tempdir().unwrap();
+    let requested = tempfile::tempdir().unwrap();
+    for (operation, destination) in [("attach", "."), ("init", "new"), ("setup", "new")] {
+        cli(
+            cwd.path(),
+            &[
+                "-C",
+                requested.path().to_str().unwrap(),
+                operation,
+                destination,
+                "--apply",
+            ],
+            false,
+        );
+        assert_eq!(fs::read_dir(cwd.path()).unwrap().count(), 0);
+        assert_eq!(fs::read_dir(requested.path()).unwrap().count(), 0);
+    }
+}

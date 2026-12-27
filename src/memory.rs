@@ -15,11 +15,35 @@ use std::{
 };
 
 mod context;
+pub mod ikhnos;
 mod pickup;
 mod recall;
 
 #[derive(clap::Subcommand)]
 pub enum Command {
+    #[command(flatten)]
+    Selection(Selection),
+    /// Read the sole selected handoff for an exact active claim, e.g. Projects/studio
+    Pickup(Pickup),
+}
+
+#[derive(clap::Args)]
+#[group(skip)]
+pub struct Pickup {
+    scope: String,
+    /// Also verify this approved exact scope. Repeat for up to four related jobs.
+    #[arg(long, value_name = "SCOPE")]
+    with: Vec<String>,
+    /// Point to one passage worth checking within these handoffs.
+    #[arg(long, value_name = "WORDS")]
+    topic: Option<String>,
+    /// Also look for a second wording of that subject within the same originals.
+    #[arg(long, requires = "topic", value_name = "WORDS")]
+    alternate: Option<String>,
+}
+
+#[derive(clap::Subcommand)]
+pub enum Selection {
     /// Give an active job a local name and record its restrictions
     Enable {
         name: String,
@@ -29,19 +53,6 @@ pub enum Command {
     },
     /// Verify the selected job's checkpoint and read its original handoff
     Read { name: String },
-    /// Read the sole selected handoff for an exact active claim, e.g. Projects/studio
-    Pickup {
-        scope: String,
-        /// Also verify this approved exact scope. Repeat for up to four related jobs.
-        #[arg(long, value_name = "SCOPE")]
-        with: Vec<String>,
-        /// Point to one passage worth checking within these handoffs.
-        #[arg(long, value_name = "WORDS")]
-        topic: Option<String>,
-        /// Also look for a second wording of that subject within the same originals.
-        #[arg(long, requires = "topic", value_name = "WORDS")]
-        alternate: Option<String>,
-    },
     /// Show the restrictions and current receipt without reading the handoff
     Status { name: String },
     /// Select an active job using the current receipt
@@ -193,38 +204,65 @@ fn describe(output: &mut Value, item: Reference, stamp: String) {
     }
 }
 
+fn require_solo(root: &Path) -> Result<()> {
+    ensure!(
+        matches!(crate::setup::load(root)?.work, work::Backend::Local { .. }),
+        "Memory requires a local Solo workspace"
+    );
+    Ok(())
+}
+
 pub fn run(db: &mut Connection, root: &Path, cmd: Command) -> Result<()> {
-    use Command::*;
+    require_solo(root)?;
+    match cmd {
+        Command::Selection(cmd) => select(db, root, cmd),
+        Command::Pickup(request) => {
+            let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+            let output = request.read(&tx, root)?;
+            tx.commit()?;
+            println!("{output}");
+            Ok(())
+        }
+    }
+}
+
+fn workspace(db: &Connection) -> Result<String> {
+    Ok(
+        db.query_row("SELECT id FROM workspace WHERE singleton=1", [], |row| {
+            row.get(0)
+        })?,
+    )
+}
+
+impl Pickup {
+    fn read(&self, db: &Connection, root: &Path) -> Result<Value> {
+        let state = root.join(".okhema");
+        check_dir(root)?;
+        check_dir(&state)?;
+        pickup::read(
+            db,
+            root,
+            &state.join("memory"),
+            &workspace(db)?,
+            &self.scope,
+            &self.with,
+            self.topic
+                .as_deref()
+                .map(|q| (q, self.alternate.as_deref())),
+        )
+    }
+}
+
+fn select(db: &mut Connection, root: &Path, cmd: Selection) -> Result<()> {
+    use Selection::*;
     // Keep the reference and its checkpoint read under the same lock as work checkpoint.
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    let workspace: String =
-        tx.query_row("SELECT id FROM workspace WHERE singleton=1", [], |row| {
-            row.get(0)
-        })?;
+    let workspace = workspace(&tx)?;
     let state = root.join(".okhema");
     check_dir(root)?;
     check_dir(&state)?;
     let dir = state.join("memory");
     let name = match &cmd {
-        Pickup {
-            scope,
-            with,
-            topic,
-            alternate,
-        } => {
-            let output = pickup::read(
-                &tx,
-                root,
-                &dir,
-                &workspace,
-                scope,
-                with,
-                topic.as_deref().map(|q| (q, alternate.as_deref())),
-            )?;
-            tx.commit()?;
-            println!("{output}");
-            return Ok(());
-        }
         Enable { name, .. }
         | Read { name }
         | Status { name }
@@ -272,7 +310,6 @@ pub fn run(db: &mut Connection, root: &Path, cmd: Command) -> Result<()> {
     let changed = match cmd {
         Enable { .. } => true,
         Status { .. } => false,
-        Pickup { .. } => unreachable!(),
         Read { .. } => {
             output = evidence(&tx, root, &item)?.finish();
             false

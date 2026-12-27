@@ -39,6 +39,10 @@ Set-Content -LiteralPath $file -Value $note -Encoding utf8NoBOM -NoNewline
 $named = & $Executable -C $studio memory read studio
 $scoped = & $Executable -C $studio memory pickup Projects/proof
 if ($scoped -cne $named) { throw 'Scope pickup differs from the selected handoff' }
+$ikhnos = & $Executable -C $studio ikhnos pickup Projects/proof
+if ($ikhnos -cne $scoped) { throw 'Ikhnos changed the approved Memory selection' }
+$learning = & $Executable -C $studio ikhnos learning status Projects/proof | ConvertFrom-Json
+if ($learning.state -cne 'disabled' -or $learning.action_authorized -ne $false) { throw 'Unexpected learning enrollment' }
 $read = $scoped | ConvertFrom-Json
 if ($read.job -cne 'proof' -or $read.handoff -cne $note -or $read.limits -cne $limits -or
     $read.sha256 -ne (Get-FileHash $file).Hash -or !$read.receipt -or

@@ -275,6 +275,9 @@ enum Action {
     /// Follow a selected job's verified handoff in a local Solo workspace
     #[command(subcommand)]
     Memory(memory::Command),
+    /// Pick up verified work with optional local search and learned checks
+    #[command(subcommand)]
+    Ikhnos(memory::ikhnos::Command),
     /// Coordinate work through the installed adapter on an enrolled host
     #[command(subcommand)]
     Shared(enrolled::Shared),
@@ -502,6 +505,7 @@ fn run_cli() -> Result<()> {
         Ok::<_, anyhow::Error>(())
     };
     match cli.command {
+        Action::Attach { .. } | Action::Init { .. } | Action::Setup { .. } => standalone()?,
         Action::Audit(args) => {
             standalone()?;
             return harness::audit(args);
@@ -728,13 +732,8 @@ fn execute(root: &Path, mut db: Connection, command: Action) -> Result<()> {
         Action::Plugin(cmd) => plugins::run(&db, root, cmd),
         Action::App(cmd) => app::run(&mut db, root, cmd),
         Action::Work(cmd) => work::run(&mut db, root, cmd),
-        Action::Memory(cmd) => {
-            ensure!(
-                matches!(setup::load(root)?.work, work::Backend::Local { .. }),
-                "Memory requires a local Solo workspace"
-            );
-            memory::run(&mut db, root, cmd)
-        }
+        Action::Memory(cmd) => memory::run(&mut db, root, cmd),
+        Action::Ikhnos(cmd) => memory::ikhnos::run(&mut db, root, cmd),
         Action::Doctor => setup::doctor(root, &db),
         Action::Snapshot { ref file } => {
             setup::prepare_output(root, file)?;
