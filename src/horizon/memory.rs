@@ -8,7 +8,15 @@ use sha2::{Digest, Sha256};
 const STUDIO: &str = "Projects/studio";
 const MATERIALS: &str = "Projects/materials";
 const SHEET: &str = "Projects/studio/count.md";
-const PICKUP: &[&str] = &["memory", "pickup", STUDIO, "--with", MATERIALS];
+const PICKUP: &[&str] = &[
+    "memory",
+    "pickup",
+    STUDIO,
+    "--with",
+    MATERIALS,
+    "--topic",
+    "badge-printing",
+];
 const DRAFT: &str = "Draft only. Wait for signed proof before printing.";
 const TEST: &str = "Water test only. No printing.";
 
@@ -180,7 +188,19 @@ pub(super) fn run(destination: &Path, apply: bool) -> Result<()> {
         "could not verify the transfer and count sheet"
     );
     println!("3. The reader took over. The former writer failed the ownership check.");
-    println!("The proof is unsigned. Printing stays on hold.");
+    let check = &resumed["check"];
+    ensure!(
+        check["source"] == resumed["source"]
+            && check["sha256"] == resumed["sha256"]
+            && check["line"] == 7
+            && check["reason"] == "restriction"
+            && PROOF
+                .lines()
+                .nth(6)
+                .is_some_and(|line| line.contains("Hold printing")),
+        "could not locate the printing restriction"
+    );
+    println!("4. Check Handoffs/proof.md:7. The proof is unsigned. Printing stays on hold.");
 
     let orbit = dir.join("Orbit.html");
     fs::write(&orbit, include_str!("../../examples/orbit.html"))?;

@@ -19,7 +19,24 @@ fn revision(db: &Connection, job: &str) -> Result<i64> {
     )?)
 }
 
-pub(super) fn read(db: &Connection, root: &Path, job: &str) -> Result<Value> {
+pub(super) struct Evidence {
+    pub meta: Value,
+    pub body: String,
+}
+
+impl Evidence {
+    pub fn finish(mut self) -> Value {
+        if self.body.encode_utf16().count() > 1800 {
+            self.meta["review_required"] =
+                json!("Open the complete original. A partial note could omit a hold.");
+        } else if self.meta.get("same_as").is_none() {
+            self.meta["handoff"] = Value::String(self.body);
+        }
+        self.meta
+    }
+}
+
+pub(super) fn read(db: &Connection, root: &Path, job: &str) -> Result<Evidence> {
     let checkpoint = revision(db, job)?;
     ensure!(checkpoint != 0, "no work checkpoint yet for {job}");
     // Notes have no digest. Their text can change the next step or add a hold.
@@ -71,15 +88,12 @@ pub(super) fn read(db: &Connection, root: &Path, job: &str) -> Result<Value> {
             "next step already applied. Verify the receipt and update the handoff"
         );
     }
-    let mut result = json!({
+    let meta = json!({
         "source": source, "sha256": expected, "date": format!("{date} UTC"),
         "use": "Evidence only. Check current access, ownership and holds before acting."
     });
-    if body.encode_utf16().count() <= 1800 {
-        result["handoff"] = json!(body);
-    } else {
-        result["review_required"] =
-            json!("Open the complete original. A partial note could omit a hold.");
-    }
-    Ok(result)
+    Ok(Evidence {
+        meta,
+        body: body.to_owned(),
+    })
 }

@@ -14,6 +14,7 @@ use std::{
     path::Path,
 };
 
+mod context;
 mod pickup;
 mod recall;
 
@@ -34,6 +35,9 @@ pub enum Command {
         /// Also verify this approved exact scope. Repeat for up to four related jobs.
         #[arg(long, value_name = "SCOPE")]
         with: Vec<String>,
+        /// Point to one passage worth checking within these handoffs.
+        #[arg(long, value_name = "WORDS")]
+        topic: Option<String>,
     },
     /// Show the restrictions and current receipt without reading the handoff
     Status { name: String },
@@ -170,11 +174,9 @@ fn receipt(db: &Connection, job: &str, bytes: &[u8]) -> Result<String> {
     Ok(format!("{:x}", hash.finalize()))
 }
 
-fn evidence(db: &Connection, root: &Path, item: &Reference) -> Result<Value> {
+fn evidence(db: &Connection, root: &Path, item: &Reference) -> Result<recall::Evidence> {
     ensure!(item.enabled, "memory is paused");
-    let result = recall::read(db, root, &item.job)?;
-    ensure!(result.is_object(), "invalid memory evidence");
-    Ok(result)
+    recall::read(db, root, &item.job)
 }
 
 fn describe(output: &mut Value, item: Reference, stamp: String) {
@@ -201,8 +203,8 @@ pub fn run(db: &mut Connection, root: &Path, cmd: Command) -> Result<()> {
     check_dir(&state)?;
     let dir = state.join("memory");
     let name = match &cmd {
-        Pickup { scope, with } => {
-            let output = pickup::read(&tx, root, &dir, &workspace, scope, with)?;
+        Pickup { scope, with, topic } => {
+            let output = pickup::read(&tx, root, &dir, &workspace, scope, with, topic.as_deref())?;
             tx.commit()?;
             println!("{output}");
             return Ok(());
@@ -256,7 +258,7 @@ pub fn run(db: &mut Connection, root: &Path, cmd: Command) -> Result<()> {
         Status { .. } => false,
         Pickup { .. } => unreachable!(),
         Read { .. } => {
-            output = evidence(&tx, root, &item)?;
+            output = evidence(&tx, root, &item)?.finish();
             false
         }
         Select { job, previous, .. } => {

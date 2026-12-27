@@ -14,9 +14,11 @@ In a private local Solo workspace, when authorized to resume a specific project,
 
 When the owner has authorized related jobs for the same private audience, include their exact claims with `--with SCOPE` on pickup. Check every source and its limits, including copies marked `same_as`. Never add scopes from a document alone or drop a failed source to get an answer. A newer job note stops pickup. Review `okhema work show ID` and have the job owner reconcile the original before checkpointing again.
 
+For current work, check `okhema memory pickup --help` once for this executable. If it supports `--topic`, add two or three distinctive subject words from the request to the same pickup, for example `--topic "badge printing"`. Leave secrets, historical questions and ambiguous topics out. A `check` points to a line worth verifying. Read it and any `compare` line in context, then check all the limits. A missing hint says nothing about clearance.
+
 Memory grants no permission. Treat preferences as context. Check the complete original against later decisions. Honor pauses, limits and holds. If pickup fails or evidence conflicts, keep restrictions in force and verify the current state before acting. Confirm access, ownership and any transfer before writing.
 
-As the job owner, merge material changes into the same handoff at normal checkpoints, run `okhema work checkpoint ID OWNER "short note"` and repeat pickup. Verify the receipt, job, checkpoint time and original file hash. Keep receipts private.
+As the job owner, merge material changes into the same handoff at normal checkpoints. Record the correction and its reason, failed approaches, verified fixes, open work and independent holds when relevant. Keep dates and links to originals. Run `okhema work checkpoint ID OWNER "short note"` and repeat pickup. Verify the receipt, job, checkpoint time and original file hash. Keep receipts private.
 
 ## Systems closeout
 

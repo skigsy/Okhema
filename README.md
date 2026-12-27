@@ -35,6 +35,8 @@ In a private Solo workspace, turn on Memory once for the job. Your agent keeps t
 
 **[Try it with alpha.8](docs/memory.md#run-the-trial)** · Run `okhema trial memory badge-demo` to preview the order. Add `--apply` to create a new local example, then open `badge-demo/Orbit.html`.
 
+**[Source preview · Find the line that changed](docs/memory.md#find-the-line-that-changed)** · Ask about badge printing. The agent can jump straight to line 7 of the proof, where printing is still on hold. For a correction, it can point to both the new entry and the earlier one. It looks only in the handoffs approved for that pickup.
+
 ## Why I built Okhema
 
 I wanted one part of my setup I could count on keeping.

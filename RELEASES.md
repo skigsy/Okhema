@@ -1,4 +1,16 @@
-# Okhema 0.5.0-alpha.8 · Follow the correction · schema 13
+# Okhema 0.5.0-alpha.9 · Find the line that changed · schema 13
+
+The badge count changed from seven to eight. Can you print? Check line 7 of the proof. The signature is still missing.
+
+**Since alpha.8** — In a private Solo workspace, add `--topic "badge printing"` to a Memory pickup. It can point to one line inside the handoffs you already selected. A dated correction can include a second pointer to the earlier wording. A check can also highlight a decision, restriction or approaching due date. Read the originals and all limits before acting. A match or a missing hint grants no permission.
+
+Job summaries now leave old next steps and blockers in history once work is inactive or expired. Enrolled projects no longer suggest local adoption.
+
+**Compatibility and choices** — Schema 13 is unchanged. No migration, new dependency, service or index is required. Ordinary pickup and named reads keep their format. Memory stays opt-in. New Solo guides ask agents to use the topic when supported. Existing workspaces can [review instruction updates](UPDATE.md) separately. Similar names and missing context can mislead the word match.
+
+**Verification and rollback** — Verify the executable fingerprint and `okhema release`. In a disposable folder run `okhema trial memory badge-demo --apply`, then `okhema -C badge-demo memory pickup Projects/studio --with Projects/materials --topic badge-printing`. Verify the locator against the proof. Pause materials and check the combined read stops. Preserve the stopped workspace, previous binary and matching instructions together. Follow [UPDATE.md](UPDATE.md) before changing a workspace. With alpha.8 omit the topic and read both approved handoffs.
+
+## Okhema 0.5.0-alpha.8 · Follow the correction · schema 13
 
 Run `okhema trial memory badge-demo` to preview a fictional order. Add `--apply` to create a new local Solo workspace. The trial checks a recount, a water test and an ownership transfer in separate processes. Open `badge-demo/Orbit.html` to replay the story and inspect the sources. Orbit contains a fixed example and never reads your workspace.
 

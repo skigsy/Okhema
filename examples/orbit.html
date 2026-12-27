@@ -751,13 +751,13 @@ function viewSource(key) {
 function showDialog(key) {
   content.replaceChildren()
   if(key==='run'){
-    heading('Local CLI · 0.5.0-alpha.8','Run the real handoff.')
-    textBox('p','From a local folder outside the source checkout, check okhema --version. These commands assume alpha.8. If another version is installed, replace okhema in each command with the full path to the alpha.8 executable.')
+    heading('Local CLI · 0.5.0-alpha.9','Run the real handoff.')
+    textBox('p','From a local folder outside the source checkout, check okhema --version. These commands assume alpha.9. If another version is installed, replace okhema in each command with the full path to the alpha.9 executable.')
     const cmd='okhema trial memory badge-demo'
     for(const [label,command] of [
       ['1. Preview the trial',cmd],
       ['2. Create the example',cmd+' --apply'],
-      ['3. Verify both handoffs','okhema -C badge-demo memory pickup Projects/studio --with Projects/materials']
+      ['3. Find the printing hold','okhema -C badge-demo memory pickup Projects/studio --with Projects/materials --topic badge-printing']
     ]){
       const box=textBox('div','','cmd')
       const title=document.createElement('span')

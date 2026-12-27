@@ -30,7 +30,7 @@ if (!$brief.Contains('Recent handoffs') -or !$brief.Contains('lens · four · do
 Write-Host "Verified Okhema $version, welcome, work status, brief and handoff history"
 
 $limits = 'Draft only. Hold printing.'
-$note = "Corrected the count to eight. Paper smeared. Use wax pencil.`n`n## Next`nWait for signed proof."
+$note = "Corrected the count to eight. Paper smeared. Use wax pencil.`n`n## Next`nHold printing until the proof is signed."
 $file = Join-Path $studio 'Handoffs/proof.md'
 & $Executable -C $studio memory enable studio proof --limits $limits | Out-Null
 & $Executable -C $studio work check proof one Projects/proof | Out-Null
@@ -43,6 +43,11 @@ $read = $scoped | ConvertFrom-Json
 if ($read.job -cne 'proof' -or $read.handoff -cne $note -or $read.limits -cne $limits -or
     $read.sha256 -ne (Get-FileHash $file).Hash -or !$read.receipt -or
     $read.action_authorized -isnot [bool] -or $read.action_authorized) { throw 'Memory readback failed' }
+$topic = & $Executable -C $studio memory pickup Projects/proof --topic "printing proof" | ConvertFrom-Json
+if ($topic.check.source -cne $read.source -or $topic.check.sha256 -cne $read.sha256 -or
+    $topic.check.line -ne 4 -or $topic.check.reason -cne 'restriction' -or
+    $topic.receipt -cne $read.receipt -or $topic.action_authorized -ne $false) { throw 'Printing hold missing' }
+Write-Host "Verified topic pickup against the original printing hold."
 & $Executable -C $studio memory off studio | Out-Null
 $paused = & $Executable -C $studio memory status studio | ConvertFrom-Json
 if ($paused.enabled -isnot [bool] -or $paused.enabled -or $paused.job) { throw 'Memory pause failed' }

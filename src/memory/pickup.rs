@@ -86,7 +86,14 @@ pub(super) fn read(
     workspace: &str,
     scope: &str,
     with: &[String],
+    topic: Option<&str>,
 ) -> Result<Value> {
+    if let Some(words) = topic {
+        ensure!(
+            !words.trim().is_empty() && words.chars().count() <= 256,
+            "use a short topic (1 to 256 characters)"
+        );
+    }
     let before = selections(db, root, dir, workspace, scope, with)?;
     let mut results = Vec::new();
     for (item, _) in &before {
@@ -101,6 +108,7 @@ pub(super) fn read(
             bytes == latest && bytes == read_file(&path, MAX_REFERENCE)?,
             "selection changed during pickup"
         );
+        let result = &mut result.meta;
         let digest = result["sha256"]
             .as_str()
             .context("missing digest")?
@@ -109,16 +117,21 @@ pub(super) fn read(
             .entry(digest)
             .or_insert_with(|| result["source"].clone());
         if *first != result["source"] {
-            result
-                .as_object_mut()
-                .context("invalid evidence")?
-                .remove("handoff");
             result["same_as"] = first.clone();
         }
         let stamp = receipt(db, &item.job, &bytes)?;
         describe(result, item, stamp);
     }
-    let mut records = results.into_iter();
+    if let Some(topic) = topic {
+        let (today, until): (String, String) =
+            db.query_row("SELECT date('now'), date('now','+14 days')", [], |row| {
+                Ok((row.get(0)?, row.get(1)?))
+            })?;
+        if let Some(check) = context::check(&results, topic, &today, &until) {
+            results[0].meta["check"] = check;
+        }
+    }
+    let mut records = results.into_iter().map(recall::Evidence::finish);
     let mut primary = records.next().context("missing primary selection")?;
     if !with.is_empty() {
         primary["related"] = Value::Array(records.collect());

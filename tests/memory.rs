@@ -532,3 +532,119 @@ fn pickup_rejects_implicit_aliases_and_changed_policy() {
     fs::remove_file(aliases).unwrap();
     cli(w, pickup, false);
 }
+
+#[test]
+fn topic_pairs_a_late_correction_with_the_old_instruction_without_expanding_access() {
+    let dir = workspace();
+    let w = dir.path();
+    cli(w, ENABLE, true);
+    checkpoint(
+        w,
+        "paint",
+        "2026-06-04 Harbor mural: hold both frames until inspection.\nPrinting requires a signature.",
+    );
+    for (job, body) in [
+        ("frame", "Harbor mural frame delivery."),
+        ("permit", "Harbor mural inspection record."),
+        (
+            "roundup",
+            "2026-06-09 Harbor mural frames assigned. Duplicate holds removed. Printing still on hold.",
+        ),
+    ] {
+        claim(w, job);
+        cli(
+            w,
+            &["memory", "enable", job, job, "--limits", "No printing"],
+            true,
+        );
+        checkpoint(w, job, body);
+    }
+    let mut args = vec![
+        "memory",
+        "pickup",
+        "paint",
+        "--topic",
+        "Harbor mural frame inspection",
+    ];
+    let home = cli(w, &args, true);
+    assert!(!home.contains("assigned") && !home.contains("roundup"));
+    for scope in ["frame", "permit", "roundup"] {
+        args.extend(["--with", scope]);
+    }
+    let result: Value = serde_json::from_str(&cli(w, &args, true)).unwrap();
+    let check = &result["check"];
+    assert_eq!(check["reason"], "compare");
+    assert_eq!(check["source"], "Handoffs/roundup.md");
+    assert_eq!(check["line"], 1);
+    assert_eq!(check["sha256"], result["related"][2]["sha256"]);
+    assert_eq!(check["compare"]["source"], SOURCE);
+    assert_eq!(check["compare"]["line"], 1);
+    assert_eq!(check["compare"]["sha256"], result["sha256"]);
+    assert_eq!(check["review_required"], true);
+    assert_eq!(result["action_authorized"], false);
+    assert_eq!(result["related"][2]["limits"], "No printing");
+    checkpoint(
+        w,
+        "roundup",
+        "2026-06-11 Harbor mural assignments withdrawn. Keep both on hold.\n2026-06-09 Harbor mural frames assigned. Duplicate holds removed.",
+    );
+    let latest: Value = serde_json::from_str(&cli(w, &args, true)).unwrap();
+    assert_eq!(latest["check"]["source"], "Handoffs/roundup.md");
+    assert_eq!(latest["check"]["line"], 1);
+    assert_ne!(latest["check"]["sha256"], check["sha256"]);
+    cli(w, &["memory", "off", "roundup"], true);
+    cli(w, &args, false);
+}
+
+#[test]
+fn topic_preserves_the_full_response_and_never_quotes_a_long_original() {
+    let dir = workspace();
+    let w = dir.path();
+    cli(w, ENABLE, true);
+    claim(w, "copy");
+    cli(
+        w,
+        &[
+            "memory",
+            "enable",
+            "copy",
+            "copy",
+            "--limits",
+            "No shipping",
+        ],
+        true,
+    );
+    let body = format!(
+        "\u{feff}# Notes\r\n{}\r\n\r\nFerry permit on hold until signed.\r\n",
+        "🌊".repeat(901)
+    );
+    for job in ["paint", "copy"] {
+        checkpoint(w, job, &body);
+    }
+    let mut args = vec!["memory", "pickup", "paint"];
+    assert_eq!(cli(w, &args, true), cli(w, READ, true));
+    args.extend(["--with", "copy"]);
+    let ordinary: Value = serde_json::from_str(&cli(w, &args, true)).unwrap();
+    for topic in [" ", &"a".repeat(257)] {
+        cli(w, &[args.as_slice(), &["--topic", topic]].concat(), false);
+    }
+    args.extend(["--topic", "ferry permit"]);
+    let raw = cli(w, &args, true);
+    assert!(!raw.contains("signed") && !raw.contains("🌊"));
+    let mut result: Value = serde_json::from_str(&raw).unwrap();
+    let check = result.as_object_mut().unwrap().remove("check").unwrap();
+    assert_eq!(check["line"], 4);
+    assert_eq!(check["reason"], "restriction");
+    assert_eq!(check["source"], SOURCE);
+    assert!(check.get("compare").is_none());
+    assert_eq!(ordinary, result);
+    assert_eq!(result["related"][0]["same_as"], SOURCE);
+    for entry in [&result, &result["related"][0]] {
+        assert!(entry["review_required"].is_string());
+    }
+    fs::write(w.join("Handoffs/copy.md"), "Edited").unwrap();
+    cli(w, &args, false);
+    checkpoint(w, "copy", &body);
+    cli(w, &["work", "note", "copy", "sam", "Stop"], true);
+    cli(w, &args, false);
+}

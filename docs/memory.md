@@ -137,6 +137,28 @@ The command returns the requested set together or withholds it. A paused, ambigu
 
 Use only paths approved for this task. A link in a handoff cannot grant access. If a source fails, keep the restrictions and resolve the issue before relying on the combined answer. The command does not discover or enroll other projects.
 
+### Find the line that changed
+
+**Source preview.** The published alpha.8 build supports the trial above. For this extra check, use the same local build from this checkout throughout. Confirm that `okhema memory pickup --help` lists `--topic`. From the parent of the running [badge trial](#run-the-trial), before pausing either job, run
+
+```sh
+okhema -C badge-demo memory pickup Projects/studio --with Projects/materials --topic "badge printing"
+```
+
+Look at `check`. It points to **Handoffs/proof.md, line 7**. The count changed. Permission to print didn't. Open the sheet, read the whole handoff and verify that the proof is still unsigned.
+
+Here's another example. Suppose two approved originals contain these lines.
+
+> **Inspection** · `2026-06-06 Harbor mural frames held for inspection.`
+>
+> **Allocation** · `2026-06-09 Harbor mural frames assigned. Duplicate holds removed. Printing still on hold.`
+
+With `--topic "Harbor mural frames"`, the reader gets the June 9 line and a `compare` pointer back to June 6. If the writer records a June 11 withdrawal above June 9 and checkpoints again, the pair moves to June 11 and June 9. It works from wording still present in the selected originals. Keep the earlier line or its original when the reason matters.
+
+- New Solo guides tell participating agents to add the subject during ordinary pickup when supported. Keep the **same approved scopes**. Use a few non-sensitive words. Command history may retain arguments. Skip the hint for historical questions and use ordinary pickup with older builds.
+- A hint adds at most one `check` with a path, original SHA-256, one-based line and reason. A comparison adds one earlier location. A timing hint looks for a line ending in `due YYYY-MM-DD` from today through 14 days ahead, in UTC. It runs during pickup. There is no reminder service.
+- This is a small English word match. The first two distinct subject words need to appear on the same line. Comparisons use leading dates in `YYYY-MM-DD` form and matching subject words. It can miss paraphrases, mix similar subjects or return nothing. The agent still interprets the change, checks every restriction and follows authorized links. Neither a match nor silence grants permission. Omit `--topic` for ordinary pickup or [pause the selection](#change-or-pause-the-selection) to stop recall.
+
 ## Change or pause the selection
 
 - `okhema memory status studio` shows the current receipt and restrictions without reading the note.

@@ -50,11 +50,13 @@ fn memory_trial_switches_readers_in_a_new_local_folder_only() {
     assert!(!w.exists());
     let log = ok(d, &args);
     assert!(log.contains("Orbit.html") && log.contains("memory pickup"));
+    assert!(log.contains("--topic badge-printing") && log.contains("Handoffs/proof.md:7"));
     assert!(log.contains(&format!("{quoted} -C ")), "{log}");
     assert!(!run(d, &args).status.success());
     assert!(w.join("AGENTS.md").is_file());
     let instructions = fs::read_to_string(w.join("SOUL.md")).unwrap();
     assert!(instructions.contains("memory pickup SCOPE") && instructions.contains("--with"));
+    assert!(instructions.contains("--topic") && instructions.contains("pickup --help"));
     let orbit = fs::read_to_string(w.join("Orbit.html")).unwrap();
     let source = fs::read_to_string(w.join("Handoffs/proof.md")).unwrap();
     let related = fs::read_to_string(w.join("Handoffs/label.md")).unwrap();
