@@ -117,6 +117,8 @@ Give your agent one request.
 
 The agent can handle the native install and check the connection. You choose which projects, apps and optional services to connect.
 
+This page describes the [1.1 source](INSTALL.md#install-the-command). [Ready-made downloads](https://github.com/skigsy/Okhema/releases/latest) currently install 1.0.
+
 [Setup guide](INSTALL.md) · [All guides](docs/guides.md)
 
 ---
