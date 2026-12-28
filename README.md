@@ -124,7 +124,7 @@ Give your agent one request.
 
 The agent can handle the native install and check the connection. You choose which projects, apps and optional services to connect.
 
-This page describes the [1.1 source](INSTALL.md#install-the-command). [Ready-made downloads](https://github.com/skigsy/Okhema/releases/latest) currently install 1.0.
+[Download Okhema 1.1.0](https://github.com/skigsy/Okhema/releases/tag/v1.1.0) for Windows x64, Linux x64 or ARM64, and Intel Mac. On Apple silicon, use the [1.0.0 installer](https://github.com/skigsy/Okhema/blob/v1.0.0/INSTALL.md) while the native 1.1.0 download is pending.
 
 [Setup guide](INSTALL.md) · [All guides](docs/guides.md)
 

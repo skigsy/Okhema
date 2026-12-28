@@ -4,29 +4,30 @@
 # Run as a script or pipe to sh. All writes stay in the chosen bin directory.
 (
     set -eu
-    version='1.0.0'
+    version='1.1.0'
     fail() { printf 'Okhema: %s\n' "$*" >&2; exit 1; }
+
+    if [ "$(uname -s)" = 'Darwin' ] &&
+        { [ "$(uname -m)" = 'arm64' ] || [ "$(sysctl -in sysctl.proc_translated 2>/dev/null || true)" = '1' ]; }; then
+        fail 'Okhema 1.1.0 for Apple silicon is pending. Use the verified 1.0.0 installer at https://github.com/skigsy/Okhema/blob/v1.0.0/INSTALL.md'
+    fi
 
     case "$(uname -s)/$(uname -m)" in
         Linux/x86_64) target=x86_64-unknown-linux-gnu ;;
         Linux/aarch64|Linux/arm64) target=aarch64-unknown-linux-gnu ;;
         Darwin/x86_64) target=x86_64-apple-darwin ;;
-        Darwin/arm64) target=aarch64-apple-darwin ;;
         *) fail "No native build for $(uname -s) $(uname -m). See https://github.com/skigsy/Okhema/blob/main/INSTALL.md" ;;
     esac
     case "$target" in
         aarch64-unknown-linux-gnu)
-            archive_sha=4adad5a80de21ece017cfd4723b30b9cbd99b6dafe64021be484abf7c1495ab8
-            exe_sha=d6e74fcd19b81c5d30a5058b39e37ff9e03ebe6bc7936546b9bb2b7ae8319147 ;;
+            archive_sha=2ec33afdf5e58b75f6a7335a3204fdc3aa4bfd5593aa6be821a2e754af363224
+            exe_sha=6562b9e69e8cb9774400660058a77beabf481fb0a767e231be9ee3a1b14ac06f ;;
         x86_64-unknown-linux-gnu)
-            archive_sha=79c90291f934fe991f0b0d88942d0c43f85b82746cdadb255705ab9194d3a3ff
-            exe_sha=4a4390bad577ed4a700be5e76fbe213a1560ba7f956d5d64e5d841ecd3ee9fbd ;;
-        aarch64-apple-darwin)
-            archive_sha=778804ff30d10f2f3b6341de9f19c3b11c05e08f59a48ae1e40da267e1535d52
-            exe_sha=aedc9f1b88e26b043309a87ef2b730b5110106b988759e96e83667c6e2671758 ;;
+            archive_sha=e2a269bf02b1b7cb5906a1de44fa18f831fa12d6b40034be96a561a036f16a03
+            exe_sha=20a4781dae81776f3c299d7e552a70cb77509c2d982c3c72ade301f31fba6849 ;;
         x86_64-apple-darwin)
-            archive_sha=f606612abdb4649d06782b80f759711fdfeadbaabecf572773dbe572944dc1eb
-            exe_sha=f64b50d96fb4540f1994d0a6bedf53376c01a7f0067f62af5c37a97364e18b41 ;;
+            archive_sha=731bbb6d6ae8d7a6c5956f0fca7c563f55964d30a7e7ee48f3c63dcda6ebb57f
+            exe_sha=4c854873ed1dd9428f0dd9f9676a9a8f23be057ac21dcb4fe778f2180da6955f ;;
     esac
 
     digest() {

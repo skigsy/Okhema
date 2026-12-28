@@ -30,4 +30,6 @@ To rehearse a trusted native build locally before updating the installer, use th
 ./scripts/test-install.ps1 -Archive <file> -StageCommit <full-build-commit> -StageSha256 <verified-archive-sha256>
 ```
 
+Okhema 1.1.0 ships four native packages while GitHub's Apple silicon runner is unavailable. The 1.1.0 installer directs those users to the verified 1.0.0 installer. For this release, the installer workflow accepts only the reviewed four archives from the same run with a cancelled Apple silicon job. Restore all five installer checks when the native Apple silicon package is available.
+
 After updating pins on a later commit, test the same package run ID again. This time the workflow requires the checked-in installer to accept the archive. After publication, leave the input empty to test the public commands on fresh runners. Check each platform and the files people can download before announcing a release.

@@ -10,16 +10,16 @@
 
 ## Install the command
 
-**Choose a version.** For the 1.1 features on this page, build the current source using the Cargo command below. The installers and downloads still provide [1.0 with its own setup instructions](https://github.com/skigsy/Okhema/blob/v1.0.0/INSTALL.md). Check the installed version before choosing commands.
+**Apple silicon Macs.** Use the verified [1.0.0 installer and setup guide](https://github.com/skigsy/Okhema/blob/v1.0.0/INSTALL.md). The native 1.1.0 download is pending.
 
 **Trying Ikhnos?** The [Ikhnos guide](docs/ikhnos.md) shows how to run the offline example in a fresh folder after installation. Use an explicit destination with `setup`, `init` or `attach`. Reserve `-C` for commands that work with an existing workspace.
 
-For a new installation, use the matching installer below or [download an archive](https://github.com/skigsy/Okhema/releases/tag/v1.0.0). The installer checks SHA-256 for both the archive and executable, runs a version check and installs only the command. It leaves an identical copy alone and refuses to replace a different file. It never creates a workspace.
+For a new installation, use the matching installer below or [download an archive](https://github.com/skigsy/Okhema/releases/tag/v1.1.0). The installer checks SHA-256 for both the archive and executable, runs a version check and installs only the command. It leaves an identical copy alone and refuses to replace a different file. It never creates a workspace.
 
 | System | Default location |
 | --- | --- |
 | Windows x64, PowerShell | `%LOCALAPPDATA%\Programs\Okhema\okhema.exe` |
-| macOS, Apple silicon or Intel | `~/.local/bin/okhema` |
+| macOS, Intel | `~/.local/bin/okhema` |
 | Linux, x64 or ARM64 with glibc | `~/.local/bin/okhema` |
 
 **Windows · PowerShell**
@@ -28,7 +28,7 @@ For a new installation, use the matching installer below or [download an archive
 irm https://raw.githubusercontent.com/skigsy/Okhema/main/install.ps1 | iex
 ```
 
-**macOS or Linux · Terminal**
+**Intel Mac or Linux · Terminal**
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/skigsy/Okhema/main/install.sh | sh
