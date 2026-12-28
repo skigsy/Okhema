@@ -24,7 +24,7 @@ try {
     $name = if ($IsWindows) { 'okhema.exe' } else { 'okhema' }
     $exe = Join-Path $trial "package/$name"
     $build = Get-Content package/build.json -Raw | ConvertFrom-Json
-    foreach ($f in 'SOURCE.txt','release.txt','LICENSE','THIRD-PARTY-NOTICES.txt','COPYRIGHT-library.html','UPDATE.md','RELEASES.md','packages.md') {
+    foreach ($f in 'SOURCE.txt','release.txt','LICENSE','THIRD-PARTY-NOTICES.txt','COPYRIGHT-library.html','UPDATE.md','RELEASES.md','packages.md','docs/layout.md','docs/host.md') {
         if (!(Get-Item -LiteralPath "package/$f").Length) { throw "Missing $f" }
     }
     if ((Get-Content package/SOURCE.txt -Raw).Trim() -cne "https://github.com/skigsy/Okhema/archive/$Commit.zip") {
@@ -44,7 +44,7 @@ try {
     if ((Get-FileHash $local).Hash -ne $build.sha256) { throw 'Workspace binary mismatch' }
     & $local brief > ../brief.txt
     $path = 'Projects/checkout/total.ps1'
-    $note = 'Handoffs/checkout.md'
+    $note = 'Ikhnos/Handoffs/checkout.md'
     & $local work claim checkout first Projects/checkout --brief 'Round a cash payment' | Out-Null
     & $local work check checkout first $path | Out-Null
     New-Item -ItemType Directory Projects/checkout | Out-Null

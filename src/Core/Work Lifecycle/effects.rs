@@ -209,7 +209,7 @@ pub fn run(root: &Path, db: &mut Connection, cmd: &work::Work) -> Result<()> {
     let next_hash = if lookup {
         None
     } else {
-        handoff::read(&root.join(handoff::active(id)))?
+        handoff::read(&root.join(handoff::active(root, id)?))?
             .and_then(|s| s.next)
             .map(digest)
     };

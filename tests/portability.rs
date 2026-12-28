@@ -91,7 +91,7 @@ fn switch_during_approval_then_transfer() {
     assert!(ok(w, "app route a delegation").contains("thread:project:p:a"));
     assert!(call(w, "app route c delegation", Value::Null, false).contains("unsupported"));
     fs::write(
-        w.join("Handoffs/a.md"),
+        w.join("Ikhnos/Handoffs/a.md"),
         "# Site\n\nBuild passed.\n## Next\nReview link.",
     )
     .unwrap();
@@ -182,7 +182,11 @@ fn native_identity_stop_and_checkpoint_are_independent_guards() {
     );
     assert!(call(w, transfer, Value::Null, false).contains("checkpoint"));
     ok(w, "work checkpoint task first captured");
-    fs::write(w.join("Handoffs/task.md"), "Changed after checkpoint.").unwrap();
+    fs::write(
+        w.join("Ikhnos/Handoffs/task.md"),
+        "Changed after checkpoint.",
+    )
+    .unwrap();
     assert!(call(w, transfer, Value::Null, false).contains("checkpoint"));
     ok(w, "work checkpoint task first again");
     ok(w, transfer);

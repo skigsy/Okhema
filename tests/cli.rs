@@ -509,15 +509,15 @@ fn preview_then_install() {
 }
 
 #[test]
-fn deliverables_are_optional_and_stay_outside_project_adoption() {
+fn deliverables_stay_outside_project_adoption() {
     let tmp = tempdir().unwrap();
     let root = tmp.path();
     let w = root.join("Studio");
     ok(root, &["init", "Studio", "--apply"]);
-    assert!(!w.join("Deliverables").exists());
+    assert!(w.join("Deliverables").is_dir());
     for guide in [
         "START_HERE.md",
-        "Skills/project-blueprint/guides/layouts.md",
+        "Systems/Skills/project-blueprint/guides/layouts.md",
     ] {
         let text = fs::read_to_string(w.join(guide)).unwrap();
         assert!(text.contains("Deliverables/<project>/"), "{guide}");
@@ -588,7 +588,10 @@ fn delivery_root_is_reserved_for_new_setups_only() {
     assert!(!w.exists());
 
     // A workspace from before the convention can already own this path.
-    ok(root, &["setup", "Studio", "--apply"]);
+    ok(
+        root,
+        &["setup", "Studio", "--answers", r#"{"layout":1}"#, "--apply"],
+    );
     let path = w.join(".okhema/config.json");
     let mut plan: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
     plan["projects"] = "Deliverables".into();
@@ -624,26 +627,28 @@ fn storage_is_opt_in_selective_and_never_merges() {
     let tmp = tempdir().unwrap();
     let root = tmp.path();
     let w = root.join("My Studio");
-    let storage = root.join("My Studio Storage");
+    let storage = w.join("Storage");
+    let sibling = root.join("My Studio Storage");
     let init = ["init", "My Studio", "--storage", "cache,staging"];
     let preview = ok(root, &[&init[..], &["--preview"]].concat());
-    assert!(preview.contains("My Studio Storage") && preview.contains("Backup Staging"));
+    assert!(preview.contains("Storage") && preview.contains("Staging"));
     assert!(!w.exists() && !storage.exists());
 
-    fs::create_dir(&storage).unwrap();
+    fs::create_dir_all(&storage).unwrap();
     fs::write(storage.join("owner.txt"), "leave alone").unwrap();
     assert!(
         !cli(root, &[&init[..], &["--apply"]].concat())
             .status
             .success()
     );
-    assert!(!w.exists());
+    assert!(!w.join(".okhema").exists());
     assert_eq!(fs::read_dir(&storage).unwrap().count(), 1);
     assert_eq!(
         fs::read_to_string(storage.join("owner.txt")).unwrap(),
         "leave alone"
     );
-    fs::rename(&storage, root.join("owner")).unwrap();
+    fs::rename(&w, root.join("owner")).unwrap();
+    fs::create_dir(&sibling).unwrap();
     assert!(
         failure(root, &["init", "owner", "--storage", "cache", "--apply"])
             .contains("requires a new workspace")
@@ -651,14 +656,15 @@ fn storage_is_opt_in_selective_and_never_merges() {
     assert!(!root.join("owner/.okhema").exists() && !root.join("owner Storage").exists());
 
     ok(root, &[&init[..], &["--apply"]].concat());
-    let cache = storage.join("Build Cache");
+    assert_eq!(fs::read_dir(&sibling).unwrap().count(), 0);
+    let cache = storage.join("Cache");
     assert!(cache.join("CACHEDIR.TAG").is_file());
-    assert!(storage.join("Backup Staging").is_dir());
+    assert!(storage.join("Staging").is_dir());
     assert!(!storage.join("Archive").exists());
     fs::write(cache.join("note.md"), "rebuildablewidget").unwrap();
     ok(&w, &["index", storage.to_str().unwrap()]);
     assert!(ok(&w, &["find", "rebuildablewidget"]).is_empty());
-    assert!(ok(&w, &["doctor"]).contains("My Studio Storage"));
+    assert!(ok(&w, &["doctor"]).contains("Storage"));
     let tag = cache.join("CACHEDIR.TAG");
     fs::remove_file(&tag).unwrap();
     assert!(ok(&w, &["doctor"]).contains("Warning: missing CACHEDIR.TAG"));
@@ -707,15 +713,19 @@ fn storage_restore_from_snapshot_and_separately_saved_files() {
         &["init", "Studio", "--storage", "staging", "--apply"],
     );
     let project = "Projects/menu.txt";
-    let receipt = "Handoffs/done/menu.md";
+    let receipt = "Ikhnos/Handoffs/done/menu.md";
     ok(
         &w,
         &["work", "claim", "menu", "chef", project, "--brief", "Menu"],
     );
     fs::write(w.join(project), "Soup\n").unwrap();
-    handoff(&w, "menu", "Added soup.\n\n## Next\n\nCheck prices.\n");
+    fs::write(
+        w.join("Ikhnos/Handoffs/menu.md"),
+        "Added soup.\n\n## Next\n\nCheck prices.\n",
+    )
+    .unwrap();
     ok(&w, &["work", "done", "menu", "chef", "checked"]);
-    let snapshot = "../Studio Storage/Backup Staging/menu.sqlite";
+    let snapshot = "Storage/Staging/menu.sqlite";
     assert!(ok(&w, &["snapshot", snapshot]).contains("Verified database snapshot"));
     failure(&w, &["snapshot", snapshot]);
     let digest = |p: &Path| Sha256::digest(fs::read(p).unwrap());
@@ -826,7 +836,10 @@ fn handoff(w: &Path, id: &str, body: &str) {
 }
 fn workspace() -> (tempfile::TempDir, std::path::PathBuf) {
     let tmp = tempdir().unwrap();
-    ok(tmp.path(), &["setup", "W", "--apply"]);
+    ok(
+        tmp.path(),
+        &["setup", "W", "--answers", r#"{"layout":1}"#, "--apply"],
+    );
     let w = tmp.path().join("W");
     (tmp, w)
 }
@@ -2008,22 +2021,17 @@ fn guided_storage_needs_approval_and_is_not_a_backup() {
     let declined = guide(root, &format!("{answers}no\n"));
     assert!(declined.status.success(), "{declined:?}");
     let preview = String::from_utf8(declined.stdout).unwrap();
-    assert!(preview.contains("Studio Storage") && preview.contains("Backup Staging"));
+    assert!(preview.contains("Storage") && preview.contains("Staging"));
     assert_eq!(fs::read_dir(root).unwrap().count(), 0);
 
     let created = guide(root, &format!("{answers}yes\n"));
     assert!(created.status.success(), "{created:?}");
     assert!(String::from_utf8_lossy(&created.stdout).contains("No independent backup yet"));
-    let storage = root.join("Studio Storage");
-    for part in ["Build Cache", "Archive", "Backup Staging"] {
+    let storage = root.join("Studio/Storage");
+    for part in ["Cache", "Archive", "Staging"] {
         assert!(storage.join(part).is_dir());
     }
-    assert_eq!(
-        fs::read_dir(storage.join("Backup Staging"))
-            .unwrap()
-            .count(),
-        0
-    );
+    assert_eq!(fs::read_dir(storage.join("Staging")).unwrap().count(), 0);
     let w = root.join("Studio");
     fs::rename(&storage, root.join("Moved")).unwrap();
     assert!(ok(&w, &["doctor"]).contains("Warning: missing"));
@@ -4448,7 +4456,7 @@ fn blueprint_skill_installs_and_preserves_owner_edits() {
     assert!(
         fs::read_to_string(w.join("AGENTS.md"))
             .unwrap()
-            .contains("Skills/project-blueprint/SKILL.md")
+            .contains("Systems/Skills/project-blueprint/SKILL.md")
     );
     let manifest: serde_json::Value =
         serde_json::from_slice(&fs::read(w.join(".okhema/instructions.json")).unwrap()).unwrap();
@@ -4456,7 +4464,7 @@ fn blueprint_skill_installs_and_preserves_owner_edits() {
         .as_object()
         .unwrap()
         .iter()
-        .filter(|(k, _)| k.starts_with("Skills/project-blueprint/"))
+        .filter(|(k, _)| k.starts_with("Systems/Skills/project-blueprint/"))
         .collect();
     assert_eq!(files.len(), 18);
     for (path, hash) in files {
@@ -4467,9 +4475,9 @@ fn blueprint_skill_installs_and_preserves_owner_edits() {
             format!("{:x}", sha2::Sha256::digest(body.replace("\r\n", "\n")))
         );
     }
-    let guide = "Skills/project-blueprint/guides/layouts.md";
-    let missing_guide = "Skills/project-blueprint/guides/principles.md";
-    let template = "Skills/project-blueprint/templates/step.md";
+    let guide = "Systems/Skills/project-blueprint/guides/layouts.md";
+    let missing_guide = "Systems/Skills/project-blueprint/guides/principles.md";
+    let template = "Systems/Skills/project-blueprint/templates/step.md";
     fs::write(w.join(guide), "My guide").unwrap();
     fs::remove_file(w.join(missing_guide)).unwrap();
     fs::remove_file(w.join(template)).unwrap();
@@ -4481,8 +4489,9 @@ fn blueprint_skill_installs_and_preserves_owner_edits() {
     assert!(w.join(missing_guide).is_file() && !ok(&w, &["doctor"]).contains("Warning"));
     assert_eq!(fs::read_to_string(w.join(guide)).unwrap(), "My guide");
     assert!(w.join(".okhema/updates").join(guide).is_file() && w.join(template).is_file());
-    fs::remove_file(w.join("Skills/project-blueprint/SKILL.md")).unwrap();
+    fs::remove_file(w.join("Systems/Skills/project-blueprint/SKILL.md")).unwrap();
     assert!(failure(&w, &["doctor"]).contains("missing skill project-blueprint"));
+    let guide = "Skills/project-blueprint/guides/layouts.md";
     let attached = root.join("Existing");
     let skill = attached.join("Skills/project-blueprint/SKILL.md");
     fs::create_dir_all(skill.parent().unwrap()).unwrap();

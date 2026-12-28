@@ -208,7 +208,11 @@ pub fn import(root: &Path, db: &mut Connection, dir: &Path) -> Result<()> {
     );
     let dir = std::path::absolute(dir)?;
     let mut files = vec![];
-    let flat = if dir.join("Handoffs").is_dir() {
+    let flat = if dir.join("Ikhnos/Handoffs").is_dir() {
+        setup::check_dir(&dir.join("Ikhnos"))?;
+        setup::check_dir(&dir.join("Ikhnos/Handoffs"))?;
+        dir.join("Ikhnos/Handoffs")
+    } else if dir.join("Handoffs").is_dir() {
         dir.join("Handoffs")
     } else {
         dir.clone()
@@ -277,8 +281,8 @@ pub fn import(root: &Path, db: &mut Connection, dir: &Path) -> Result<()> {
             println!("Skipped unfinished {id}");
             continue;
         };
-        let target = root.join(handoff::archived(&id));
-        let live = root.join(handoff::active(&id));
+        let target = root.join(handoff::archived(root, &id)?);
+        let live = root.join(handoff::active(root, &id)?);
         let digest = format!("{:x}", Sha256::digest(&body));
         let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let existing: Option<(String, String)> = tx
@@ -318,8 +322,8 @@ pub fn import(root: &Path, db: &mut Connection, dir: &Path) -> Result<()> {
                     "different handoff exists for {id}"
                 );
             } else {
-                setup::check_dir(&root.join(handoff::DIR))?;
-                setup::check_dir(&root.join(handoff::DIR).join("done"))?;
+                setup::check_dir(&root.join(handoff::dir(root)?))?;
+                setup::check_dir(&root.join(handoff::dir(root)?).join("done"))?;
                 post_commit_action = Some(false);
             }
             work::import_completed(&tx, &id, &brief, &digest)?;

@@ -66,7 +66,7 @@ pub fn stage(
     let mut manifest = BTreeMap::new();
     let mut blobs = BTreeMap::new();
     let mut lower_keys = HashSet::new();
-    let handoff = handoff::active(id);
+    let handoff = handoff::active(root, id)?;
     for (index, raw) in std::iter::once(&handoff).chain(inputs).enumerate() {
         let name = relative(raw)?;
         let key = if index == 0 {

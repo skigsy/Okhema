@@ -99,7 +99,7 @@ enum Action {
     Init {
         #[arg(default_value = ".")]
         destination: PathBuf,
-        /// New workspace only: create selected sibling storage folders (comma separated)
+        /// New workspace only: create selected folders inside Storage (comma separated)
         #[arg(long, value_delimiter = ',')]
         storage: Vec<storage::Part>,
         #[arg(long, conflicts_with = "preview")]
@@ -134,7 +134,7 @@ enum Action {
     /// Preview a new workspace. Supply --apply to create it
     Setup {
         destination: PathBuf,
-        #[arg(long, default_value = "{}")]
+        #[arg(long, default_value = r#"{"layout":2}"#)]
         answers: String,
         #[arg(long)]
         apply: bool,
@@ -165,6 +165,30 @@ enum Action {
         plan: String,
         #[command(flatten)]
         options: setup::update::Options,
+    },
+    /// Reserve a job. On enrolled hosts ID is a stable request ID. Save the returned ticket
+    Start {
+        id: String,
+        owner: String,
+        #[arg(required = true)]
+        paths: Vec<String>,
+        /// Solo handoff title. Shared hosts keep the brief in the owning run
+        #[arg(long)]
+        brief: Option<String>,
+    },
+    /// Record progress and renew. On enrolled hosts use the ticket and a receipt ID
+    Checkpoint {
+        id: String,
+        owner: String,
+        note: String,
+    },
+    /// Close verified work. Enrolled tickets must already be in verification
+    Finish {
+        id: String,
+        owner: String,
+        evidence: String,
+        #[arg(long)]
+        verify: Option<String>,
     },
     /// Catch up on owners, handoffs and current service health
     Brief,
@@ -495,7 +519,7 @@ fn run_cli() -> Result<()> {
     if env::args_os().len() == 1 {
         return welcome();
     }
-    let cli = Cli::parse();
+    let mut cli = Cli::parse();
     // Standalone tools must not select a parent ledger or a remote target by accident.
     let standalone = || {
         ensure!(
@@ -559,6 +583,39 @@ fn run_cli() -> Result<()> {
         !matches!(cli.command, Action::Shared(_)),
         "shared commands require an enrolled workspace"
     );
+    // Normalize before the usual host, remote and plugin permission checks.
+    cli.command = match cli.command {
+        Action::Start {
+            id,
+            owner,
+            paths,
+            brief,
+        } => Action::Work(work::Work::Claim {
+            id,
+            owner,
+            paths,
+            brief: brief.context("give the Solo job a --brief")?,
+            after: vec![],
+            request_id: None,
+            incident: None,
+            external_ref: None,
+        }),
+        Action::Checkpoint { id, owner, note } => {
+            Action::Work(work::Work::Checkpoint { id, owner, note })
+        }
+        Action::Finish {
+            id,
+            owner,
+            evidence,
+            verify,
+        } => Action::Work(work::Work::Done {
+            id,
+            owner,
+            evidence,
+            verify,
+        }),
+        other => other,
+    };
     let remote = net::remote(root, cli.remote.as_deref())?;
     let host_thin = remote.is_none()
         && root.is_some_and(|r| {
@@ -687,7 +744,7 @@ fn execute(root: &Path, mut db: Connection, command: Action) -> Result<()> {
                     && path.symlink_metadata()?.is_file()
                     && path
                         .canonicalize()?
-                        .starts_with(root.canonicalize()?.join(handoff::DIR)),
+                        .starts_with(root.canonicalize()?.join(handoff::dir(root)?)),
                 "expected a local handoff"
             );
             if let Some(status) = effect::summary(&db, &id)? {

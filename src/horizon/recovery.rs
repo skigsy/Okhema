@@ -20,6 +20,14 @@ mod cold;
 
 #[derive(Subcommand)]
 pub enum Recovery {
+    /// Review a stopped Solo layout transition. Supply the reviewed digest to apply it
+    Layout {
+        workspace: PathBuf,
+        #[arg(long,value_parser=clap::value_parser!(u8).range(1..=2))]
+        to: u8,
+        #[arg(long, value_name = "SHA256")]
+        plan: Option<String>,
+    },
     /// Preview a private, unencrypted set of Solo records and selected files.
     Capture {
         workspace: PathBuf,
@@ -71,6 +79,11 @@ pub enum Mode {
 
 pub fn run(command: Recovery) -> Result<()> {
     match command {
+        Recovery::Layout {
+            workspace,
+            to,
+            plan,
+        } => cold::layout::run(&workspace, to, plan.as_deref()),
         Recovery::Capture {
             workspace,
             destination,

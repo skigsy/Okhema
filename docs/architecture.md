@@ -44,7 +44,7 @@ To add a harness, start with its access to the files and the CLI or a local MCP 
 ## Follow a job
 
 1. An agent reads the brief, claims a path and checks the exact file. A waiting request has no permission to edit.
-2. The agent records what it tried in `Handoffs/`. A checkpoint saves the revision. Tests run through Okhema can supply evidence for closing the job.
+2. The agent records what it tried in the job’s Markdown file. Look in `Ikhnos/Handoffs/` in a new workspace or `Handoffs/` in layout 1. A checkpoint saves the revision. Tests run through Okhema can supply evidence for closing the job.
 3. Once the writer and its workers have stopped, transfer the job. The next app reads the same record and checks the path under its own identity. [Try the commands](walkthrough.md).
 
 ![Hermes leaves the central tower unfinished at a saved checkpoint.](media/transfer.webp)
@@ -66,13 +66,18 @@ Studio/
 ├── SOUL.md           Your operating preferences
 ├── AGENTS.md         Instructions for agents
 ├── Projects/         Work and project references
-├── Handoffs/         Notes you can read in any editor
+├── Deliverables/     Finished exports
+├── Ikhnos/
+│   └── Handoffs/     Open job notes and a done/ folder for closed work
 ├── Systems/          Dependencies and health records
-├── Skills/           Reusable instructions
+│   └── Skills/       Reusable instructions
+├── Storage/          Local operating data
 └── .okhema/          Local executable, settings and state.sqlite
 ```
 
-This is the short version. [See all generated instructions and optional folders](workspace.md). The source module called Recovery handles database setup and upgrades. The optional workspace folder called Recovery holds your own restore instructions and snapshots.
+This is [layout 2](layout.md), the default when `init` or `guide` creates a new directory. Existing workspaces keep their paths. Running `init .` in an existing directory and running the offline trials both use the original layout.
+
+The Recovery module in the source handles database setup and upgrades. The optional `Systems/Recovery/` folder holds your own restore instructions and snapshots. [See all generated instructions and optional folders](workspace.md).
 
 ## When more than one machine is involved
 

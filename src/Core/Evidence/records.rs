@@ -83,7 +83,7 @@ fn under(db: &Connection, root: &Path) -> Result<HashMap<String, String>> {
 /// Collect indexable files, skipping hidden entries, build caches, links and
 /// common dependency folders.
 fn walk(dir: &Path, files: &mut Vec<PathBuf>) -> Result<()> {
-    if dir.join("CACHEDIR.TAG").is_file() {
+    if fsutil::workspace_storage(dir) || dir.join("CACHEDIR.TAG").is_file() {
         return Ok(());
     }
     for entry in fs::read_dir(dir).with_context(|| format!("read {}", dir.display()))? {
@@ -183,6 +183,10 @@ fn index(db: &mut Connection, target: &Path) -> Result<()> {
     ensure!(
         indexable(&path),
         "select .md, .markdown or .txt, or a folder"
+    );
+    ensure!(
+        !fsutil::workspace_storage(&path),
+        "Storage is excluded from the workspace index"
     );
     let key = utf8(&path)?;
     let found = read(&path)?;

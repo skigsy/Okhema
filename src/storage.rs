@@ -23,10 +23,12 @@ pub enum Part {
 }
 
 impl Part {
-    fn folder(self) -> &'static str {
+    pub(crate) fn folder(self, nested: bool) -> &'static str {
         match self {
+            Self::Cache if nested => "Cache",
             Self::Cache => "Build Cache",
             Self::Archive => "Archive",
+            Self::Staging if nested => "Staging",
             Self::Staging => "Backup Staging",
         }
     }
@@ -42,20 +44,29 @@ impl Part {
     }
 }
 
-pub fn guidance(parts: &[Part]) -> String {
+pub fn guidance(parts: &[Part], nested: bool) -> String {
     if parts.is_empty() {
-        return "No separate storage selected at setup.".into();
+        return if nested {
+            "Storage is inside this workspace. Protect its durable contents independently."
+        } else {
+            "No separate storage selected at setup."
+        }
+        .into();
     }
     let mut text = String::from(
         "Run `okhema doctor` to locate the separate folders selected at setup. Nothing moves automatically.\n",
     );
     for part in parts {
-        text.push_str(&format!("\n- `{}`: {}.", part.folder(), part.purpose()));
+        text.push_str(&format!(
+            "\n- `{}`: {}.",
+            part.folder(nested),
+            part.purpose()
+        ));
     }
     text
 }
 
-fn sibling(root: &Path) -> Result<PathBuf> {
+pub(crate) fn sibling(root: &Path) -> Result<PathBuf> {
     let mut name = root
         .file_name()
         .context("choose a named workspace folder")?
@@ -64,15 +75,20 @@ fn sibling(root: &Path) -> Result<PathBuf> {
     Ok(root.with_file_name(name))
 }
 
-pub fn preview(root: &Path, parts: &[Part], sources: &[PathBuf]) -> Result<()> {
-    let path = sibling(&std::path::absolute(root)?)?;
+pub fn preview(root: &Path, parts: &[Part], sources: &[PathBuf], nested: bool) -> Result<()> {
+    let workspace = std::path::absolute(root)?;
+    let path = if nested {
+        workspace.join("Storage")
+    } else {
+        sibling(&workspace)?
+    };
     setup::check_dir(&path)?;
     ensure!(
         !path.try_exists()?,
         "{} already exists. Keep it untouched; omit storage or choose a new workspace name.",
         path.display()
     );
-    let parent = path
+    let parent = workspace
         .parent()
         .context("missing storage parent")?
         .canonicalize()?;
@@ -80,11 +96,11 @@ pub fn preview(root: &Path, parts: &[Part], sources: &[PathBuf]) -> Result<()> {
         !sources
             .iter()
             .any(|src| fsutil::path_starts_with(&parent, src)),
-        "choose a workspace and sibling storage outside indexed source folders"
+        "choose a workspace and storage outside indexed source folders"
     );
     println!("Create separate folders in {}:", path.display());
     for part in parts {
-        println!("  {}: {}", part.folder(), part.purpose());
+        println!("  {}: {}", part.folder(nested), part.purpose());
     }
     println!(
         "No files move. No backup or sync starts. Protect projects, handoffs, settings, instructions, skills and external originals on another device or with a backup provider. Include a fresh `okhema snapshot FILE` copy, not the live database."
@@ -92,11 +108,17 @@ pub fn preview(root: &Path, parts: &[Part], sources: &[PathBuf]) -> Result<()> {
     Ok(())
 }
 
-pub fn create(root: &Path, parts: &[Part]) -> Result<()> {
-    let path = sibling(root)?;
-    fs::create_dir(&path).with_context(|| format!("create new storage {}", path.display()))?;
+pub fn create(root: &Path, parts: &[Part], nested: bool) -> Result<()> {
+    let path = if nested {
+        root.join("Storage")
+    } else {
+        sibling(root)?
+    };
+    if !nested {
+        fs::create_dir(&path).with_context(|| format!("create new storage {}", path.display()))?;
+    }
     for part in parts {
-        let folder = path.join(part.folder());
+        let folder = path.join(part.folder(nested));
         fs::create_dir(&folder).with_context(|| format!("create {}", folder.display()))?;
         if *part == Part::Cache {
             fs::File::create_new(folder.join("CACHEDIR.TAG"))?
@@ -106,15 +128,20 @@ pub fn create(root: &Path, parts: &[Part]) -> Result<()> {
     Ok(())
 }
 
-pub fn report(root: &Path, parts: &[Part]) -> Result<()> {
-    let path = sibling(&fsutil::normalized_path(root)?)?;
+pub fn report(root: &Path, parts: &[Part], nested: bool) -> Result<()> {
+    let workspace = fsutil::normalized_path(root)?;
+    let path = if nested {
+        workspace.join("Storage")
+    } else {
+        sibling(&workspace)?
+    };
     setup::check_dir(&path)?;
     println!(
         "Local storage: {}. Independent backup not verified.",
         path.display()
     );
     for part in parts {
-        let folder = path.join(part.folder());
+        let folder = path.join(part.folder(nested));
         setup::check_dir(&folder)?;
         if !folder.try_exists()? {
             println!("Warning: missing {}", folder.display());
@@ -124,7 +151,7 @@ pub fn report(root: &Path, parts: &[Part]) -> Result<()> {
                 folder.display()
             );
         } else {
-            println!("  {}: {}", part.folder(), part.purpose());
+            println!("  {}: {}", part.folder(nested), part.purpose());
         }
     }
     Ok(())

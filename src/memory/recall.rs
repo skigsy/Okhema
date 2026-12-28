@@ -62,8 +62,8 @@ pub(super) fn read(db: &Connection, root: &Path, job: &str) -> Result<Evidence> 
         .context("Memory only resumes active work. Check work show for job history.")?;
     let expected =
         expected.context("checkpoint has no handoff. Check the original and any holds")?;
-    let source = handoff::active(job);
-    super::check_dir(&root.join(handoff::DIR))?;
+    let source = handoff::active(root, job)?;
+    super::check_dir(&root.join(handoff::dir(root)?))?;
     let bytes = super::read_file(&root.join(&source), 128 * 1024)?;
     ensure!(
         !superseded && format!("{:x}", Sha256::digest(&bytes)) == expected,

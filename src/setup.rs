@@ -18,12 +18,14 @@ pub mod update;
 #[serde(default, deny_unknown_fields)]
 pub struct Plan {
     attached: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub layout: Option<u8>,
     pub(super) name: String,
     level: String,
-    projects: String,
+    pub(crate) projects: String,
     modules: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    storage: Vec<storage::Part>,
+    pub(crate) storage: Vec<storage::Part>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub apps: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -43,6 +45,7 @@ impl Default for Plan {
     fn default() -> Self {
         Self {
             attached: false,
+            layout: None,
             name: "Okhema".into(),
             level: "solo".into(),
             projects: "Projects".into(),
@@ -57,6 +60,36 @@ impl Default for Plan {
         }
     }
 }
+impl Plan {
+    pub fn nested(&self) -> bool {
+        self.layout == Some(2)
+    }
+    pub fn handoffs(&self) -> &'static str {
+        if self.nested() {
+            "Ikhnos/Handoffs"
+        } else {
+            "Handoffs"
+        }
+    }
+    fn skills_dir(&self) -> &'static str {
+        if self.nested() {
+            "Systems/Skills"
+        } else {
+            "Skills"
+        }
+    }
+    fn optional_dirs(&self) -> [(&'static str, &'static str); 2] {
+        if self.nested() {
+            [
+                ("Systems/Recovery", NESTED_RECOVERY),
+                ("Systems/Routines", NESTED_ROUTINES),
+            ]
+        } else {
+            [("Recovery", RECOVERY), ("Routines", ROUTINES)]
+        }
+    }
+}
+
 #[derive(Deserialize)]
 struct Pack {
     id: String,
@@ -261,6 +294,7 @@ If another tool manages file reservations, connect it before claiming work.\n"
     let apps = automation::choices("Apps you use (optional, comma separated)")?;
     let automation = automation::guide(&apps)?;
     let mut plan = Plan {
+        layout: Some(2),
         name,
         level,
         projects,
@@ -278,7 +312,7 @@ If another tool manages file reservations, connect it before claiming work.\n"
     if confirm.eq_ignore_ascii_case("storage") {
         review_backup()?;
         let chosen = ask(
-            "Keep your layout with none, or choose sibling folders: cache (rebuildable), archive (originals), staging (temporary snapshots). Comma separated",
+            "Keep your layout with none, or choose folders inside Storage: cache (rebuildable), archive (originals), staging (temporary snapshots). Comma separated",
             "none",
         )?;
         if !chosen.eq_ignore_ascii_case("none") {
@@ -318,6 +352,7 @@ pub fn init(root: &Path, storage: Vec<storage::Part>, apply: bool, preview: bool
         .filter(|s| valid_label(s))
         .unwrap_or("Okhema");
     let plan = Plan {
+        layout: (!existing).then_some(2),
         name: label.into(),
         storage,
         ..Plan::default()
@@ -476,6 +511,8 @@ pub fn soul_file(root: &Path) -> Result<&'static str> {
 const RECOVERY: &str = "Keep restore steps and rollback notes here. `okhema enable recovery` adds the guide in Systems. `okhema snapshot Recovery/backup.sqlite` saves the database only.";
 const ROUTINES: &str = "Keep schedules, owners and check receipts here. `okhema enable routines` adds the guide in Systems. `okhema run-checks --emit-feed Routines/health.md` writes a health report.";
 
+const NESTED_RECOVERY: &str = "Keep restore steps and rollback notes here. Use an independent copy of this guide. A local snapshot covers the database only.";
+const NESTED_ROUTINES: &str = "Keep schedules, owners and check receipts here. Use okhema run-checks --emit-feed Systems/Routines/health.md for a health report.";
 fn folders<'a>(root: &Path, plan: &'a Plan) -> Result<Vec<(&'a str, &'static str)>> {
     ensure!(valid_label(&plan.projects), "invalid projects folder");
     let sys = systems_dir(root);
@@ -485,7 +522,7 @@ fn folders<'a>(root: &Path, plan: &'a Plan) -> Result<Vec<(&'a str, &'static str
             "Start new projects here. `okhema adopt PATH OWNER --apply` adds a card without moving the project. See Systems/map.md for source roots.",
         ),
         (
-            handoff::DIR,
+            plan.handoffs(),
             "`okhema work claim` creates ID.md here. Write the result, checks and next step there. `okhema work done` and `okhema work cancel` move it to done/.",
         ),
         (
@@ -493,12 +530,22 @@ fn folders<'a>(root: &Path, plan: &'a Plan) -> Result<Vec<(&'a str, &'static str
             "Open map.md for systems, dependencies and source roots. `okhema register`, `okhema import --apply` and `okhema adopt --apply` update it. `okhema enable NAME` adds a guide.",
         ),
     ];
-    if !plan.attached || root.join("Skills").try_exists()? {
-        dirs.push(("Skills", "Each skill has a folder with a SKILL.md. `okhema setup` installs starter skills in new workspaces. `okhema attach` discovers yours without replacing them."));
+    validate_layout(root, plan)?;
+    if plan.nested() {
+        check_dir(&root.join("Ikhnos"))?;
+        check_dir(&root.join("Systems"))?;
+        dirs.push(("Deliverables","Keep closed, approved exports here by project. Keep editable originals with their projects. No sharing or sync starts automatically."));
+        dirs.push(("Storage","Keep operating data and protected originals separate from temporary files. Back up durable items independently. This folder is excluded from workspace indexing."));
     }
-    for (dir, body) in [("Recovery", RECOVERY), ("Routines", ROUTINES)] {
+    if !plan.attached || root.join(plan.skills_dir()).try_exists()? {
+        dirs.push((plan.skills_dir(), "Each skill has a folder with a SKILL.md. `okhema setup` installs starter skills in new workspaces. `okhema attach` discovers yours without replacing them."));
+    }
+    for (dir, body) in plan.optional_dirs() {
         if plan.level != "solo"
-            || plan.modules.iter().any(|id| id.eq_ignore_ascii_case(dir))
+            || plan
+                .modules
+                .iter()
+                .any(|id| id.eq_ignore_ascii_case(dir.rsplit('/').next().unwrap()))
             || root.join(dir).try_exists()?
         {
             dirs.push((dir, body));
@@ -537,7 +584,7 @@ fn describe(root: &Path, dir: &str, body: &str) -> Result<()> {
 
 pub fn prepare_output(root: &Path, file: &Path) -> Result<()> {
     let file = std::path::absolute(file)?;
-    for (dir, body) in [("Recovery", RECOVERY), ("Routines", ROUTINES)] {
+    for (dir, body) in load(root)?.optional_dirs() {
         if file.parent() == Some(std::path::absolute(root)?.join(dir).as_path()) {
             describe(root, dir, body)?;
         }
@@ -700,10 +747,31 @@ fn render(t: &Templates, plan: &Plan) -> Result<Vec<(String, String)>> {
         .replace("{map_link}", "[Systems/map.md](Systems/map.md)")
         .replace("{bin}", &binary())
         .replace("{folder}", &plan.projects)
-        .replace("{storage}", &storage::guidance(&plan.storage))
+        .replace(
+            "{storage}",
+            &storage::guidance(&plan.storage, plan.nested()),
+        )
         .replace("{name}", &plan.name)
         .replace("{profile}", advice(&plan.level));
     files.push(("START_HERE.md".into(), start));
+    if plan.nested() {
+        for (path, body) in &mut files {
+            if path.starts_with("Skills/") {
+                *path = format!("Systems/{path}");
+            }
+            *body = body
+                .replace("Handoffs/", "Ikhnos/Handoffs/")
+                .replace("handoff in Handoffs.", "handoff in Ikhnos/Handoffs.")
+                .replace("Skills/", "Systems/Skills/")
+                .replace(
+                    "create Recovery for restore notes and Routines",
+                    "create Systems/Recovery for restore notes and Systems/Routines",
+                );
+            if path == "START_HERE.md" {
+                body.push_str("\n## Workspace layout 2\n\nWork in your project folder. Put approved exports under Deliverables. Open Ikhnos/Handoffs for job notes. Keep the offline recovery guide under Systems/Recovery. Back up durable Storage contents independently.\n\nUse okhema brief for orientation, okhema start for a new reservation, okhema checkpoint to record progress, and okhema finish after checking the result. Check each path with okhema work check before writing.\n");
+            }
+        }
+    }
     Ok(files)
 }
 /// Line endings don't count as an edit.
@@ -726,6 +794,10 @@ pub enum Preview {
 
 pub fn install(root: &Path, mut plan: Plan, apply: bool, preview: Preview) -> Result<()> {
     ensure!(!plan.attached, "use attach for an existing folder");
+    ensure!(
+        matches!(plan.layout, None | Some(1 | 2)),
+        "unsupported workspace layout"
+    );
     automation::validate(&plan)?;
     ensure!(
         valid_label(&plan.name) && valid_label(&plan.projects),
@@ -739,6 +811,8 @@ pub fn install(root: &Path, mut plan: Plan, apply: bool, preview: Preview) -> Re
         ![
             "skills",
             "handoffs",
+            "storage",
+            "ikhnos",
             "deliverables",
             "routines",
             "recovery",
@@ -779,7 +853,7 @@ pub fn install(root: &Path, mut plan: Plan, apply: bool, preview: Preview) -> Re
     plan.storage.sort();
     plan.storage.dedup();
     if !plan.storage.is_empty() {
-        storage::preview(root, &plan.storage, &plan.sources)?;
+        storage::preview(root, &plan.storage, &plan.sources, plan.nested())?;
     }
     let json = serde_json::to_string_pretty(&plan)?;
     if !matches!(preview, Preview::Quiet) {
@@ -863,7 +937,15 @@ and a private database. Your files stay in place. No services start."
 
 fn populate(root: &Path, plan: &Plan, json: &str, all: Vec<Pack>) -> Result<()> {
     update::install_binary(root)?;
-    put(root, ".gitignore", "/.okhema/\n")?;
+    put(
+        root,
+        ".gitignore",
+        if plan.nested() {
+            "/.okhema/\n/Storage/\n"
+        } else {
+            "/.okhema/\n"
+        },
+    )?;
     put(root, ".okhema/config.json", json)?;
     let files = render(&CURRENT, plan)?;
     for (path, body) in &files {
@@ -882,7 +964,7 @@ fn populate(root: &Path, plan: &Plan, json: &str, all: Vec<Pack>) -> Result<()> 
         automation::enroll(root, &mut db, plan)?;
     }
     if !plan.storage.is_empty() {
-        storage::create(root, &plan.storage)?;
+        storage::create(root, &plan.storage, plan.nested())?;
     }
     doctor(root, &db)?;
     if !plan.sources.is_empty() {
@@ -910,10 +992,10 @@ pub fn enable(root: &Path, id: &str) -> Result<()> {
         .context("unknown pack. See catalog")?;
     let sys = systems_dir(root);
     check_dir(&root.join(sys))?;
-    match id {
-        "recovery" => describe(root, "Recovery", RECOVERY)?,
-        "routines" => describe(root, "Routines", ROUTINES)?,
-        _ => {}
+    for (dir, body) in load(root)?.optional_dirs() {
+        if dir.rsplit('/').next().unwrap().eq_ignore_ascii_case(id) {
+            describe(root, dir, body)?;
+        }
     }
     write_pack(root, pack)?;
     println!("Added {sys}/{id}.md. No services started.");
@@ -921,7 +1003,12 @@ pub fn enable(root: &Path, id: &str) -> Result<()> {
 }
 pub fn discovered(root: &Path) -> Result<Vec<String>> {
     let mut found = vec![];
-    let skills = root.join("Skills");
+    let prefix = if root.join(CONFIG).try_exists()? {
+        load(root)?.skills_dir()
+    } else {
+        "Skills"
+    };
+    let skills = root.join(prefix);
     if skills.try_exists()? {
         for entry in fs::read_dir(skills)? {
             let entry = entry?;
@@ -933,7 +1020,7 @@ pub fn discovered(root: &Path) -> Result<Vec<String>> {
                     path.display()
                 );
                 found.push(format!(
-                    "Skills/{}/SKILL.md",
+                    "{prefix}/{}/SKILL.md",
                     entry.file_name().to_string_lossy()
                 ));
             }
@@ -950,6 +1037,7 @@ fn registry_sources(root: &Path) -> Result<Vec<PathBuf>> {
         if item.file_type()?.is_dir()
             && !item.file_name().to_string_lossy().starts_with('.')
             && item.file_name() != "node_modules"
+            && !item.file_name().eq_ignore_ascii_case("Storage")
             && !item
                 .file_name()
                 .to_string_lossy()
@@ -1075,13 +1163,15 @@ pub fn doctor(root: &Path, db: &Connection) -> Result<()> {
         let skills = skills()?;
         for id in skills.keys() {
             ensure!(
-                root.join(format!("Skills/{id}/SKILL.md")).is_file(),
+                root.join(format!("{}/{id}/SKILL.md", plan.skills_dir()))
+                    .is_file(),
                 "missing skill {id}"
             )
         }
         let missing: Vec<_> = BLUEPRINT_FILES
             .iter()
-            .filter_map(|(path, _)| (!root.join(path).is_file()).then_some(*path))
+            .map(|(path, _)| path.replacen("Skills", plan.skills_dir(), 1))
+            .filter(|path| !root.join(path).is_file())
             .collect();
         if !missing.is_empty() {
             println!(
@@ -1102,16 +1192,16 @@ pub fn doctor(root: &Path, db: &Connection) -> Result<()> {
         ensure!(src.is_dir(), "missing source {}", src.display())
     }
     if !plan.storage.is_empty() {
-        storage::report(root, &plan.storage)?;
+        storage::report(root, &plan.storage, plan.nested())?;
     }
     ensure!(
         root.join(&plan.projects).is_dir(),
         "missing projects directory"
     );
     ensure!(
-        root.join(handoff::DIR).is_dir(),
+        root.join(plan.handoffs()).is_dir(),
         "missing {} directory. Review update-plan before approving an upgrade",
-        handoff::DIR
+        plan.handoffs()
     );
     let mode: String = db.query_row("PRAGMA journal_mode", [], |r| r.get(0))?;
     ensure!(
@@ -1145,7 +1235,35 @@ const MARKERS: [&str; 7] = [
 ];
 const CONFIG: &str = ".okhema/config.json";
 pub fn load(root: &Path) -> Result<Plan> {
-    Ok(serde_json::from_slice(&fs::read(root.join(CONFIG))?)?)
+    let plan: Plan = serde_json::from_slice(&fs::read(root.join(CONFIG))?)?;
+    validate_layout(root, &plan)?;
+    Ok(plan)
+}
+
+fn validate_layout(root: &Path, plan: &Plan) -> Result<()> {
+    ensure!(
+        matches!(plan.layout, None | Some(1 | 2)),
+        "unsupported workspace layout"
+    );
+    ensure!(
+        !root.join(".okhema/layout-transition.json").try_exists()?,
+        "interrupted layout transition. Inspect the saved receipt before resuming"
+    );
+    if !plan.nested() && root.join("Ikhnos/Handoffs").try_exists()? {
+        anyhow::bail!(
+            "layout 2 notes exist in a layout 1 workspace. Reconcile the physical paths and config before writing"
+        );
+    }
+    if plan.nested() {
+        check_dir(&root.join("Ikhnos"))?;
+        check_dir(&root.join("Systems"))?;
+        check_dir(&root.join("Storage"))?;
+        ensure!(
+            !root.join("Handoffs").try_exists()?,
+            "conflicting layout 1 handoffs"
+        );
+    }
+    Ok(())
 }
 /// Checks suggested by a project's files. Okhema never runs them on its own.
 fn checks(dir: &Path) -> Vec<&'static str> {
@@ -1358,7 +1476,7 @@ fn scan(root: &Path, dir: &Path, projects: &str) -> Result<Vec<PathBuf>> {
         return scan_projects(&start, None);
     }
     let workspace = fsutil::normalized_path(root)?;
-    if in_delivery_root(&start, &workspace) {
+    if in_delivery_root(&start, &workspace) || fsutil::workspace_storage(&start) {
         return Ok(Vec::new());
     }
     scan_projects(&start, Some(&workspace))

@@ -38,7 +38,7 @@ fn verify(bundle: &Value, proof: &str) -> Result<()> {
         ensure!(
             item["name"] == name
                 && item["job"] == job
-                && item["source"] == crate::handoff::active(job)
+                && item["source"] == format!("Handoffs/{job}.md")
                 && item["handoff"] == body
                 && item["sha256"] == format!("{:x}", Sha256::digest(body))
                 && item["receipt"].as_str().is_some_and(|r| r.len() == 64)
@@ -167,7 +167,7 @@ pub(super) fn run(destination: &Path, apply: bool) -> Result<()> {
         step(&["memory", "enable", name, job, "--limits", limits])?;
         step(&["work", "check", job, owner, scope])?;
         fs::create_dir(dir.join(scope))?;
-        fs::write(dir.join(crate::handoff::active(job)), body)?;
+        fs::write(dir.join(crate::handoff::active(&dir, job)?), body)?;
         step(&["work", "checkpoint", job, owner, note])?;
     }
 

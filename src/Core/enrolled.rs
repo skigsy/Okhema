@@ -406,6 +406,69 @@ pub fn run(root: &Path, mut db: Connection, action: Action) -> Result<()> {
         ticket: None,
         history: false,
     };
+    let action = match action {
+        Action::Start {
+            id,
+            owner,
+            paths,
+            brief,
+        } => {
+            ensure!(
+                brief.is_none(),
+                "keep the shared brief with its owner, omit --brief"
+            );
+            let reply = pin.call(
+                root,
+                &Shared::Claim {
+                    reservation: Reservation {
+                        request_id: id,
+                        scope: paths,
+                        owner: Some(owner.clone()),
+                    },
+                    incident: None,
+                },
+            )?;
+            println!("{reply}");
+            let row = &reply["work"][0];
+            ensure!(
+                reply["decision"] != "replay"
+                    && row["owner"] == owner
+                    && row["closed"].is_null()
+                    && row["expired"] == 0,
+                "check the existing ticket and original owner before proceeding"
+            );
+            println!(
+                "Use shared phase TICKET working, then shared phase TICKET check --scope PATH immediately before each write."
+            );
+            return Ok(());
+        }
+        Action::Checkpoint { id, owner, note } => Action::Shared(Shared::Phase {
+            ticket: id,
+            step: "renew".into(),
+            scope: vec![],
+            evidence: Some(note),
+            owner: Some(owner),
+        }),
+        Action::Finish {
+            id,
+            owner,
+            evidence,
+            verify,
+        } => {
+            ensure!(
+                verify.is_none(),
+                "shared verification follows the enrolled host policy"
+            );
+            Action::Shared(Shared::Phase {
+                ticket: id,
+                step: "done".into(),
+                scope: vec![],
+                evidence: Some(evidence),
+                owner: Some(owner),
+            })
+        }
+        op => op,
+    };
     if let Action::Shared(op) = action {
         println!("{}", pin.call(root, &op)?);
         return Ok(());
@@ -436,7 +499,7 @@ pub fn run(root: &Path, mut db: Connection, action: Action) -> Result<()> {
             review::brief(&db)?;
             println!("Projects");
             setup::projects(root, &db)?;
-            println!("Open work\n{live}");
+            describe_status(&live)?;
             return records::run(&mut db, Action::Brief);
         }
         Action::Workspace => {
@@ -450,6 +513,54 @@ pub fn run(root: &Path, mut db: Connection, action: Action) -> Result<()> {
             );
         }
         _ => return execute(root, db, action),
+    }
+    Ok(())
+}
+
+/// Display the two parts of the same status response without collapsing unrelated jobs.
+fn describe_status(live: &Value) -> Result<()> {
+    let work = live["work"].as_array().context("missing shared work")?;
+    let text = |v: &Value| v.as_str().unwrap_or("unknown").to_owned();
+    println!("Open work · {} records", work.len());
+    for item in work {
+        let phase = if item["expired"] == 1 {
+            "expired · held".to_owned()
+        } else {
+            text(&item["phase"])
+        };
+        let paths = item["scopes"]
+            .as_array()
+            .map(|keys| keys.iter().map(text).collect::<Vec<_>>().join(", "))
+            .unwrap_or_else(|| "unknown scopes".into());
+        println!(
+            "{} · {} · {} · {} · {}",
+            text(&item["ticket"]),
+            text(&item["requestId"]),
+            text(&item["owner"]),
+            phase,
+            paths
+        );
+    }
+    if let Some(rows) = live["coordination"].as_array() {
+        println!(
+            "Coordination · {} requests · acquire and recheck before writing",
+            rows.len()
+        );
+        for row in rows {
+            let keys = row["scopes"]
+                .as_array()
+                .map(|v| v.iter().map(text).collect::<Vec<_>>().join(", "))
+                .unwrap_or_else(|| "unknown scopes".into());
+            println!(
+                "{} · {} · {} · {}",
+                text(&row["requestId"]),
+                text(&row["state"]),
+                text(&row["requester"]),
+                keys
+            );
+        }
+    } else {
+        println!("Coordination unavailable · check shared inbox");
     }
     Ok(())
 }

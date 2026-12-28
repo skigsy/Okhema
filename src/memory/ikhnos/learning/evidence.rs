@@ -308,9 +308,9 @@ pub(super) fn verify(
         !warning(&checkpoint, false) && !warning(&done, false),
         "review the job warning"
     );
-    memory::check_dir(&root.join(handoff::DIR))?;
-    memory::check_dir(&root.join(handoff::DIR).join("done"))?;
-    let bytes = memory::read_file(&root.join(handoff::archived(job)), 128 * 1024)?;
+    memory::check_dir(&root.join(handoff::dir(root)?))?;
+    memory::check_dir(&root.join(handoff::dir(root)?).join("done"))?;
+    let bytes = memory::read_file(&root.join(handoff::archived(root, job)?), 128 * 1024)?;
     ensure!(
         format!("{:x}", Sha256::digest(&bytes)) == digest,
         "changed archive"

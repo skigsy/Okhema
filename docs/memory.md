@@ -17,7 +17,7 @@ In **Badge order**, try **Pause materials** or **Change original**. The combined
 
 [Install Okhema](../README.md#install) and run `okhema --version`. Use **0.5.0-alpha.8** or later for this trial. With alpha.7, [try the single-project handoff](#try-a-handoff).
 
-Choose a local folder outside your projects and cloud sync. Use the same executable throughout. Let Okhema create `badge-demo` for you. Preview the trial first.
+Choose a local folder outside your projects and cloud sync. Use the same executable throughout. Let Okhema create `badge-demo` for you. The offline trial keeps the original `Handoffs/` paths, including on 1.0. Preview the trial first.
 
 ```sh
 okhema trial memory badge-demo
@@ -55,19 +55,20 @@ Pausing stops future pickup for that selection. Already saved copies, the offlin
 
 [Install Okhema](../README.md#install) and check `okhema --version` in both terminals. Use 0.5.0-alpha.7 or later for pickup by scope. For the example, choose a new local workspace. This example uses fictional data and works offline without an AI account.
 
-In an empty local directory, start a workspace. Choose `studio` as the name and `proof` as the job to follow.
+Start in a local directory where `Studio` does not yet exist. Let Okhema create it, then use `studio` as the selection name and `proof` as the job to follow. This gives you [layout 2](layout.md) on 1.0. Running `init .` in an existing directory keeps layout 1. In that case use `Handoffs/proof.md` and link to `../Projects/studio/count.md` instead.
 
 ```sh
-okhema init . --apply
+okhema init Studio --apply
+cd Studio
 okhema work claim proof writer Projects/studio --brief "Check the badge proof"
 okhema memory enable studio proof --limits "Draft only. Wait for signed proof before printing."
 okhema work check proof writer Projects/studio
 ```
 
-Confirm that the writer owns the scope. Create the folder `Projects/studio` and a fictional `count.md` inside it with the line **8 May · Eight confirmed, one waiting. Count approved. Print proof unsigned.** Replace the contents of `Handoffs/proof.md` with the writer's update.
+Confirm that the writer owns the scope. Create the folder `Projects/studio` and a fictional `count.md` inside it with the line **8 May · Eight confirmed, one waiting. Count approved. Print proof unsigned.** Replace the contents of `Ikhnos/Handoffs/proof.md` with the writer's update.
 
 ```markdown
-Studio badge order · 8 May · See [the count sheet](../Projects/studio/count.md). Eight badges confirmed, one waiting. The earlier count of seven was wrong.
+Studio badge order · 8 May · See [the count sheet](../../Projects/studio/count.md). Eight badges confirmed, one waiting. The earlier count of seven was wrong.
 
 ## Verification
 The paper labels smeared. Wax pencil stayed legible after the water test.
@@ -94,7 +95,7 @@ On alpha.6, or when the approved name is already known, use the named read.
 okhema memory read studio
 ```
 
-The JSON includes the full update, `Handoffs/proof.md`, its SHA-256, the checkpoint time in UTC, limits, a receipt and `action_authorized: false`. The reader can report that badge eight needs wax pencil and printing stays on hold. The original writer still owns the job. Verify the transfer and check ownership before editing. Try editing the file without checkpointing. Read again and the stale answer disappears.
+The JSON includes the full update, the note’s path (`Ikhnos/Handoffs/proof.md` here), its SHA-256, the checkpoint time in UTC, limits, a receipt and `action_authorized: false`. The reader can report that badge eight needs wax pencil and printing stays on hold. The original writer still owns the job. Verify the transfer and check ownership before editing. Try editing the file without checkpointing. Read again and the stale answer disappears.
 
 ## Let your agent handle it
 

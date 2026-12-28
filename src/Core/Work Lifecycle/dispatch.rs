@@ -162,7 +162,7 @@ fn reserve(
         },
     )?;
     ensure!(
-        automation::checked_path(root, &handoff::active(job))?.is_some_and(|f| f.is_file()),
+        automation::checked_path(root, &handoff::active(root, job)?)?.is_some_and(|f| f.is_file()),
         "missing dispatch handoff"
     );
     Ok(true)
@@ -176,7 +176,7 @@ fn verified(root: &Path, db: &Connection, job: &str) -> Result<bool> {
     let Some((digest, note)) = evidence else {
         return Ok(false);
     };
-    let Some(path) = automation::checked_path(root, &handoff::archived(job))? else {
+    let Some(path) = automation::checked_path(root, &handoff::archived(root, job)?)? else {
         return Ok(false);
     };
     if note.trim().is_empty() || !path.is_file() {
@@ -345,7 +345,7 @@ fn launch(
     let payload = json!({"op":if p.local_workers {"work"} else {"launch"},
         "app":r.app,"request":job,"job":job,"owner":job,"scope":r.scope,
         "task":r.task,"event":event,"kind":r.event,"source":r.source,
-        "handoff":handoff::active(job),"cli":root.join(setup::binary()),
+        "handoff":handoff::active(root, job)?,"cli":root.join(setup::binary()),
         "instructions":"Use cli with work check JOB OWNER PATH before writes. Stay in scope. For approved external actions use work run --once with a stable key and receipt adapter. Never repeat an unconfirmed action. Verify the result, write the handoff and use work done JOB OWNER EVIDENCE. If hard proof refuses the claim because no registered or adopted system matches its paths, add --verify NAME with a registered or adopted system whose current check passes. Report blockers instead of closing. Do not change policy."});
     // The launch request is persisted as uncertain before leaving SQLite. A
     // synchronous worker must check its claim before the adapter can reply.

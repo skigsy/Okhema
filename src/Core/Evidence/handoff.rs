@@ -12,14 +12,22 @@ use std::{
     time::UNIX_EPOCH,
 };
 
-pub const DIR: &str = "Handoffs";
-
-pub fn active(id: &str) -> String {
-    format!("{DIR}/{id}.md")
+pub fn dir(root: &Path) -> Result<&'static str> {
+    let plan = setup::load(root)?;
+    let dir = plan.handoffs();
+    if plan.nested() {
+        setup::check_dir(&root.join("Ikhnos"))?;
+    }
+    setup::check_dir(&root.join(dir))?;
+    Ok(dir)
 }
 
-pub fn archived(id: &str) -> String {
-    format!("{DIR}/done/{id}.md")
+pub fn active(root: &Path, id: &str) -> Result<String> {
+    Ok(format!("{}/{id}.md", dir(root)?))
+}
+
+pub fn archived(root: &Path, id: &str) -> Result<String> {
+    Ok(format!("{}/done/{id}.md", dir(root)?))
 }
 
 pub fn relative(db: &Connection, root: &Path, id: &str) -> Result<String> {
@@ -27,18 +35,18 @@ pub fn relative(db: &Connection, root: &Path, id: &str) -> Result<String> {
         .prepare_cached("SELECT 1 FROM jobs WHERE id=? AND state IN ('done','cancelled')")?
         .exists([id])?
     {
-        setup::check_dir(&root.join(DIR).join("done"))?;
-        let saved = archived(id);
-        if root.join(&saved).try_exists()? || !root.join(active(id)).try_exists()? {
+        setup::check_dir(&root.join(dir(root)?).join("done"))?;
+        let saved = archived(root, id)?;
+        if root.join(&saved).try_exists()? || !root.join(active(root, id)?).try_exists()? {
             return Ok(saved);
         }
     }
     // Closed jobs in older workspaces stay readable before upgrade.
-    Ok(active(id))
+    active(root, id)
 }
 
 pub fn archive_dir(root: &Path) -> Result<()> {
-    let folder = root.join(DIR);
+    let folder = root.join(dir(root)?);
     setup::check_dir(&folder)?;
     let done = folder.join("done");
     setup::check_dir(&done)?;
@@ -49,7 +57,7 @@ pub fn archive_dir(root: &Path) -> Result<()> {
 /// Pre-flight check run before committing DB closure so a conflicting archive
 /// rolls back the transaction cleanly instead of leaving DB closed and file active.
 pub fn archive_check(root: &Path, id: &str) -> Result<()> {
-    let from = root.join(active(id));
+    let from = root.join(active(root, id)?);
     if !from.try_exists()? {
         return Ok(());
     }
@@ -57,11 +65,11 @@ pub fn archive_check(root: &Path, id: &str) -> Result<()> {
         !fsutil::is_link(&from)? && from.symlink_metadata()?.is_file(),
         "expected a regular handoff for {id}"
     );
-    let folder = root.join(DIR);
+    let folder = root.join(dir(root)?);
     setup::check_dir(&folder)?;
     let done = folder.join("done");
     setup::check_dir(&done)?;
-    let to = root.join(archived(id));
+    let to = root.join(archived(root, id)?);
     if to.try_exists()? {
         ensure!(
             !fsutil::is_link(&to)? && to.symlink_metadata()?.is_file(),
@@ -78,7 +86,7 @@ pub fn archive_check(root: &Path, id: &str) -> Result<()> {
 }
 
 pub fn archive(root: &Path, id: &str) -> Result<()> {
-    let from = root.join(active(id));
+    let from = root.join(active(root, id)?);
     if !from.try_exists()? {
         return Ok(());
     }
@@ -87,7 +95,7 @@ pub fn archive(root: &Path, id: &str) -> Result<()> {
         "expected a regular handoff for {id}"
     );
     archive_dir(root)?;
-    let to = root.join(archived(id));
+    let to = root.join(archived(root, id)?);
     if to.try_exists()? {
         ensure!(
             !fsutil::is_link(&to)?
@@ -134,7 +142,7 @@ pub fn template_body(id: &str, brief: &str) -> String {
 
 /// Digest of the existing handoff file, or the template bytes if it will be scaffolded.
 pub fn initial_digest(root: &Path, id: &str, brief: &str) -> Result<String> {
-    let path = root.join(active(id));
+    let path = root.join(active(root, id)?);
     if let Some(existing) = digest(&path)? {
         return Ok(existing);
     }
@@ -143,11 +151,11 @@ pub fn initial_digest(root: &Path, id: &str, brief: &str) -> Result<String> {
 
 /// Create the job's handoff from the template. An existing file is kept as is.
 pub fn scaffold(root: &Path, id: &str, brief: &str) -> Result<()> {
-    let dir = root.join(DIR);
+    let dir = root.join(dir(root)?);
     setup::check_dir(&dir)?;
     fs::create_dir_all(dir)?;
     let body = template_body(id, brief);
-    match fs::File::create_new(root.join(active(id))) {
+    match fs::File::create_new(root.join(active(root, id)?)) {
         Ok(mut file) => Ok(Write::write_all(&mut file, body.as_bytes())?),
         Err(e) if e.kind() == ErrorKind::AlreadyExists => Ok(()),
         Err(e) => Err(e).context("create the handoff file"),

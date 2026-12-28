@@ -1,3 +1,13 @@
+# Okhema 1.0.0 · One place to pick up the work · schema 13
+
+New workspaces created with init or guide use layout 2. Open Ikhnos/Handoffs for active notes and done for closed work. Systems contains Skills and the optional Recovery and Routines folders. Keep exports under Deliverables and operating data in Storage. A normal workspace index skips its own Storage tree. A project's Storage subfolder remains searchable.
+
+Start with brief, then use start, checkpoint and finish. These commands use the existing owner and verification checks. On enrolled hosts they use the approved shared adapter. A ready request still needs acquisition and a fresh path check.
+
+The Solo database schema stays at 13. Existing installations retain their current paths until a separate, explicit layout transition. Basic handoffs work with optional retrieval and learning disabled. Back up durable Storage material separately. Recovery capture includes the current layout's notes, selected files and database. It cannot certify your external backups.
+
+Review [layout and rollback](docs/layout.md) and [the update procedure](UPDATE.md). Verify doctor, the installed executable hash, a disposable handoff, notes from before the change and recovery readback. Before returning to an older executable, restore the earlier layout and its matching configuration with all subsequent changes reconciled. Never start two writers.
+
 # Okhema 0.5.0-alpha.13 · The Ikhnos graph · schema 13
 
 **Follow a handoff through the graph.** Open [Ikhnos](docs/ikhnos.md#the-eighth-badge), select **Badge order** and follow the links to the draft, ID check and printing hold. Read a note beside the graph or expand it, then return to the same view. Search by title, drag a note or zoom in to explore a connection. The graph respects reduced motion.

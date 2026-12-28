@@ -210,6 +210,28 @@ fn enrolled_commands_require_the_installed_adapter_and_never_open_solo() {
     assert_eq!(data_version(), before);
     invoke(&["doctor"], true);
     let response = root.join("fixture-response");
+    let row = json!({"ticket":"job","requestId":"order","owner":"test-thread","expired":0,"closed":null,"phase":"working","scopes":["repo/shop"]});
+    fs::write(&response,json!({"work":[row],"coordination":[{"state":"ready","requestId":"ask","scopes":["repo/shop"],"requester":"reader"}]}).to_string()).unwrap();
+    let brief = invoke(&["brief"], true);
+    assert!(brief.contains("job · order") && brief.contains("ask · ready · reader · repo/shop"));
+    invoke(&["start", "order", "test-thread", "repo/shop"], true);
+    invoke(&["checkpoint", "job", "test-thread", "proof"], true);
+    assert_eq!(
+        fs::read_to_string(root.join("invocation")).unwrap(),
+        "work phase job renew --evidence proof --owner test-thread"
+    );
+    invoke(&["finish", "job", "test-thread", "proof"], true);
+    assert_eq!(
+        fs::read_to_string(root.join("invocation")).unwrap(),
+        "work phase job done --evidence proof --owner test-thread"
+    );
+    fs::write(
+        &response,
+        json!({"work":[row],"decision":"replay"}).to_string(),
+    )
+    .unwrap();
+    invoke(&["start", "order", "test-thread", "repo/shop"], false);
+    fs::remove_file(&response).unwrap();
     fs::write(
         &response,
         json!({"requests": [], "incidents": []}).to_string(),

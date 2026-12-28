@@ -30,7 +30,11 @@ fn setup(dir: &Path) -> std::path::PathBuf {
         ],
         true,
     );
-    fs::write(w.join("Handoffs/sample.md"), "Saved a private decision.\n").unwrap();
+    fs::write(
+        w.join("Ikhnos/Handoffs/sample.md"),
+        "Saved a private decision.\n",
+    )
+    .unwrap();
     w
 }
 fn sha(file: &Path) -> String {
@@ -222,7 +226,7 @@ fn cold_restore_uses_an_independent_set_without_starting_another_writer() {
     assert!(!set.join("files/Projects/docs.md").exists());
     assert!(!set.join("files/Projects/.env").exists());
     assert!(!set.join("files/.okhema/bin").exists());
-    assert!(set.join("files/Handoffs/done/sample.md").is_file());
+    assert!(set.join("files/Ikhnos/Handoffs/done/sample.md").is_file());
     // Move the original out of reach. Restore uses only the pinned set.
     fs::rename(&w, root.join("retired")).unwrap();
     let restore = [

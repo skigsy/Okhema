@@ -52,9 +52,22 @@ pub fn private_component(name: &std::ffi::OsStr) -> bool {
         || name.eq_ignore_ascii_case(".git")
 }
 
+/// Reserve only Storage directly under a workspace. A project's own
+/// Storage directory is ordinary source material.
+pub fn workspace_storage(path: &Path) -> bool {
+    path.ancestors().any(|part| {
+        part.file_name()
+            .is_some_and(|name| name.eq_ignore_ascii_case("Storage"))
+            && part
+                .parent()
+                .is_some_and(|p| p.join(".okhema/config.json").is_file())
+    })
+}
+
 /// Directories skipped during workspace and repository scans.
 pub fn should_skip_dir(dir: &Path, name: &str) -> bool {
     private_component(name.as_ref())
+        || (name.eq_ignore_ascii_case("Storage") && workspace_storage(dir))
         || matches!(
             name,
             "node_modules" | "target" | ".venv" | "__pycache__" | ".idea"

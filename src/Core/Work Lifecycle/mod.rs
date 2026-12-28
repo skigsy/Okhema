@@ -352,7 +352,7 @@ fn record(
         owner,
         action,
         note,
-        handoff::digest(&root.join(handoff::active(id)))?.as_deref(),
+        handoff::digest(&root.join(handoff::active(root, id)?))?.as_deref(),
     )
 }
 pub fn valid(id: &str) -> bool {
@@ -858,11 +858,11 @@ pub fn finish_assessment(
     digest: &str,
 ) -> Result<()> {
     ensure!(
-        paths(tx, id)? == checked_aliases(tx, root)?.expand(&handoff::active(id))?,
+        paths(tx, id)? == checked_aliases(tx, root)?.expand(&handoff::active(root, id)?)?,
         "assessment can only own its handoff"
     );
     ensure!(
-        handoff::digest(&root.join(handoff::active(id)))?.as_deref() == Some(digest),
+        handoff::digest(&root.join(handoff::active(root, id)?))?.as_deref() == Some(digest),
         "assessment changed"
     );
     ensure!(
@@ -1138,7 +1138,7 @@ fn execute(db: &mut Connection, root: &Path, cmd: Work, allow_wait: bool) -> Res
                     .all(|v| !v.trim().is_empty()),
                 "empty work metadata"
             );
-            setup::check_dir(&root.join(handoff::DIR))?;
+            setup::check_dir(&root.join(handoff::dir(root)?))?;
             tx.execute(
                 "INSERT INTO jobs(id,owner,brief,state,request_id,incident,external_ref) VALUES(?,?,?,'waiting',?,?,?)",
                 params![id, owner, brief, request_id, incident, external_ref],
@@ -1279,10 +1279,10 @@ fn execute(db: &mut Connection, root: &Path, cmd: Work, allow_wait: bool) -> Res
                     let done = matches!(cmd, Done { .. });
                     if done {
                         ensure!(
-                            handoff::read(&root.join(handoff::active(id)))?
+                            handoff::read(&root.join(handoff::active(root, id)?))?
                                 .is_some_and(|s| s.finished.is_some()),
                             "write what finished at the top of {} before closing. Put checks under ## Verification and the next action under ## Next",
-                            handoff::active(id)
+                            handoff::active(root, id)?
                         );
                         if require_verify || explicit_verify.is_some() {
                             require_verified_closure(
@@ -1365,7 +1365,7 @@ fn execute(db: &mut Connection, root: &Path, cmd: Work, allow_wait: bool) -> Res
         cmd,
         Checkpoint { .. } | Transfer { .. } | Done { .. } | Cancel { .. }
     )
-    .then(|| handoff_state(&tx, &root.join(handoff::active(id)), id))
+    .then(|| handoff_state(&tx, &root.join(handoff::active(root, id)?), id))
     .transpose()?;
     tx.commit()?;
 
@@ -1382,7 +1382,11 @@ fn execute(db: &mut Connection, root: &Path, cmd: Work, allow_wait: bool) -> Res
 
     println!("{receipt}");
     let final_state = if matches!(cmd, Claim { .. }) {
-        Some(handoff_state(db, &root.join(handoff::active(id)), id)?)
+        Some(handoff_state(
+            db,
+            &root.join(handoff::active(root, id)?),
+            id,
+        )?)
     } else {
         pre_archive_state
     };

@@ -263,7 +263,7 @@ fn import_handoffs_rejects_case_collision_and_external_backend() {
             "web",
         ],
     );
-    fs::write(w.join("Handoffs/web.md"), "# Web\n\nActive work.\n").unwrap();
+    fs::write(w.join("Ikhnos/Handoffs/web.md"), "# Web\n\nActive work.\n").unwrap();
     ok(w, &["work", "done", "web", "alice", "verified"]);
 
     // Case-colliding external handoff must fail closed without inserting duplicate row.
@@ -578,7 +578,11 @@ print(json.dumps(dict(v=1,id=req["id"],ok=o.returncode==0,result=dict(output=o.s
             "--brief=-Check2",
         ],
     );
-    fs::write(host.join("Handoffs/j1.md"), "# J1\n\nVerified finished.\n").unwrap();
+    fs::write(
+        host.join("Ikhnos/Handoffs/j1.md"),
+        "# J1\n\nVerified finished.\n",
+    )
+    .unwrap();
     ok(
         client,
         &["work", "done", "j1", "alice", "--", "-Check passed"],

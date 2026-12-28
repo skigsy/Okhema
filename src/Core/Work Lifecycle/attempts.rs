@@ -366,7 +366,7 @@ pub fn retire(db: &Connection, root: &Path, id: &str, cmd: &work::Work) -> Resul
             "reconcile outstanding effects"
         );
         let digest =
-            handoff::digest(&root.join(handoff::active(id)))?.context("missing handoff")?;
+            handoff::digest(&root.join(handoff::active(root, id)?))?.context("missing handoff")?;
         let last: Option<String> = db
             .query_row(
                 "SELECT digest FROM events WHERE job=? AND owner=? AND action='checkpoint'

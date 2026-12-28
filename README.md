@@ -33,7 +33,7 @@ Ask a new agent to pick up a badge order. The handoff explains why the count cha
 | [Advanced Memory](docs/ikhnos.md#advanced-memory) | Suggests an original line when your question uses different words. Each request needs an explicit flag and a separately configured local encoder. |
 | [Self-Improvement](docs/ikhnos.md#self-improvement) | Catches missing IDs and [learns a sequence](docs/ikhnos.md#learn-the-next-step-in-a-procedure) from independently verified jobs. Suggests a next step only when the prerequisites match. |
 
-**Try Ikhnos with alpha.13.** [Install Okhema](#install), then run `okhema trial ikhnos badge-demo` to preview the example. Add `--apply` to create the folder and open `badge-demo/Ikhnos.html`. The trial runs offline without a model. Advanced Memory and learning are off by default in your own workspace.
+**Try Ikhnos locally.** [Install Okhema](#install), then run `okhema trial ikhnos badge-demo` to preview the example. Add `--apply` to create the folder and open `badge-demo/Ikhnos.html`. The trial runs offline without a model. Advanced Memory and learning are off by default in your own workspace.
 
 ## Project Memory
 
@@ -113,6 +113,8 @@ Open the `relic.svg` file Okhema prints. The handoff shows who saved the iris, w
 [**Start your own workspace**](INSTALL.md#your-first-workspace) or run `okhema guide` for a guided setup.
 
 ## How it fits together
+
+[**See the 1.0 workspace**](docs/layout.md) · Open Ikhnos for job notes, Projects for editable work and Deliverables for finished exports. Systems keeps the tools and guides. Storage holds local operating data. Existing workspaces stay in their original layout until you choose a migration.
 
 New workspaces start in Solo mode with no background service. You choose which tools to connect and when to enable automation or remote access.
 

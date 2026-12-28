@@ -127,6 +127,8 @@ For existing work, ask where decisions live, which files and folders you may ins
 
 ## Storage and backups
 
+[Layout 2](docs/layout.md) applies to new Okhema 1.0 workspaces. Keep earlier layouts intact until a separate review.
+
 Opt-in during setup or whenever the user asks about recovery. For a backup
 review or new workspace, ask what can't be rebuilt, what already protects it,
 and when a restore last worked. If the current setup covers it, keep it.
@@ -136,14 +138,14 @@ folder on the same disk as a backup.
 
 For a **new** workspace, offer separate storage if useful. For example,
 `okhema init Studio --storage cache,archive,staging --preview` proposes
-`Studio Storage` beside `Studio`. In `guide`, type `storage` at the
-workspace confirmation. For JSON setup, add `"storage":["cache","archive","staging"]`
+`Studio/Storage`. In `guide`, type `storage` at the
+workspace confirmation. For JSON setup, add `"layout":2,"storage":["cache","archive","staging"]`
 to the answers. Omit any unwanted options. The `backup` and `storage`
 **packs** are checklists; selecting them does not create these folders.
 
-- `cache`: direct rebuildable output to `Build Cache`. Okhema adds `CACHEDIR.TAG` and skips it in scans. Confirm the backup tool's own exclusion policy.
+- `cache`: direct rebuildable output to `Cache`. Okhema adds `CACHEDIR.TAG` and skips it in scans. Confirm the backup tool's own exclusion policy.
 - `archive`: keep retired originals in `Archive`. Include it separately, even if the workspace is already backed up.
-- `staging`: use `Backup Staging` for fresh database snapshots and manifests awaiting independent backup. Never put the backup destination inside a source.
+- `staging`: use `Staging` for fresh database snapshots and manifests awaiting independent backup. Never put the backup destination inside a source.
 
 Show both paths and the inclusion and exclusion list before approval.
 Keep active work and the live database local. Do not move files, merge

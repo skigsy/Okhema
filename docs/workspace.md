@@ -2,7 +2,7 @@
 
 # What's in your workspace
 
-`Projects` tells you where things live, `Handoffs` shows where work stopped, and `Systems` maps the connections. One Rust binary and a local SQLite database handle the bookkeeping.
+`Projects` tells you where things live, `Ikhnos/Handoffs` shows where work stopped, and `Systems` maps the connections. One Rust binary and a local SQLite database handle the bookkeeping.
 
 Run `okhema init Studio --preview` from the parent directory. If `Studio` already exists, review which projects the plan would index and which maps it would import. Replace `--preview` with `--apply` only if you want the whole plan.
 
@@ -23,7 +23,7 @@ Studio/
 │   │   └── README.md         Hermes starts here
 │   └── Docs/
 │       └── guide.md          Claude Code can edit this at the same time
-└── Handoffs/
+└── Ikhnos/Handoffs/
     └── app.md                Codex reads this before resuming App
 ```
 
@@ -50,7 +50,9 @@ In the project README, record the workspace-relative path as plain text, such as
 
 Three separate decisions matter here. Who can open the deck? Who can revise it? Who can approve sending it to a client? A handoff records the answer for the next person. It grants no access.
 
-Setup leaves this folder optional. Automatic project discovery skips the workspace’s `Deliverables/` tree, even if a delivery includes sample project files. You can still adopt a project explicitly. Okhema does not enable sync or sharing. Check the destination’s access before saving a file there. If you sync this folder, changes and deletions can travel both ways. Include finished work in an independent backup and test a restore.
+New layout 2 installations include this folder. Automatic project discovery skips the workspace’s `Deliverables/` tree, even if a delivery includes sample project files. You can still adopt a project explicitly. Okhema does not enable sync or sharing. Check the destination’s access before saving a file there. If you sync this folder, changes and deletions can travel both ways. Include finished work in an independent backup and test a restore.
+
+[Review the layout change and rollback procedure](layout.md) before moving an existing workspace.
 
 ## What setup creates
 
@@ -64,14 +66,16 @@ Studio/
 ├── CLAUDE.md, GEMINI.md                Pointers to those instructions
 ├── .github/, .cursor/                  Tool-specific instruction pointers
 ├── Projects/    README.md              New projects and adopted project cards
-├── Handoffs/    README.md              Open jobs
-├── Skills/      README.md, 13 skill folders with SKILL.md
+├── Deliverables/                      Approved exports
+├── Ikhnos/Handoffs/                   Open jobs
+├── Storage/                           Local operating data
+├── Systems/Skills/                    13 skill folders with SKILL.md
 ├── Systems/     README.md, map.md      Systems, dependencies, and source roots
 ├── .gitignore                          Keeps .okhema/ out of Git
 └── .okhema/                            Local CLI, settings, and database
 ```
 
-Finished and cancelled jobs move to `Handoffs/done/`. Older handoffs may still be at the top level. Solo adds `Recovery/` and `Routines/` when you need them.
+Finished and cancelled jobs move to `Ikhnos/Handoffs/done/`. Older handoffs may still be at the top level. Solo adds `Systems/Recovery/` and `Systems/Routines/` when you need them.
 
 </details>
 
@@ -80,11 +84,11 @@ Finished and cancelled jobs move to `Handoffs/done/`. Older handoffs may still b
 <details>
 <summary><strong>Keep build output, archives and backup staging separate</strong></summary>
 
-For a new workspace, choose `storage` during the `guide` preview or run `okhema init Studio --storage cache,archive,staging --preview`. Keep only the options you need. After approval, Okhema creates `Studio Storage` beside `Studio`.
+For a new workspace, choose `storage` during the `guide` preview or run `okhema init Studio --storage cache,archive,staging --preview`. Keep only the options you need. After approval, Okhema creates `Studio/Storage`.
 
-- `Build Cache` is for files you can rebuild. Okhema skips it in scans. Check that your backup tool excludes it too.
+- `Cache` is for files you can rebuild. Okhema skips it in scans. Check that your backup tool excludes it too.
 - `Archive` is for retired originals. Include them in your backup.
-- `Backup Staging` holds snapshots and manifests until you copy them to independent storage.
+- `Staging` holds snapshots and manifests until you copy them to independent storage.
 
 Setup moves nothing and never merges into an existing storage folder. Run `okhema doctor` to see your paths. Another folder on the same disk isn't a backup. [Test a sample restore](walkthrough.md#test-a-sample-restore).
 

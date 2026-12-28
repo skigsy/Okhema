@@ -16,6 +16,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
+#[path = "layout.rs"]
+pub mod layout;
+
 const SETTINGS: &str = ".okhema/config.json";
 const INDEX: &str = "manifest.json";
 const LEDGER: &str = "ledger.sqlite";
@@ -45,18 +48,8 @@ fn closed(root: &Path, name: &str) -> Result<()> {
     Ok(())
 }
 
-// Open only stopped, sidecar-free ledgers. immutable avoids even temporary
-// WAL index files on the source. Do not run upgrades or workspace commands.
-fn inspect(root: &Path, ledger: &str, config: &str) -> Result<String> {
+fn stopped_ledger(root: &Path, ledger: &str) -> Result<Connection> {
     closed(root, ledger)?;
-    let plan: setup::Plan = serde_json::from_slice(&fs::read(regular(root, config)?)?)?;
-    ensure!(
-        matches!(plan.work, work::Backend::Local { .. })
-            && plan.automation.is_none()
-            && plan.plugins.is_empty()
-            && plan.retrieval.is_none(),
-        "requires local Solo without external adapters or automation"
-    );
     let file = fsutil::strip_verbatim(regular(root, ledger)?);
     let path = file
         .to_str()
@@ -71,6 +64,22 @@ fn inspect(root: &Path, ledger: &str, config: &str) -> Result<String> {
         OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI,
     )?;
     db.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA query_only=ON; PRAGMA temp_store=MEMORY;")?;
+    Ok(db)
+}
+
+// Open only stopped, sidecar-free ledgers. immutable avoids even temporary
+// WAL index files on the source. Do not run upgrades or workspace commands.
+fn inspect(root: &Path, ledger: &str, config: &str) -> Result<String> {
+    closed(root, ledger)?;
+    let plan: setup::Plan = serde_json::from_slice(&fs::read(regular(root, config)?)?)?;
+    ensure!(
+        matches!(plan.work, work::Backend::Local { .. })
+            && plan.automation.is_none()
+            && plan.plugins.is_empty()
+            && plan.retrieval.is_none(),
+        "requires local Solo without external adapters or automation"
+    );
+    let db = stopped_ledger(root, ledger)?;
     ensure!(
         db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))? == VERSION,
         "expected current Solo schema, no enrollment"
@@ -178,7 +187,9 @@ fn collect(root: &Path, extra: &[String]) -> Result<Set> {
         fsutil::safe_filename_part(projects),
         "unsafe project directory"
     );
-    for name in [projects, "Handoffs", "Handoffs/done"] {
+    let handoffs = crate::handoff::dir(root)?;
+    let done = format!("{handoffs}/done");
+    for name in [projects, handoffs, done.as_str()] {
         let Some(dir) = automation::checked_path(root, name)? else {
             continue;
         };
@@ -270,7 +281,12 @@ pub fn capture(root: &Path, dest: &Path, inputs: &[String], apply: bool) -> Resu
     Ok(())
 }
 
-fn inventory(root: &Path, relative: &str, files: &mut BTreeSet<String>) -> Result<()> {
+fn inventory(
+    root: &Path,
+    relative: &str,
+    files: &mut BTreeSet<String>,
+    allow_empty: bool,
+) -> Result<()> {
     for e in fs::read_dir(root.join(relative))? {
         let e = e?;
         let leaf = e
@@ -289,9 +305,9 @@ fn inventory(root: &Path, relative: &str, files: &mut BTreeSet<String>) -> Resul
         if e.file_type()?.is_dir() {
             ensure!(name.split('/').count() < 96, "too many folder levels");
             let before = files.len();
-            inventory(root, &name, files)?;
+            inventory(root, &name, files, allow_empty)?;
             ensure!(
-                files.len() > before,
+                allow_empty || files.len() > before,
                 "unexpected empty recovery directory: {name}"
             );
         } else {
@@ -325,7 +341,7 @@ fn check(root: &Path, pin: &str) -> Result<Set> {
 
 fn check_members(root: &Path, set: &Set, has_manifest: bool) -> Result<()> {
     let mut members = BTreeSet::new();
-    inventory(root, "", &mut members)?;
+    inventory(root, "", &mut members, false)?;
     if has_manifest {
         ensure!(members.remove(INDEX), "missing recovery manifest");
     }

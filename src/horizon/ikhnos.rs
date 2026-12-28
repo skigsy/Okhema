@@ -72,7 +72,7 @@ pub(super) fn run(destination: &Path, apply: bool) -> Result<()> {
             "Studio badge order",
         ])?;
         step(&["work", "check", job, "writer", SCOPE])?;
-        fs::write(dir.join(crate::handoff::active(job)), body)?;
+        fs::write(dir.join(crate::handoff::active(&dir, job)?), body)?;
         step(&[
             "work",
             "checkpoint",

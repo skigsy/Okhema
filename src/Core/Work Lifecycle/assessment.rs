@@ -66,7 +66,7 @@ fn fence(root: &Path, id: &str) -> Result<fs::File> {
         .context("another foreground attempt is active")?;
     Ok(lock)
 }
-fn live(db: &Connection, id: &str) -> Result<()> {
+fn live(root: &Path, db: &Connection, id: &str) -> Result<()> {
     ensure!(
         db.prepare(
             "SELECT 1 FROM jobs WHERE id=? AND owner=? AND state='active' AND deadline>unixepoch()"
@@ -80,7 +80,7 @@ fn live(db: &Connection, id: &str) -> Result<()> {
     );
     ensure!(
         db.prepare("SELECT 1 FROM scopes WHERE job=? AND path=?")?
-            .exists([id, &work::scope(&handoff::active(id))?])?,
+            .exists([id, &work::scope(&handoff::active(root, id)?)?])?,
         "missing handoff claim"
     );
     ensure!(
@@ -91,8 +91,8 @@ fn live(db: &Connection, id: &str) -> Result<()> {
     Ok(())
 }
 fn digest(root: &Path, id: &str) -> Result<String> {
-    setup::check_dir(&root.join(handoff::DIR))?;
-    let path = root.join(handoff::active(id));
+    setup::check_dir(&root.join(handoff::dir(root)?))?;
+    let path = root.join(handoff::active(root, id)?);
     ensure!(!fsutil::is_link(&path)? && path.is_file(), "unsafe handoff");
     handoff::digest(&path)?.context("missing handoff")
 }
@@ -111,7 +111,7 @@ pub fn start(db: &mut Connection, root: &Path, s: Start) -> Result<()> {
         "unknown system"
     );
     ensure!(
-        !root.join(handoff::active(&s.id)).try_exists()?,
+        !root.join(handoff::active(root, &s.id)?).try_exists()?,
         "existing handoff; inspect work show"
     );
     work::claim_now(
@@ -120,7 +120,7 @@ pub fn start(db: &mut Connection, root: &Path, s: Start) -> Result<()> {
         Work::Claim {
             id: s.id.clone(),
             owner: OWNER.into(),
-            paths: vec![handoff::active(&s.id)],
+            paths: vec![handoff::active(root, &s.id)?],
             brief: s.task.clone(),
             after: vec![],
             request_id: None,
@@ -130,10 +130,10 @@ pub fn start(db: &mut Connection, root: &Path, s: Start) -> Result<()> {
     )?;
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
     work::checked_aliases(&tx, root)?;
-    live(&tx, &s.id)?;
+    live(root, &tx, &s.id)?;
     let hash = digest(root, &s.id)?;
     ensure!(
-        fs::read_to_string(root.join(handoff::active(&s.id)))?
+        fs::read_to_string(root.join(handoff::active(root, &s.id)?))?
             == handoff::template_body(&s.id, &s.task),
         "unexpected owner edits"
     );
@@ -201,7 +201,7 @@ pub fn resume(db: &mut Connection, root: &Path, r: Resume) -> Result<()> {
         )?;
     }
     work::checked_aliases(&tx, root)?;
-    live(&tx, &r.id)?;
+    live(root, &tx, &r.id)?;
     if tx
         .prepare("SELECT 1 FROM pending_assessments WHERE job=?")?
         .exists([&r.id])?
@@ -275,6 +275,7 @@ struct Attempt {
 impl Attempt {
     fn solve(
         &self,
+        root: &Path,
         db: &Connection,
         provider: Provider,
         until: Instant,
@@ -293,7 +294,7 @@ impl Attempt {
             Ok(())
         };
         for _ in 0..3 {
-            live(db, &self.id)?;
+            live(root, db, &self.id)?;
             let mut request = provider::request(&self.task, &self.system, receipt.as_ref());
             if let Some(ref rows) = history {
                 request["history"] = json!(rows);
@@ -304,7 +305,7 @@ impl Attempt {
                 Reply::Read { tool, system } => {
                     ensure!(system == self.system, "tool or scope denied");
                     check()?;
-                    live(db, &self.id)?;
+                    live(root, db, &self.id)?;
                     match tool.as_str() {
                         "latest_observation" if receipt.is_none() => {
                             receipt = Some(evidence::observation(db, &self.system)?)
@@ -364,9 +365,9 @@ impl Attempt {
         seconds: u64,
     ) -> Result<()> {
         let until = Instant::now() + Duration::from_secs(seconds);
-        let mut result = self.solve(db, provider, until);
+        let mut result = self.solve(root, db, provider, until);
         let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let active = work::checked_aliases(&tx, root).and_then(|_| live(&tx, &self.id));
+        let active = work::checked_aliases(&tx, root).and_then(|_| live(root, &tx, &self.id));
         let (phase, hash): (String, String) = tx.query_row(
             "SELECT phase,digest FROM agent_runs WHERE job=? AND generation=?",
             params![self.id, self.generation],
@@ -427,7 +428,10 @@ impl Attempt {
             tx.commit()?;
             return self.publish(db, root);
         }
-        fsutil::write_atomic(&root.join(handoff::active(&self.id)), content.as_bytes())?;
+        fsutil::write_atomic(
+            &root.join(handoff::active(root, &self.id)?),
+            content.as_bytes(),
+        )?;
         let new_hash = digest(root, &self.id)?;
         tx.execute(
             "UPDATE agent_runs SET phase=?1,digest=?2,retired=(?1='complete') WHERE job=?3 AND retired=0",
@@ -452,7 +456,7 @@ impl Attempt {
         use sha2::{Digest, Sha256};
         let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
         work::checked_aliases(&tx, root)?;
-        live(&tx, &self.id)?;
+        live(root, &tx, &self.id)?;
         let (body,proof,previous):(String,String,String)=tx.query_row(
             "SELECT p.body,p.proof,p.previous FROM pending_assessments p JOIN agent_runs a ON a.job=p.job AND a.generation=p.generation WHERE p.job=? AND p.generation=? AND a.retired=0 AND a.phase='paused'",
             params![self.id,self.generation],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
@@ -481,7 +485,10 @@ impl Attempt {
         }
         handoff::archive_check(root, &self.id)?;
         if current != expected {
-            fsutil::write_atomic(&root.join(handoff::active(&self.id)), body.as_bytes())?;
+            fsutil::write_atomic(
+                &root.join(handoff::active(root, &self.id)?),
+                body.as_bytes(),
+            )?;
         }
         tx.execute(
             "UPDATE agent_runs SET phase='complete',retired=1,digest=? WHERE job=?",

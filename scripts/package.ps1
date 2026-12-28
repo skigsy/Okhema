@@ -31,6 +31,8 @@ try {
     $stem = "okhema-$version-$triple"
     $work = New-Item -ItemType Directory -Path "$dest/stage"
     Copy-Item -LiteralPath $exe,$copyright,'LICENSE','THIRD-PARTY-NOTICES.txt','RELEASES.md','UPDATE.md','docs/packages.md' -Destination $work
+    $guides = New-Item -ItemType Directory -Path "$work/docs"
+    Copy-Item -LiteralPath 'docs/layout.md','docs/host.md' -Destination $guides
     $signature = if ($IsWindows) { (Get-AuthenticodeSignature $exe).Status.ToString() } else { 'Publisher signature not supplied' }
     [ordered]@{
         version = $version

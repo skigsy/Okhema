@@ -6,16 +6,16 @@ param([Parameter(Mandatory)][string]$Candidate, [Parameter(Mandatory)][string]$P
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 
-# Pinned public alpha.12 packages. Run only in fresh temporary directories.
+# Pinned public alpha.13 packages. Run only in fresh temporary directories.
 $known = @{
-    'aarch64-apple-darwin.tar.gz' = 'c732504c54df514ce764823c0368e8d6d7bcd0af640b4397d3ec20633ff3d8fe'
-    'aarch64-unknown-linux-gnu.tar.gz' = 'c4ca360abfe9d6544c73c3197fb7e859ec3169077495000d77c2d719801a500e'
-    'x86_64-apple-darwin.tar.gz' = 'e25b1f893da5acac59069f5636b5c786fa040979bc9ff4af3b16040af283b786'
-    'x86_64-pc-windows-msvc.zip' = '5ab3eb8757db2aebce03d3042c274dd349817e52c6e33e887945508778f8093c'
-    'x86_64-unknown-linux-gnu.tar.gz' = '784102bf68a2c2a01a234a85db530ea7348ff08d244a022f9e01a92be8dbedb9'
+    'aarch64-apple-darwin.tar.gz' = '48225dea958b75815fe60128bdd3dbee9d335a1e292b63a62079816cfc62ca33'
+    'aarch64-unknown-linux-gnu.tar.gz' = '1df3c05eaaf42c2ce3dfb7037ec59f54c95126f701688c7784d0d4d25fe53b74'
+    'x86_64-apple-darwin.tar.gz' = 'fd28ba65f206f8b213e22624ff0a3513d5522ea442685731018bfbd220fc16ae'
+    'x86_64-pc-windows-msvc.zip' = 'b332a27358f38d013a295502de96721e835965b15485834ff5c3bf8a9c1979f5'
+    'x86_64-unknown-linux-gnu.tar.gz' = 'ea28a620ae0207fc2062824097584715ebbd8b54f16ffff0c0da19e353ed0116'
 }
 $name = Split-Path $PreviousArchive -Leaf
-if ($name -cnotmatch '^okhema-0\.5\.0-alpha\.12-(.+)$' -or
+if ($name -cnotmatch '^okhema-0\.5\.0-alpha\.13-(.+)$' -or
     (Get-FileHash -LiteralPath $PreviousArchive).Hash -ne $known[$Matches[1]]) { throw 'Previous package mismatch' }
 # Keep SQLite backup paths short even when the installer itself is testing a nested path.
 $folder = Join-Path ([IO.Path]::GetTempPath()) "up-$([IO.Path]::GetRandomFileName())"
@@ -127,4 +127,4 @@ foreach ($path in ($prior.inputs.Keys + $restored.inputs.Keys | Sort-Object -Uni
         }
     }
 }
-Write-Host "Verified alpha.12 upgrade, two Memory receipts, printing holds, custom instructions and rollback of $($files.Count) files. Plan $hash"
+Write-Host "Verified alpha.13 upgrade, two Memory receipts, printing holds, custom instructions and rollback of $($files.Count) files. Plan $hash"

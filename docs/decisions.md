@@ -23,7 +23,7 @@ One Rust binary bundles SQLite, the installer, templates, search and the work le
 
 One machine owns a database. Immediate transactions serialize competing reservations. Owners are cooperative labels, without authentication. Prerequisites refer to existing jobs, which keeps the graph acyclic. Expiry blocks writes and preserves the hold until a known writer reconciles it. Checkpoint and transfer history remains queryable with the job.
 
-A job is the unit of handoff. Its claim, messages and history live in the ledger. Its handoff is a Markdown file in Handoffs that any agent or person can read without the binary. The ledger records the file's SHA-256 at claim, checkpoint, snapshot, ordinary transfer, done and cancellation. A takeover with `--writer-stopped` preserves the earlier fingerprint so an interrupted draft stays visibly uncheckpointed. The template follows how real handoffs are written: a lead on what finished and changed, then Verification and Next. Closing requires a lead line in the handoff. Review approvals bound to a revision are deferred until real use calls for them. In practice most handoffs are a single short file that no one formally approves.
+A job is the unit of handoff. Its claim, messages and history live in the ledger. Anyone with access can read the Markdown file in `Ikhnos/Handoffs/` (layout 2) or `Handoffs/` (layout 1) without the binary. The ledger records the file's SHA-256 at claim, checkpoint, snapshot, ordinary transfer, done and cancellation. A takeover with `--writer-stopped` preserves the earlier fingerprint so an interrupted draft stays visibly uncheckpointed. The template starts with what finished and changed, followed by Verification and Next. Closing requires a lead line in the handoff. Review approvals bound to a revision are deferred until real use calls for them. In practice most handoffs are a single short file that no one formally approves.
 
 ### Optional hard-proof closure
 
@@ -132,14 +132,17 @@ Adoption references an existing project where it lives. The preview reads only s
 
 Operator guides keep credentials, accounts and provider choices outside the distributable. Start with local evidence. Introduce each external connector independently with its own permissions, read-only check, failure behavior and rollback procedure.
 
-Storage is a new-workspace choice, independent of guide packs. `guide`,
-`init --storage` and JSON `setup` share a plan that saves only the selected
-roles, not backup answers or an absolute storage path. The sibling takes
-its name from the workspace directory, not the display name. This keeps
-rebuildable output outside the working tree without moving originals or
-changing an existing backup. `doctor` checks the layout, never infers backup
-coverage, and does not recreate missing folders. Only an independent
-[restore drill](walkthrough.md#test-a-sample-restore) tests recovery.
+The [workspace layout](layout.md) determines where storage lives. In layout 2,
+`Studio/Storage/` holds local operating data. Optional roles create `Cache/`,
+`Archive/` and `Staging/` there. Workspace indexing skips this Storage tree.
+A project’s own folder named Storage stays searchable. In layout 1, selected
+roles use `Studio Storage/` beside `Studio/`.
+
+`guide`, `init --storage` and JSON `setup` save the selected roles independently
+of guide packs. Existing workspaces and saved answers keep their layout.
+Use `"layout":2` for a new answers file. Protect durable data such as Archive
+separately. `doctor` checks the layout without recreating missing folders.
+Verify recovery with an independent [restore drill](walkthrough.md#test-a-sample-restore).
 
 ### Reproducible builds and licensing
 
@@ -263,11 +266,15 @@ against overlapping runs. `--emit-feed FILE.md` replaces that Markdown feed.
 `schedule [--remove]` previews one five-minute Task Scheduler (logged-in
 user), launchd or systemd user timer per workspace; add `--apply` separately.
 
-`import-handoffs DIR` accepts a workspace or its Handoffs or runs folder.
-Supply completed work only. Flat ID.md, done/ID.md and runs/ID/stages/*/outputs/handoff.md
-are indexed at source; a snapshot in Handoffs/done supports job history. Multiple
-stages get stage suffixes. Conflicting IDs stop the import; identical reruns
-are safe. Blank templates are skipped.
+`import-handoffs DIR` accepts a workspace, its handoff directory or its `runs/` folder.
+Supply completed work only. Use a source outside any workspace’s top-level
+`Storage/` directory. Indexing excludes that tree and can fail after the job
+and its snapshot have been recorded. Check the job history before retrying.
+Okhema indexes `ID.md`, `done/ID.md` and
+`runs/ID/stages/*/outputs/handoff.md` at their source. It keeps a snapshot in
+the receiving workspace’s `Ikhnos/Handoffs/done/` or `Handoffs/done/`, depending
+on the layout. Multiple stages get stage suffixes. Conflicting IDs stop the
+import. Identical reruns are safe. Blank templates are skipped.
 
 Optional config key `"retrieval":{"command":["search-cli","--json"]}` runs
 in the workspace with one appended phrase argument. Return an `evidence`

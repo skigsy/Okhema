@@ -421,6 +421,11 @@ impl Review<'_> {
 
     fn layout(&mut self, plan: &Plan, db: &Connection) -> Result<()> {
         for (dir, body) in folders(&self.workspace, plan)? {
+            // The owner may have moved a storage volume or disabled delivery.
+            // An upgrade cannot create a second destination or enter sync.
+            if plan.nested() && matches!(dir, "Storage" | "Deliverables") {
+                continue;
+            }
             let path = format!("{dir}/README.md");
             if self.observe(&path)?.is_none() {
                 self.write(&path, format!("# {dir}\n\n{body}\n").into_bytes())?;
@@ -445,13 +450,13 @@ impl Review<'_> {
             if !work::valid(&id) || !work::file_safe(&id) {
                 continue;
             }
-            let active = handoff::active(&id);
+            let active = handoff::active(&self.workspace, &id)?;
             let closed = matches!(row.get::<_, String>(2)?.as_str(), "done" | "cancelled");
             if closed {
                 let Some(digest) = self.observe(&active)? else {
                     continue;
                 };
-                let archive = handoff::archived(&id);
+                let archive = handoff::archived(&self.workspace, &id)?;
                 if self.observe(&archive)?.is_none() {
                     self.changes.insert(active, Change::Archive { job: id });
                     self.changes
@@ -791,12 +796,12 @@ fn apply(review: &Review, dir: &Path) -> Result<()> {
             Change::Archive { job } => {
                 ensure!(
                     state(root, path)? == review.inputs[path]
-                        && state(root, &handoff::archived(job))?.is_none(),
+                        && state(root, &handoff::archived(root, job)?)?.is_none(),
                     "handoff changed: {path}"
                 );
                 handoff::archive(root, job)?;
                 ensure!(
-                    state(root, &handoff::archived(job))? == review.inputs[path],
+                    state(root, &handoff::archived(root, job)?)? == review.inputs[path],
                     "archived handoff or permissions changed: {path}"
                 );
             }
