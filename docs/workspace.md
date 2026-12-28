@@ -14,7 +14,7 @@
 
 ## Keep files in place
 
-[Register an existing folder](../HORIZON.md#connect-real-projects-in-place) to give it a place in your workspace without copying its contents. Code, research and ordinary notes can stay with the apps and collaborators already using them. Choose which files to index and keep the originals backed up where they live.
+[Register an existing folder](walkthrough.md#adopt-an-existing-project) to give it a place in your workspace without copying its contents. Code, research and ordinary notes can stay with the apps and collaborators already using them. Choose which files to index and keep the originals backed up where they live.
 
 ## Set up once
 
@@ -387,10 +387,6 @@ Have your agent run `okhema doctor` and verify that a fresh chat can still find 
 </details>
 
 > **Keep the workspace private.** The index, handoffs, and snapshots can contain your source text and paths. Keep SQLite on one local disk, never on a network share or in a synced folder. Claims coordinate cooperating agents; they are not an OS sandbox and cannot stop an unrelated editor. Use [one work authority](decisions.md#one-authority) across machines.
-
----
-
-← [Install](../INSTALL.md) &nbsp; · &nbsp; [All guides](guides.md) &nbsp; · &nbsp; [Architecture](architecture.md) →
 
 ---
 

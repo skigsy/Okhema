@@ -60,8 +60,6 @@ MCP clients can call **work_history** with `scope` and optional string fields `q
 
 A scope filters existing workspace access. Keep separate workspaces for separate audiences. The reader never grants a claim or changes a Memory selection.
 
-[Project memory](ikhnos.md) · [Workspace guide](workspace.md) · [Hosting](host.md)
-
 ---
 
-[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Memory](memory.md)  ·  [Back to Memory you can read and correct →](memory.md)
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [← Back to Memory you can read and correct](memory.md)

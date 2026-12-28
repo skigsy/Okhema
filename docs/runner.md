@@ -45,8 +45,4 @@ After a crash, independently confirm the previous writer and provider have stopp
 
 ---
 
-← [App attempts](apps.md) &nbsp; · &nbsp; [All guides](guides.md) &nbsp; · &nbsp; [Automation](automation.md) →
-
----
-
-[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Automation](automation.md)  ·  [Back to Automate approved routines →](automation.md)
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [← Back to Automate approved routines](automation.md)

@@ -212,8 +212,4 @@ Never apply `schedule` during onboarding or claim an unverified connection.
 
 ---
 
-← [Okhema](README.md) &nbsp; · &nbsp; [All guides](docs/guides.md) &nbsp; · &nbsp; [Workspace](docs/workspace.md) →
-
----
-
-[Okhema](README.md)  ·  [Features](README.md#features)  ·  [Guides](docs/guides.md)  ·  [Return to Okhema →](README.md)
+[Features](README.md#features)  ·  [Guides](docs/guides.md)  ·  [← Back to Okhema](README.md)

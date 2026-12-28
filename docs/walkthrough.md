@@ -263,8 +263,4 @@ okhema snapshot "Storage/Staging/menu.sqlite"
 
 ---
 
-← [Architecture](architecture.md) &nbsp; · &nbsp; [All guides](guides.md) &nbsp; · &nbsp; [Host](host.md) →
-
----
-
 [Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Next · Automate approved routines →](automation.md)

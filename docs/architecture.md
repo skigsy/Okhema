@@ -106,8 +106,4 @@ Save your [database snapshot](workspace.md), configuration, instructions, projec
 
 ---
 
-← [Workspace](workspace.md) &nbsp; · &nbsp; [All guides](guides.md) &nbsp; · &nbsp; [Walkthrough](walkthrough.md) →
-
----
-
 [Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Next · Install →](../INSTALL.md)

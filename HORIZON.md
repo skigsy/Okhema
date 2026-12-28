@@ -174,4 +174,4 @@ The marker itself is the delivery. A missing marker is inconclusive. Real servic
 
 ---
 
-[Okhema](README.md)  ·  [Features](README.md#features)  ·  [Guides](docs/guides.md)  ·  [Reliability](docs/operations-upgrade.md)  ·  [Back to Know what a change will affect →](docs/operations-upgrade.md)
+[Okhema](README.md)  ·  [Features](README.md#features)  ·  [Guides](docs/guides.md)  ·  [← Back to Know what a change will affect](docs/operations-upgrade.md)

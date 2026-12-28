@@ -18,8 +18,6 @@ Repeat the same command with `--approve DIGEST` to evaluate. For each input the 
 
 Save the rollback receipt. Run `okhema methods rollback SKILL RECEIPT` to restore the original. Rollback refuses to overwrite later edits. Protect the private records and skills in your own backup.
 
-[All guides](guides.md)
-
 ---
 
-[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Automation](automation.md)  ·  [Back to Automate approved routines →](automation.md)
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [← Back to Automate approved routines](automation.md)

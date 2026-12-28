@@ -86,4 +86,4 @@ After recovery, compare both halves with the latest independently retained withd
 
 ---
 
-[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Memory](memory.md)  ·  [Back to Memory you can read and correct →](memory.md)
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [← Back to Memory you can read and correct](memory.md)

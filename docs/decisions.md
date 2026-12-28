@@ -345,8 +345,4 @@ machine host and MCP. Open a native app to use its own controls. See
 
 ---
 
-← [Host](host.md) &nbsp; · &nbsp; [All guides](guides.md) &nbsp; · &nbsp; [App attempts](apps.md) →
-
----
-
-[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Core](architecture.md)  ·  [Back to A small core you control →](architecture.md)
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [← Back to A small core you control](architecture.md)

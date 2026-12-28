@@ -19,7 +19,7 @@ Find out whether a revision improves your results. [Compare both versions](metho
 
 ## Automate routine checks
 
-File watches run when you call `run-checks` or schedule it. Okhema can [check them on a schedule](#start-with-local-evidence), detect changes to file contents and send alerts through a tool you approve. A persistent failure produces one alert when it starts and another when the system recovers.
+File watches and health checks run when you call `run-checks` or [schedule a review](#start-with-local-evidence). Watches report changed, missing and restored files. A persistent health failure produces one alert when it starts and another when the system recovers.
 
 ## Repair recurring faults
 
@@ -233,10 +233,6 @@ an unresolved or held job, stop the writer, check its effects, close its
 claim and use `automation retire JOB --writer-stopped`. This retires the
 receipt without touching the app. Resolve outstanding jobs before replacing
 the policy.
-
----
-
-← [Runner](runner.md) &nbsp; · &nbsp; [All guides](guides.md) &nbsp; · &nbsp; [Packages](packages.md) →
 
 ---
 

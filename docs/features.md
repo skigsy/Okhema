@@ -4,8 +4,6 @@
 
 # Choose what to connect
 
-[Explore all features](../README.md#features) · [Set up Okhema](../INSTALL.md) · [Browse the guides](guides.md)
-
 Start with local projects, shared instructions and handoffs. Add a connection when you want another tool to take part.
 
 - **Apps and agents.** Connect through [files, the command line or MCP](architecture.md). A new MCP connection starts read-only. A [shared host](host.md) sets its own permissions and available operations.
@@ -18,4 +16,4 @@ Solo workspaces and enrolled hosts have different responsibilities. Check the ho
 
 ---
 
-[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Workspace](workspace.md)  ·  [Back to Workspace architecture →](workspace.md)
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [← Back to Workspace architecture](workspace.md)

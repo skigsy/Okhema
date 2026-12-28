@@ -49,8 +49,4 @@ For a new turn in the same session use `app next JOB OWNER GENERATION REVISION` 
 
 ---
 
-← [Design decisions](decisions.md) &nbsp; · &nbsp; [All guides](guides.md) &nbsp; · &nbsp; [Runner](runner.md) →
-
----
-
-[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Coordination](walkthrough.md)  ·  [Back to Bring your tools to the same project →](walkthrough.md)
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [← Back to Bring your tools to the same project](walkthrough.md)

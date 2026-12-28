@@ -190,4 +190,4 @@ okhema ikhnos learning withdraw Projects/shop spring --procedure press-proof
 
 ---
 
-[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Memory](memory.md)  ·  [Back to Memory you can read and correct →](memory.md)
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [← Back to Memory you can read and correct](memory.md)

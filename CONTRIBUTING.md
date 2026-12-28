@@ -14,4 +14,4 @@ Please submit work you have the right to share. If you include someone else’s 
 
 ---
 
-[Okhema](README.md)  ·  [Features](README.md#features)  ·  [Guides](docs/guides.md)  ·  [Core](docs/architecture.md)  ·  [Back to A small core you control →](docs/architecture.md)
+[Okhema](README.md)  ·  [Features](README.md#features)  ·  [Guides](docs/guides.md)  ·  [← Back to A small core you control](docs/architecture.md)
