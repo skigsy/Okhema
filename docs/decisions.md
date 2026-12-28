@@ -1,4 +1,6 @@
-<a href="../README.md"><img src="media/chapter-3.webp" width="100%" alt="Okhema · Core"></a>
+<a href="../README.md"><img src="media/guide-core.svg" width="100%" alt="Okhema · Core"></a>
+
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Core](architecture.md)
 
 # Product decisions
 
@@ -344,3 +346,7 @@ machine host and MCP. Open a native app to use its own controls. See
 ---
 
 ← [Host](host.md) &nbsp; · &nbsp; [All guides](guides.md) &nbsp; · &nbsp; [App attempts](apps.md) →
+
+---
+
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Core](architecture.md)  ·  [Back to A small core you control →](architecture.md)

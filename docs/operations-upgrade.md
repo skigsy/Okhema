@@ -1,4 +1,41 @@
-# Operations in a local workspace
+<a href="../README.md"><img src="media/guide-reliability.svg" width="100%" alt="Okhema · Reliability"></a>
+
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)
+
+<a id="operations-in-a-local-workspace"></a>
+# Know what a change will affect
+
+**See how far a change reaches before you make it.** Follow connections between projects, test the result where it matters and keep a way back.
+
+![Know what a change will affect](media/dependencies.svg)
+
+## See what depends on what
+
+Start with one component and [trace the projects, services and apps](../HORIZON.md#see-what-connects-to-one-project) that rely on it, directly or through other systems. Okhema can [discover project links](../HORIZON.md#connect-real-projects-in-place) from supported npm and TypeScript files. Add the connections only you know about to complete the picture.
+
+## Test across projects
+
+Let the project that uses an output decide whether it works. You can [require a passing check](#require-a-downstream-check) on the exact version before a job closes. If the output, the receiving code or a declared input changes, Okhema requires a fresh result.
+
+## Avoid duplicate actions
+
+A lost reply can leave you wondering whether an action went through. For [actions with a confirmation key](walkthrough.md#destination-adapter-contract), Okhema records the request first and pauses the job if the reply goes missing. Even after a [change of owner](walkthrough.md#switch-clients-mid-job), the next agent can check the destination and reuse the original confirmation.
+
+## Recover earlier versions
+
+Save a [revision of a job](walkthrough.md#save-and-recover-job-evidence) with its handoff and the files that mattered at that point. You can recover it even after the job closes or the originals disappear. Okhema verifies each file and restores everything into a new folder for comparison with current work.
+
+## Find recovery gaps
+
+Tell Okhema which files you expect to get back. A [coverage report](#see-exactly-what-a-restore-covers) shows which files survived a test restore. It lists missing files, counts saved skills and handoffs, and identifies what needs separate protection, including external projects, private profiles and learned procedures.
+
+## Rehearse upgrades
+
+[Preview an update](../UPDATE.md#2-compare-without-writing) down to the files it would change. Keep your instructions or review suggested updates separately. Once you approve a plan, Okhema saves the originals and [tests the database upgrade](../UPDATE.md#4-apply-only-the-approved-selection) on a restored copy before applying it to your workspace.
+
+---
+
+## Set up verification
 
 [Check connected projects](../HORIZON.md#repeat-an-approved-set-of-checks) · [Manage automation](automation.md) · [Restore a workspace](../HORIZON.md#recover-a-stopped-workspace)
 
@@ -43,3 +80,7 @@ The first command verifies membership, file digests, database integrity and work
 The second also checks every restored member against the same pinned set in a separate, inactive folder produced by `recovery restore`. The restore verification time is the current readback time. It stays empty until a readback is supplied and passes. Keep the JSON report for your records. Repeat `--expect` for required workspace files. If one is missing, the report lists the gap and the command exits unsuccessfully.
 
 A project card or search result does not contain the original project. Protect external sources, unselected skills, private profiles, memory selections, learned procedures, current permissions and withdrawals separately. Reconcile the latest permissions and withdrawals before enabling personal recall after recovery. This report never activates a workspace or grants access.
+
+---
+
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Next · A small core you control →](architecture.md)

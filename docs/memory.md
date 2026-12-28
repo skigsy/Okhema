@@ -1,4 +1,49 @@
-# Pick up where another agent stopped
+<a href="../README.md"><img src="media/guide-memory.svg" width="100%" alt="Okhema · Memory"></a>
+
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)
+
+<a id="pick-up-where-another-agent-stopped"></a>
+# Memory you can read and correct
+
+**The most useful thing a workspace can remember is why you changed your mind.** Ikhnos keeps decisions close to their sources, so you can follow the reasoning and see what still applies.
+
+![Memory you can read and correct](media/reflection.svg)
+
+## Find earlier decisions
+
+Close a conversation without losing the thread of the work. Search [earlier jobs](reader.md#find-older-work-from-a-new-session) by project, title or date. Follow a job back through the people and agents involved, the checkpoints they saved and the outcome they verified.
+
+## See decisions in context
+
+Read your selected notes alongside completed handoffs in a [project timeline](reader.md#open-the-timeline). Follow a correction back to the decision it replaced. Explore those connections in a private offline page or give an agent the same records and relationships as structured data.
+
+## Verify a handoff
+
+A later instruction can change a decision even if the original file stays untouched. The reader checks the [saved revision](reader.md#read-the-evidence) and looks for newer notes. If the record needs review, it withholds the earlier text until you can establish what still applies.
+
+## Find the original words
+
+Search indexed files locally and go straight to the passage behind a decision. Each [citation](decisions.md#evidence-citations-and-snapshots) identifies the source, revision and location. If a file changed after indexing, Okhema flags the result so you can reopen the original before relying on it.
+
+## Search by meaning
+
+Sometimes you remember the idea and forget the exact phrase. [Advanced Memory](ikhnos.md#advanced-memory) can use an optional local model to find related wording in a selected handoff. A strong match points you back to the original line. Weak or ambiguous matches stay out of the results.
+
+## Choose what apps learn
+
+An opt-in [private profile](profile.md#make-it-yours) lets you decide which preferences belong to each project and which app should receive them. Preview what an approved integration would see, add an exception or correct a preference at its source. An approved integration must request a preview. Nothing is automatically sent to chats or apps.
+
+## Review preferences
+
+Reflection starts off. It considers detail, tone, format, spelling and units. Choose the observations to review and decide [when to review them](profile.md#review-timing). A timer you set up can run reviews. Built-in rules work offline. You can also connect a trusted [local or hosted model](profile.md#optional-model-adapters) and set spending limits. No suggestion becomes a preference without your approval.
+
+## Learn the next step
+
+Ikhnos learns the order of a [procedure](ikhnos.md#learn-the-next-step-in-a-procedure) from independently verified jobs. It can suggest the next step in unfinished work and show which jobs support that advice. A separate [batch check](ikhnos.md#self-improvement) catches missing or repeated IDs even when the total looks right.
+
+---
+
+## Enable project memory
 
 [Ikhnos](ikhnos.md) uses your existing Memory selections and receipts. The commands below continue to work on their documented versions. Use `okhema ikhnos pickup` to include an eligible learned check, or add `--advanced` with a topic and an approved offline encoder to try a semantic lead.
 
@@ -221,3 +266,7 @@ Each name has one private reference in `.okhema/memory/`. It stores the workspac
 Only active jobs with an explicit checkpoint can return evidence. A changed or missing original, a conflicting later fingerprint or a closed job stops recall. So does an unresolved command or a recorded one-time action that already completed the listed next step. Check `okhema work show proof` for history. A handoff over 1,800 UTF-16 units returns the source and hash for full review instead of an excerpt that could hide a restriction. Files over 128 KiB are refused. The check verifies file contents at read time. It cannot establish that every statement is true or that another process has stopped.
 
 [Back to Okhema](../README.md)
+
+---
+
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Next · Bring your tools to the same project →](walkthrough.md)

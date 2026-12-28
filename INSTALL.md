@@ -1,4 +1,6 @@
-<a href="README.md"><img src="docs/media/chapter-1.webp" width="100%" alt="Okhema · Getting started"></a>
+<a href="README.md"><img src="docs/media/guide-install.svg" width="100%" alt="Okhema · Getting started"></a>
+
+[Okhema](README.md)  ·  [Features](README.md#features)  ·  [Guides](docs/guides.md)
 
 # Install Okhema
 
@@ -93,7 +95,7 @@ Treat “set up Okhema” as a request to get one workspace ready. Use the curre
 4. **Bring the work.** If the owner picked an existing project, preview `okhema -C PATH adopt PROJECT OWNER`, including for an ordinary folder of notes. Confirm the intended material before applying. The original stays where it is. Skip automatic scanning, provider enrollment, hooks and personal analysis.
 5. **Verify actual access.** Use the chosen app’s connection with the owner’s grants. Compare the identity, open the brief from a fresh session and check that it finds the latest permitted work. For older work use `reader history SCOPE`. Report which client and capabilities you verified. A connection snippet alone does not prove the app can read the workspace.
 
-The local connection check confirms a new process can read the brief. Separate client configuration, login and access grants remain with each tool. Use [the workspace guide](docs/workspace.md) for custom folder choices and [choose what to connect](docs/features.md) when you want more capabilities.
+The local connection check confirms a new process can read the brief. Separate client configuration, login and access grants remain with each tool. Use [the workspace guide](docs/workspace.md) for custom folder choices and [browse the guides](docs/guides.md) when you want more capabilities.
 
 ## When a binary is needed
 
@@ -211,3 +213,7 @@ Never apply `schedule` during onboarding or claim an unverified connection.
 ---
 
 ← [Okhema](README.md) &nbsp; · &nbsp; [All guides](docs/guides.md) &nbsp; · &nbsp; [Workspace](docs/workspace.md) →
+
+---
+
+[Okhema](README.md)  ·  [Features](README.md#features)  ·  [Guides](docs/guides.md)  ·  [Return to Okhema →](README.md)

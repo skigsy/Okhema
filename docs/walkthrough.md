@@ -1,6 +1,41 @@
-<a href="../README.md"><img src="media/chapter-2.webp" width="100%" alt="Okhema · Workspace"></a>
+<a href="../README.md"><img src="media/guide-teamwork.svg" width="100%" alt="Okhema · Coordination"></a>
 
-# Two agents, one release
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)
+
+<a id="two-agents-one-release"></a>
+# Bring your tools to the same project
+
+**Change the team without starting over.** Give each person and agent a common place to find the project, understand its current state and take responsibility for the next part.
+
+![Bring your tools to the same project](media/continuity.svg)
+
+## Change tools freely
+
+Your projects and instructions live in ordinary files. Open them in the editor you prefer, connect an agent through [MCP](workspace.md#connect-agents) or build an adapter for a specialized tool. Each app keeps its own accounts and permissions while drawing on the same project history.
+
+## Pick up mid-project
+
+A checkpoint gives the next session a place to begin. Save what changed, what you verified and what remains open. When you [switch clients](#switch-clients-mid-job), the incoming agent can read that handoff and check the outcome of unfinished actions before taking over.
+
+## Work in parallel
+
+Divide a project by the files each agent needs. Independent work can proceed at the same time, even inside one folder. When part of a job is ready, [release just that portion](#release-part-of-a-folder) and keep the remaining files reserved while someone else reviews the finished work.
+
+## Avoid edit conflicts
+
+When two participating agents need the same files, Okhema identifies the overlap. A [shared inbox](decisions.md#coordination-and-claims) lets the waiting agent request a handoff, read the reply and check when the files become available. It must establish ownership before editing.
+
+## Limit agent access
+
+Start with read-only access through MCP. Grant work coordination separately, then decide whether a connected assistant can request [approved automation](automation.md#connect-a-remote-assistant). You choose the actions on the host. The requesting assistant can only select from what you made available.
+
+## Work across machines
+
+Keep one [workspace host](host.md#who-decides) on infrastructure you control. Connected computers can consult the same record and coordinate ownership over a private network. The live database stays on its host, so switching machines never requires passing a writable copy back and forth.
+
+---
+
+## Follow a handoff
 
 These examples assume a new [layout 2 workspace](layout.md). In earlier workspaces, omit the Ikhnos prefix on handoff paths.
 
@@ -229,3 +264,7 @@ okhema snapshot "Storage/Staging/menu.sqlite"
 ---
 
 ← [Architecture](architecture.md) &nbsp; · &nbsp; [All guides](guides.md) &nbsp; · &nbsp; [Host](host.md) →
+
+---
+
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Next · Automate approved routines →](automation.md)

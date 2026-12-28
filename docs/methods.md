@@ -1,3 +1,7 @@
+<a href="../README.md"><img src="media/guide-automation.svg" width="100%" alt="Okhema · Automation"></a>
+
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Automation](automation.md)
+
 # Improve a skill without losing the original
 
 Compare an existing skill with a proposed revision in a local Solo workspace. The owner chooses a trusted, deterministic judge and two to 24 distinct held-out cases. Keep evaluation inputs separate from the material used to write the new skill. Include regression checks that cover other uses of the skill.
@@ -15,3 +19,7 @@ Repeat the same command with `--approve DIGEST` to evaluate. For each input the 
 Save the rollback receipt. Run `okhema methods rollback SKILL RECEIPT` to restore the original. Rollback refuses to overwrite later edits. Protect the private records and skills in your own backup.
 
 [All guides](guides.md)
+
+---
+
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Automation](automation.md)  ·  [Back to Automate approved routines →](automation.md)

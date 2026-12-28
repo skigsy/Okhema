@@ -1,4 +1,6 @@
-<a href="../README.md"><img src="media/chapter-4.webp" width="100%" alt="Okhema · Integrations"></a>
+<a href="../README.md"><img src="media/guide-automation.svg" width="100%" alt="Okhema · Automation"></a>
+
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Automation](automation.md)
 
 # Okhema · optional receipt runner
 
@@ -44,3 +46,7 @@ After a crash, independently confirm the previous writer and provider have stopp
 ---
 
 ← [App attempts](apps.md) &nbsp; · &nbsp; [All guides](guides.md) &nbsp; · &nbsp; [Automation](automation.md) →
+
+---
+
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Automation](automation.md)  ·  [Back to Automate approved routines →](automation.md)

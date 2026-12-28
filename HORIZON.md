@@ -1,3 +1,7 @@
+<a href="README.md"><img src="docs/media/guide-reliability.svg" width="100%" alt="Okhema · Reliability"></a>
+
+[Okhema](README.md)  ·  [Features](README.md#features)  ·  [Guides](docs/guides.md)  ·  [Reliability](docs/operations-upgrade.md)
+
 # Run a swarm from one folder
 
 You can try both workflows offline. Use a trusted local build. From source, run `cargo build --release --locked`. Below, `okhema` means the resulting binary. In Windows PowerShell beside the extracted preview, use `.\okhema.exe`. Choose new folders on a local disk outside cloud sync.
@@ -167,3 +171,7 @@ okhema work reconcile example owner example-1 -- /absolute/okhema recovery recei
 ```
 
 The marker itself is the delivery. A missing marker is inconclusive. Real services need their own [destination adapter](docs/walkthrough.md#destination-adapter-contract) and independent lookup. Never use this example as evidence that something happened elsewhere.
+
+---
+
+[Okhema](README.md)  ·  [Features](README.md#features)  ·  [Guides](docs/guides.md)  ·  [Reliability](docs/operations-upgrade.md)  ·  [Back to Know what a change will affect →](docs/operations-upgrade.md)

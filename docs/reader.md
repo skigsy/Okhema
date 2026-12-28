@@ -1,3 +1,7 @@
+<a href="../README.md"><img src="media/guide-memory.svg" width="100%" alt="Okhema · Memory"></a>
+
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Memory](memory.md)
+
 # Read a project with Ikhnos
 
 A timeline puts decisions, corrections and the original notes together. Follow either end of a connection to see why the work changed. The same selection produces a local reading page, plain text or structured data for an agent.
@@ -57,3 +61,7 @@ MCP clients can call **work_history** with `scope` and optional string fields `q
 A scope filters existing workspace access. Keep separate workspaces for separate audiences. The reader never grants a claim or changes a Memory selection.
 
 [Project memory](ikhnos.md) · [Workspace guide](workspace.md) · [Hosting](host.md)
+
+---
+
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Memory](memory.md)  ·  [Back to Memory you can read and correct →](memory.md)

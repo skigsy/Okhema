@@ -1,6 +1,41 @@
-<a href="../README.md"><img src="media/chapter-5.webp" width="100%" alt="Okhema · Operations"></a>
+<a href="../README.md"><img src="media/guide-automation.svg" width="100%" alt="Okhema · Automation"></a>
 
-# Automation and approvals
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)
+
+<a id="automation-and-approvals"></a>
+# Automate approved routines
+
+**Give your best work a longer life.** Turn what you learn into methods other agents can reuse, then let Okhema handle the repeat work you choose.
+
+![Automate approved routines](media/automation.svg)
+
+## Reuse your best methods
+
+Keep the way you plan, build and review work in a [shared library of Markdown skills](workspace.md#starter-kit). Different agents can follow the same method across projects. Edit instructions in one place, bring your existing skills along or start with the collection Okhema includes.
+
+## Improve shared skills
+
+Find out whether a revision improves your results. [Compare both versions](methods.md) on fresh work using checks you choose. You can authorize Okhema to adopt the revision only if it improves at least one result and loses ground on none. Keep the original ready to restore.
+
+## Automate routine checks
+
+File watches run when you call `run-checks` or schedule it. Okhema can [check them on a schedule](#start-with-local-evidence), detect changes to file contents and send alerts through a tool you approve. A persistent failure produces one alert when it starts and another when the system recovers.
+
+## Repair recurring faults
+
+Give a familiar failure an [approved repair](#authorize-a-repair). You choose the trigger, the task and the folder the worker can change. Okhema checks that the problem still needs attention before starting. Independent repairs can run together while jobs that need the same files wait their turn.
+
+## Keep threads organized
+
+A [compatible app](#worker-and-bridge-contract) can open a thread for each job and archive it once the work, verification and handoff are complete. Okhema checks each thread again before archiving. Pinned conversations, threads you joined and anything still waiting for attention stay where you left them.
+
+## Spot recurring problems
+
+A [weekly review](#start-with-local-evidence) brings repeat failures, unresolved issues and gaps in your checks together. Compare the last seven days with a month of activity and follow a recurring problem back through its history. You decide which patterns deserve a change.
+
+---
+
+## Configure a routine
 
 Choose the events a worker can respond to and the routes it can use. Review the plan before you enable it. Four checks govern what happens next.
 
@@ -202,3 +237,7 @@ the policy.
 ---
 
 ← [Runner](runner.md) &nbsp; · &nbsp; [All guides](guides.md) &nbsp; · &nbsp; [Packages](packages.md) →
+
+---
+
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Next · Know what a change will affect →](operations-upgrade.md)

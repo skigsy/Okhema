@@ -1,6 +1,10 @@
+<a href="../README.md"><img src="media/guide-memory.svg" width="100%" alt="Okhema · Memory"></a>
+
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Memory](memory.md)
+
 # Ikhnos
 
-A handoff can tell you there should be eight badges. A total of eight can still hide a duplicate.
+Trace a decision back to its source, find related wording and learn from verified work. These offline exercises let you inspect the evidence behind each suggestion.
 
 [Open the offline graph](../examples/ikhnos.html) · [Existing Memory commands](memory.md) · [Review an update](../UPDATE.md)
 
@@ -183,3 +187,7 @@ To stop a specific check, use `off` with its name. To remove one example, use `w
 okhema ikhnos learning off Projects/shop --procedure press-proof
 okhema ikhnos learning withdraw Projects/shop spring --procedure press-proof
 ```
+
+---
+
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Memory](memory.md)  ·  [Back to Memory you can read and correct →](memory.md)

@@ -1,6 +1,40 @@
-<a href="../README.md"><img src="media/chapter-2.webp" width="100%" alt="Okhema · Workspace"></a>
+<a href="../README.md"><img src="media/guide-workspace.svg" width="100%" alt="Okhema · Workspace"></a>
 
-# What's in your workspace
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)
+
+<a id="whats-in-your-workspace"></a>
+# Workspace architecture
+
+**Let the work determine the structure.** A writing project, a service and an entire collection of tools can share the same workspace. Five folders separate what you make, how you make it, what you remember, what you deliver and what you keep in reserve.
+
+<picture>
+  <source media="(max-width: 600px)" srcset="media/workspace-compact.svg">
+  <img src="media/workspace.svg" width="100%" alt="How the five workspace folders connect">
+</picture>
+
+## Keep files in place
+
+[Register an existing folder](../HORIZON.md#connect-real-projects-in-place) to give it a place in your workspace without copying its contents. Code, research and ordinary notes can stay with the apps and collaborators already using them. Choose which files to index and keep the originals backed up where they live.
+
+## Set up once
+
+[Ask an agent to open your workspace](../INSTALL.md#with-an-ai-assistant). Okhema checks the folder, identifies an existing home and tests pickup through a fresh read-only process. A returning session can reuse the same workspace. You decide which other applications to connect.
+
+## Start from a blueprint
+
+A [blueprint](../assets/skills/project-blueprint/SKILL.md) gives a project a starting structure for the work ahead. Choose one suited to research, records, procedures or software. Keep the conventions that matter and adapt the rest of the folder as the project grows.
+
+## Set standards once
+
+Use workspace instructions for decisions that apply everywhere. Keep a project’s own rules beside its files and common methods in **Systems**. A new agent can [trace an instruction](#where-did-that-rule-come-from) to the place it came from, so you know which rule to revise.
+
+## Find finished work
+
+Use [Deliverables](#where-finished-files-go) for the files you want to hand over. Keep working originals in Projects, decisions in Ikhnos and archives and caches in Storage. That separation makes it easier to choose a finished file without exposing the working folder.
+
+---
+
+## Working with folders
 
 `Projects` tells you where things live, `Ikhnos/Handoffs` shows where work stopped, and `Systems` maps the connections. One Rust binary and a local SQLite database handle the bookkeeping.
 
@@ -164,7 +198,8 @@ The map reflects the connections you register or import. Health stays **unknown*
 
 </details>
 
-## All features
+<a id="all-features"></a>
+## Workspace reference
 
 <details>
 <summary><strong>Organize projects and knowledge</strong></summary>
@@ -183,7 +218,7 @@ The map reflects the connections you register or import. Health stays **unknown*
 - **[Work claims](#whos-editing-this-file).** Reserve paths together, see blockers, wait on prerequisites and check ownership. Renew, narrow or transfer a claim, or run a command under it.
 - **[Interrupted actions](walkthrough.md#switch-clients-mid-job).** Transfer a stopped writer's job, check uncertain results at the destination and reuse a confirmed receipt instead of repeating the action.
 - **[Inboxes](walkthrough.md).** Message whoever holds a claim, reply, leave notes and check when a job can start.
-- **[Project memory](#whats-in-your-workspace).** Resume from a brief, inspect job history and changed files, check handoff freshness and import completed Markdown handoffs from flat folders or staged runs.
+- **[Project memory](memory.md).** Resume from a brief, inspect job history and changed files, check handoff freshness and import completed Markdown handoffs from flat folders or staged runs.
 - **[Job recovery](walkthrough.md#save-and-recover-job-evidence).** Save selected files with a handoff, list revisions and restore verified copies to a new folder.
 
 </details>
@@ -284,15 +319,9 @@ Use `okhema COMMAND --help` or `okhema work COMMAND --help` for arguments.
 
 </details>
 
-## Bounded autonomy: never hand an LLM a loaded shell
+## Automate responsibly
 
-Start with one failure you keep fixing by hand. [Set up Okhema](automation.md) to watch exact files for SHA-256 changes, fire a local notifier hook on failure, or dispatch a pre-approved repair route.
-
-- **Read-only MCP by default:** `okhema mcp` exposes **18 read-only tools** over stdio. Work writes (`--allow-work-writes`, 9 tools) and route dispatch (`--allow-dispatch`, 2 tools) stay off unless you opt in explicitly.
-- **Host-controlled commands:** A [connected assistant](automation.md#connect-a-remote-assistant) with `--allow-dispatch` can only request a host-approved `(route, event_id)`. It cannot supply a command, change scope, or bypass approval.
-- **SHA-256 policy lock:** Hooks and workers stay completely inactive until you inspect `okhema automation plan` and approve the exact fingerprint with `okhema automation approve FINGERPRINT`.
-- **No silent self-mutation:** The optional **Friday review** reports 7-day repeat failures, new incidents, and evidence gaps without ever rewriting your instructions or approving fixes.
-- **Clean thread lifecycle:** With a compatible app bridge, Okhema can open a job thread and archive it only after verified completion. Threads you join or pin stay put.
+[Choose approved routines and permissions](automation.md) and [verify the result](operations-upgrade.md) when another project depends on it.
 
 ## Bring your own agent
 
@@ -362,3 +391,7 @@ Have your agent run `okhema doctor` and verify that a fresh chat can still find 
 ---
 
 ← [Install](../INSTALL.md) &nbsp; · &nbsp; [All guides](guides.md) &nbsp; · &nbsp; [Architecture](architecture.md) →
+
+---
+
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Next · Memory you can read and correct →](memory.md)

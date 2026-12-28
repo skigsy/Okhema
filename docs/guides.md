@@ -1,6 +1,23 @@
+<a href="../README.md"><img src="media/guide-library.svg" width="100%" alt="Okhema · Guides"></a>
+
+[Okhema](../README.md)  ·  [Features](../README.md#features)
+
 # Okhema guides
 
 Start with [installation and setup](../INSTALL.md) or explore [all features](../README.md#features).
+
+## Explore Okhema
+
+| Chapter | What you’ll learn |
+| :--- | :--- |
+| [Workspace](workspace.md) | Bring your projects together without moving the originals. |
+| [Memory](memory.md) | Connect decisions to their sources and choose what an app can remember. |
+| [Coordination](walkthrough.md) | Hand work between tools and share a project without competing edits. |
+| [Automation](automation.md) | Improve a method, approve a routine and verify the outcome. |
+| [Reliability](operations-upgrade.md) | Trace dependencies, test changes and check recovery. |
+| [Core](architecture.md) | Choose where the workspace lives and how tools connect. |
+
+[Choose what to connect](features.md)
 
 ## Work together
 
@@ -20,4 +37,6 @@ Start with [installation and setup](../INSTALL.md) or explore [all features](../
 - [See dependencies](../HORIZON.md) · [Architecture decisions](decisions.md)
 - [Packages](packages.md) · [Release history](../RELEASES.md) · [Update and recovery](../UPDATE.md)
 
-[Okhema](../README.md)
+---
+
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Next · Workspace architecture →](workspace.md)

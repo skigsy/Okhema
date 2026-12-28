@@ -1,4 +1,6 @@
-<a href="../README.md"><img src="media/chapter-4.webp" width="100%" alt="Okhema · Integrations"></a>
+<a href="../README.md"><img src="media/guide-teamwork.svg" width="100%" alt="Okhema · Coordination"></a>
+
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Coordination](walkthrough.md)
 
 # Okhema application attempts
 
@@ -48,3 +50,7 @@ For a new turn in the same session use `app next JOB OWNER GENERATION REVISION` 
 ---
 
 ← [Design decisions](decisions.md) &nbsp; · &nbsp; [All guides](guides.md) &nbsp; · &nbsp; [Runner](runner.md) →
+
+---
+
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Coordination](walkthrough.md)  ·  [Back to Bring your tools to the same project →](walkthrough.md)

@@ -1,6 +1,21 @@
-<a href="../README.md"><img src="media/chapter-3.webp" width="100%" alt="Okhema · Core"></a>
+<a href="../README.md"><img src="media/guide-core.svg" width="100%" alt="Okhema · Core"></a>
 
-# Where does Core live?
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)
+
+<a id="where-does-core-live"></a>
+# A small core you control
+
+**Your workspace should still make sense if you change every tool connected to it.** Okhema puts long-lived decisions in readable files and uses a small local engine to keep track of work in progress.
+
+![A small core you control](media/core.svg)
+
+## Work offline
+
+The Rust executable includes SQLite and local search. Markdown keeps instructions, skills and handoffs legible in an ordinary editor. You can read, search and coordinate local work without a model account. [See what lives where](#source-and-workspace) before moving a workspace or choosing what to back up.
+
+---
+
+## Where the core lives
 
 [Workspace tour](workspace.md) · [Follow a handoff](walkthrough.md) · [Host contract](host.md)
 
@@ -92,3 +107,7 @@ Save your [database snapshot](workspace.md), configuration, instructions, projec
 ---
 
 ← [Workspace](workspace.md) &nbsp; · &nbsp; [All guides](guides.md) &nbsp; · &nbsp; [Walkthrough](walkthrough.md) →
+
+---
+
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Next · Install →](../INSTALL.md)

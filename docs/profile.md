@@ -1,3 +1,7 @@
+<a href="../README.md"><img src="media/guide-memory.svg" width="100%" alt="Okhema · Memory"></a>
+
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Memory](memory.md)
+
 # A profile you can correct
 
 Okhema can give a tool one confirmed preference for the project and topic at hand. You choose the recipient. You can see the source, make a correction or withdraw the observation that led to it. **A preference never grants permission to act.** Project rules and current instructions take priority.
@@ -79,3 +83,7 @@ The profile lives in a local SQLite database under `%LOCALAPPDATA%/Okhema/Profil
 The workspace holds only an opaque consistency receipt at `.okhema/profile-receipt`. A missing half, changed location or mismatched revision blocks access. The standard workspace snapshot excludes this personal data. Protect the profile separately, including the current receipt, policy, spending, exclusions and pending requests. Stop timers and profile writers first. Use a consistent SQLite backup or save the closed database with any remaining journal files.
 
 After recovery, compare both halves with the latest independently retained withdrawals, grants and spending records before resuming. Two matching old copies cannot prove freshness. If you cannot establish the latest state, leave the profile disconnected. Never replace only the receipt to force a match. See [workspace recovery](../UPDATE.md).
+
+---
+
+[Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Memory](memory.md)  ·  [Back to Memory you can read and correct →](memory.md)
