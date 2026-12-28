@@ -8,7 +8,7 @@ Choose an app for each project preference. You can see the source, make a correc
 
 **New private Solo workspaces created from this source** default to [automatic pickup](memory.md#automatic-pickup) and immediate offline review of approved examples. Existing workspaces keep their previous settings. The 1.1.0 downloads start with the profile disconnected and reflection off.
 
-Check `okhema profile status` first. On the current source, `automatic_active: true` with `provider: rules` means immediate local review is active. The [agent startup command](ikhnos.md#start-a-private-session) can return all confirmed topics and exceptions for the exact project and app. A single-topic preview remains available separately.
+Check `okhema profile status` first. On the current source, `automatic_active: true` with `provider: rules` means immediate local review is active. The [agent startup command](ikhnos.md#start-a-private-session) returns applicable confirmed preferences for the exact project and app. Single-topic preview covers general preferences only.
 
 ## Make it yours
 
@@ -26,7 +26,7 @@ The value comes from standard input, one nonempty line of up to 1,024 bytes. Wit
 
 - **Inspect.** `profile show SCOPE` returns your confirmed preferences, evidence and tentative suggestions as JSON. The Markdown view includes confirmed material only. Keep these owner views private.
 - **Share narrowly.** An approved integration can request `profile preview SCOPE APP TOPIC` and pass its result to that recipient. The owner can see the same response first. An unmatched request receives no preference. App labels describe intent and cannot authenticate a caller. Keep the owner CLI out of untrusted tools. There is no automatic injection into chat, MCP or handoffs.
-- **Correct.** Repeat `profile set` for the same scope and topic to replace the preference, change the recipient and retire prior observations. Each topic has one approved recipient in each project. For a single request, use `preview --skip` with the usual arguments.
+- **Correct.** `profile set` replaces the topic across all apps and activities in that project with one general preference for the chosen app. It retires prior observations. For a single request, use `preview --skip` with the usual arguments.
 - **Pause.** `profile pause` withholds profile advice and suspends collection and reviews. It leaves project handoffs available. The owner can still inspect and correct the profile. `profile resume` restores the current policy.
 - **Withdraw.** `profile withdraw SCOPE ID` removes an observation and any preference confirmed from it. `profile forget SCOPE TOPIC` removes the preference and associated observations. Fingerprints block reuse of a withdrawn observation or source ID in the same project. Withdrawal cannot retract text already given to a tool, provider or backup.
 
@@ -46,9 +46,37 @@ okhema profile review Projects/Studio
 okhema profile show Projects/Studio
 ```
 
-The available topics for suggestions are detail (concise or detailed), tone (formal or casual), format (bullets, paragraphs or tables), spelling (British or American) and units (metric or imperial). The built-in rules match the listed words and skip ambiguous or negated choices. An adapter can interpret other phrasing within the same choices.
+The available topics for `profile note` are detail (concise or detailed), tone (formal or casual), format (bullets, paragraphs or tables), spelling (British or American) and units (metric or imperial). The built-in rules match the listed words and skip ambiguous or negated choices. An adapter can interpret other phrasing within the same choices.
 
 A suggestion needs at least two distinct observations in the same project, app and topic. Repeated text after case, punctuation and whitespace normalization counts once. Check independence yourself. Contradictory, unclassified, pending or older-than-90-day evidence blocks a suggestion. Inspect the source lines in the owner view. Use `profile confirm SCOPE SUGGESTION_ID` for the exact proposal or `profile dismiss SCOPE SUGGESTION_ID` to withdraw its supporting observations. Suggestions stay out of app previews until confirmed.
+
+### Remember a preference for one activity
+
+You can teach Okhema how to handle a recurring task without repeating yourself or changing how it handles other work. A pattern can use your own words. It requires automatic local review and never goes to a model adapter.
+
+**Before the first example**, check that every reader supports `okhema profile pattern --help`. The first saved pattern upgrades the private profile. Older builds refuse it, even after withdrawal. Keep a compatible reader and follow [recovery guidance](#storage-and-recovery) before any rollback.
+
+Use the same approval rules as above. Replace uppercase placeholders with your own values. Choose stable lowercase identifiers for the activity and conditions. Submit one JSON line on standard input per independent example, each with its own source ID.
+
+```text
+okhema profile pattern SCOPE SOURCE_ID TOPIC --app APP --context ACTIVITY
+```
+
+```json
+{"example":"APPROVED_LINE","value":"PROPOSED_PREFERENCE","except":"EXCLUDED_CONDITION"}
+```
+
+Omit `except` when there is no exception. Omit `value` to extract the wording after an opening “I prefer”, “My preference is” or “I want”. Review the exact proposal and its sources before confirming. Two independent examples must agree on the value and exception for the same project, app, topic and activity.
+
+```text
+okhema profile show SCOPE
+okhema profile confirm SCOPE SUGGESTION_ID
+okhema ikhnos start SCOPE --app APP --context ACTIVITY [--condition CURRENT_CONDITION]
+```
+
+Startup returns the confirmed pattern and source IDs only for the matching activity. With an exception, omit the condition if unknown. A missing or excluded condition withholds the pattern.
+
+Disagreement immediately suspends the pattern. For an explicit correction, repeat `--supersedes SOURCE_ID` on the new example for each source it replaces. Use `profile withdraw SCOPE SOURCE_ID` to remove a source and any advice based on it. Review and confirm any new suggestion. **Opt out** with `okhema ikhnos automatic off` to stop automatic pickup and pattern collection without deleting your profile.
 
 ### Review timing
 

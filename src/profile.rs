@@ -14,6 +14,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+mod pattern;
 mod reflection;
 mod store;
 use reflection::{Policy, Review};
@@ -67,6 +68,8 @@ pub enum Command {
         #[arg(long)]
         share: bool,
     },
+    /// Learn from approved JSON on stdin with example, optional value and optional except
+    Pattern(pattern::Input),
     /// Remove an observation and any preference confirmed from it
     Withdraw { scope: String, id: String },
     /// Suppress preference pickup and reviews
@@ -101,6 +104,10 @@ struct State {
     notes: Vec<Note>,
     excluded: BTreeSet<String>,
     review: Review,
+    // Older clients reject unknown State fields. Keep them from silently
+    // treating a context-restricted preference as general advice.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pattern_schema: Option<pattern::Schema>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -114,6 +121,8 @@ struct Preference {
     confirmed_at: u64,
     revision: u64,
     evidence: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    context: Option<String>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -126,6 +135,8 @@ struct Note {
     submitted: u64,
     policy: String,
     label: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pattern: Option<pattern::Details>,
 }
 
 #[derive(Serialize)]
@@ -135,6 +146,10 @@ struct Suggestion {
     app: String,
     value: String,
     evidence: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    context: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    except: Option<String>,
 }
 
 fn digest(bytes: &[u8]) -> String {
@@ -189,6 +204,22 @@ fn fingerprint(scope: &str, text: &str) -> String {
 }
 
 impl State {
+    fn check_new_source(&self, scope: &str, id: &str, line: &str) -> Result<()> {
+        let fp = fingerprint(scope, line);
+        ensure!(
+            !self.excluded.contains(&fp)
+                && !self
+                    .excluded
+                    .contains(&digest(format!("source:{scope}:{id}").as_bytes()))
+                && !self
+                    .notes
+                    .iter()
+                    .any(|n| n.scope == scope && (n.id == id || fingerprint(scope, &n.line) == fp)),
+            "repeated or withdrawn observation"
+        );
+        Ok(())
+    }
+
     fn remove(&mut self, scope: &str, ids: &[String]) {
         self.confirmed
             .retain(|p| p.scope != scope || !p.evidence.iter().any(|n| ids.contains(n)));
@@ -216,25 +247,34 @@ impl State {
     }
 
     fn suggestions(&self, scope: &str) -> Vec<Suggestion> {
-        let mut groups: BTreeMap<(&str, &str), Vec<&Note>> = BTreeMap::new();
+        type Group<'a> = (&'a str, &'a str, Option<&'a str>);
+        let mut groups: BTreeMap<Group<'_>, Vec<&Note>> = BTreeMap::new();
         for n in &self.notes {
+            let context = n.context();
             if n.scope == scope
-                && !self
-                    .confirmed
-                    .iter()
-                    .any(|p| p.scope == scope && p.topic == n.topic)
+                && !self.confirmed.iter().any(|p| {
+                    p.scope == scope
+                        && p.topic == n.topic
+                        && (context.is_none() || p.app == n.app)
+                        && p.context.as_deref() == context
+                })
             {
-                groups.entry((&n.topic, &n.app)).or_default().push(n);
+                groups
+                    .entry((&n.topic, &n.app, context))
+                    .or_default()
+                    .push(n);
             }
         }
         groups
             .into_iter()
-            .filter_map(|((topic, app), notes)| {
+            .filter_map(|((topic, app, context), notes)| {
                 let value = notes.first()?.label.as_ref()?;
+                let except = notes.first()?.exception();
                 if notes.len() < 2
                     || value == "unknown"
                     || notes.iter().any(|n| {
                         n.label.as_ref() != Some(value)
+                            || n.exception() != except
                             || n.submitted.saturating_add(90 * 86400) < timestamp()
                     })
                 {
@@ -248,6 +288,8 @@ impl State {
                     topic: topic.to_owned(),
                     value: value.clone(),
                     evidence,
+                    context: context.map(String::from),
+                    except: except.map(String::from),
                 })
             })
             .collect()
@@ -280,7 +322,12 @@ impl State {
                 identifier(&topic)?;
                 identifier(&app)?;
                 let found = self.confirmed.iter().find(|p| {
-                    !self.paused && !skip && p.scope == scope && p.topic == topic && p.app == app
+                    !self.paused
+                        && !skip
+                        && p.context.is_none()
+                        && p.scope == scope
+                        && p.topic == topic
+                        && p.app == app
                 });
                 return Ok(
                     json!({"preference":found.map(|p| &p.value),"except":found.and_then(|p|p.except.as_ref()),"revision":found.map(|p|p.revision),"action_authorized":false}),
@@ -313,6 +360,7 @@ impl State {
                     confirmed_at: timestamp(),
                     revision: self.serial,
                     evidence: vec![],
+                    context: None,
                 });
             }
             Confirm { scope, id } | Dismiss { scope, id } => {
@@ -330,7 +378,8 @@ impl State {
                         app: s.app,
                         value: s.value,
                         source: "owner-confirmed suggestion".into(),
-                        except: None,
+                        except: s.except,
+                        context: s.context,
                         confirmed_at: timestamp(),
                         revision: self.serial,
                         evidence: s.evidence,
@@ -340,6 +389,12 @@ impl State {
                 }
             }
             Forget { scope, topic } => self.forget(&scope_key(&scope)?, &topic),
+            Pattern(args) => {
+                return self.learn_pattern(
+                    args,
+                    input.context("provide a JSON example on standard input")?,
+                );
+            }
             Withdraw { scope, id } => {
                 let scope = scope_key(&scope)?;
                 ensure!(
@@ -361,22 +416,19 @@ impl State {
                 let policy = self.policy.grant(&topic, share)?;
                 ensure!(!self.paused, "profile paused");
                 ensure!(
-                    !self
-                        .confirmed
-                        .iter()
-                        .any(|p| p.scope == scope && p.topic == topic),
+                    !self.confirmed.iter().any(|p| p.scope == scope
+                        && p.topic == topic
+                        && (p.context.is_none() || p.app == app)),
                     "a confirmed preference already governs this topic. Edit or forget it first"
                 );
                 let line = input.context("provide the observation on standard input")?;
-                let fp = fingerprint(&scope, &line);
+                self.check_new_source(&scope, &id, &line)?;
                 ensure!(
-                    !self.excluded.contains(&fp)
-                        && !self
-                            .excluded
-                            .contains(&digest(format!("source:{scope}:{id}").as_bytes()))
-                        && !self.notes.iter().any(|n| n.scope == scope
-                            && (n.id == id || fingerprint(&scope, &n.line) == fp)),
-                    "repeated or withdrawn observation"
+                    !self.notes.iter().any(|n| n.scope == scope
+                        && n.app == app
+                        && n.topic == topic
+                        && n.pattern.is_some()),
+                    "use the existing contextual topic or a different topic"
                 );
                 self.notes.push(self::Note {
                     scope: scope.clone(),
@@ -387,6 +439,7 @@ impl State {
                     submitted: timestamp(),
                     policy,
                     label: None,
+                    pattern: None,
                 });
                 self.review_new_example(&scope)?;
                 if self.policy.immediate() {
@@ -412,15 +465,28 @@ impl State {
     }
 }
 
-pub(crate) fn preferences(root: &Path, scope: &str, app: &str) -> Result<Vec<Value>> {
+pub(crate) fn preferences(
+    root: &Path,
+    scope: &str,
+    app: &str,
+    context: Option<&str>,
+    condition: Option<&str>,
+) -> Result<Vec<Value>> {
     identifier(app)?;
+    for name in context.into_iter().chain(condition) {
+        identifier(name)?;
+    }
     let Some(mut store) = Store::open(root, false)? else {
         return Ok(vec![]);
     };
     store.change(false, |state| {
-        Ok(state.confirmed.iter()
-            .filter(|p| !state.paused && p.scope == scope && p.app == app)
-            .map(|p| json!({"topic":p.topic, "value":p.value, "except":p.except, "revision":p.revision}))
+        Ok(state
+            .confirmed
+            .iter()
+            .filter(|p| {
+                !state.paused && p.scope == scope && p.app == app && p.applies(context, condition)
+            })
+            .map(Preference::advice)
             .collect())
     })
 }
@@ -434,17 +500,24 @@ fn fresh() -> State {
 
 pub fn run(db: &rusqlite::Connection, root: &Path, cmd: Command) -> Result<()> {
     use Command::*;
-    let input = if matches!(cmd, Set { .. } | Note { .. }) {
+    let input = if matches!(cmd, Set { .. } | Note { .. } | Pattern(_)) {
         Some(read_line()?)
     } else {
         None
     };
     // Serialize automatic collection with the opt-out switch. Actual model
     // reviews stay on the explicit review/tick route, outside this transaction.
-    let guard = matches!(cmd, Note { .. } | Set { .. } | Init | Configure(_) | Pause)
-        .then(|| rusqlite::Transaction::new_unchecked(db, rusqlite::TransactionBehavior::Immediate))
-        .transpose()?;
+    let guard = matches!(
+        cmd,
+        Note { .. } | Pattern(_) | Set { .. } | Init | Configure(_) | Pause
+    )
+    .then(|| rusqlite::Transaction::new_unchecked(db, rusqlite::TransactionBehavior::Immediate))
+    .transpose()?;
     let automatic = crate::memory::ikhnos::automatic::enabled(db, root)?;
+    if let Pattern(args) = &cmd {
+        ensure!(automatic, "automatic collection is off");
+        args.validate_project(root)?;
+    }
     let markdown = matches!(cmd, Command::Show { markdown: true, .. });
     let existing = Store::open(root, false)?;
     let mut data = match existing {
@@ -464,7 +537,11 @@ pub fn run(db: &rusqlite::Connection, root: &Path, cmd: Command) -> Result<()> {
             fresh().apply(cmd, None)?
         }
         None if matches!(cmd, Init)
-            || (automatic && matches!(cmd, Note { .. } | Set { .. } | Pause | Configure(_))) =>
+            || (automatic
+                && matches!(
+                    cmd,
+                    Note { .. } | Pattern(_) | Set { .. } | Pause | Configure(_)
+                )) =>
         {
             // Validate the first operation before creating any private file.
             let mut state = if automatic { fresh() } else { State::default() };
@@ -491,6 +568,9 @@ pub fn run(db: &rusqlite::Connection, root: &Path, cmd: Command) -> Result<()> {
     if markdown {
         println!("# Confirmed preferences\n");
         for p in data["confirmed"].as_array().context("invalid profile")? {
+            if let Some(context) = p["context"].as_str() {
+                println!("Context {context} · evidence {}", p["evidence"]);
+            }
             println!(
                 "- **{}** for {} · revision {}\n\n      {}\n      Source: {}\n      Exception: {}\n",
                 p["topic"].as_str().unwrap_or_default(),

@@ -94,6 +94,325 @@ impl Owner {
 const START: &[&str] = &["ikhnos", "start", "Projects/work", "--app", "desk"];
 const AUTOMATIC: &[&str] = &["ikhnos", "automatic", "status"];
 
+const PATTERN: &[&str] = &["--app", "desk", "--context", "review"];
+const PRIVATE_REVIEW: &[&str] = &["--context", "review", "--condition", "internal"];
+
+#[test]
+fn pattern_extraction_keeps_qualifications_and_conflicts_are_local() {
+    let w = Owner::create(&["init", "desk", "--apply"]);
+    let add = |app: &str, id: &str, example: &str, ok: bool| {
+        w.call(
+            &[
+                "pattern",
+                "Projects/work",
+                id,
+                "layout",
+                "--app",
+                app,
+                "--context",
+                "review",
+            ],
+            &serde_json::json!({"example":example}).to_string(),
+            ok,
+        )
+    };
+    let show = || w.get(&["show", "Projects/work"]);
+    let current = |app: &str| {
+        show()["suggestions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|s| s["app"] == app)
+            .unwrap()["id"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    };
+    add(
+        "desk",
+        "noise",
+        "The second example said I prefer something",
+        false,
+    );
+    assert!(!w.root().join("private").exists());
+    add(
+        "desk",
+        "one",
+        "I prefer no chart unless coverage is 95%.",
+        true,
+    );
+    add(
+        "desk",
+        "two",
+        "My preference is no chart unless coverage is 95%.",
+        true,
+    );
+    let prior = current("desk");
+    add("other", "three", "I want the chart first.", true);
+    add("other", "four", "I prefer the chart first.", true);
+    assert_eq!(current("desk"), prior);
+    let second = current("other");
+    assert_eq!(
+        add("desk", "contra", "I want all charts included.", true)["conflict"],
+        true
+    );
+    w.get(&["withdraw", "Projects/work", "contra"]);
+    w.call(&["confirm", "Projects/work", &prior], "", false);
+    w.get(&["confirm", "Projects/work", &second]);
+    w.get(&["confirm", "Projects/work", &current("desk")]);
+    let read = |app: &str| {
+        w.read(&[
+            "ikhnos",
+            "start",
+            "Projects/work",
+            "--app",
+            app,
+            "--context",
+            "review",
+        ])
+    };
+    assert_eq!(
+        read("desk")["preferences"][0]["value"],
+        "no chart unless coverage is 95%"
+    );
+    assert_eq!(read("other")["preferences"][0]["value"], "the chart first");
+    add("desk", "later", "I prefer a diagram instead.", true);
+    assert_eq!(read("desk")["preferences"], serde_json::json!([]));
+    assert_eq!(read("other")["preferences"][0]["value"], "the chart first");
+}
+
+#[test]
+fn pattern_sources_are_never_offered_to_an_adapter_or_merged_with_a_generic_label() {
+    let w = Owner::create(&["init", "desk", "--apply"]);
+    let invalid = &[
+        "pattern",
+        "Projects/work",
+        "first",
+        "detail",
+        "--app",
+        "desk",
+        "--context",
+        "review",
+    ];
+    for input in [
+        r#"{"example":"I prefer a heading.","share":true}"#,
+        r#"{"example":"I prefer a heading.","except":"Two words"}"#,
+        r#"{"example":"I prefer a heading.","value":"invalid\nline"}"#,
+    ] {
+        w.call(invalid, input, false);
+    }
+    assert!(!w.root().join("private").exists());
+    w.call(invalid, r#"{"example":"I prefer a heading."}"#, true);
+    w.call(
+        &["note", "Projects/work", "mixed", "detail", "--app", "desk"],
+        "Keep concise.",
+        false,
+    );
+    w.get(&["configure", "on-demand"]);
+    let status = w.get(&["review", "Projects/work"]);
+    assert!(status["last_review"].is_null());
+    assert_eq!(status["observations"], 1);
+}
+
+fn pattern(w: &Owner, id: &str, options: &[&str], example: &str, value: &str, ok: bool) -> Value {
+    let input = serde_json::json!({"example":example,"value":value,"except":"external"});
+    w.call(
+        &[&["pattern", "Projects/work", id, "ordering"][..], options].concat(),
+        &input.to_string(),
+        ok,
+    )
+}
+
+#[test]
+fn owner_patterns_require_independent_examples_and_exact_context() {
+    let w = Owner::create(&["init", "desk", "--apply"]);
+    let value = "Start with the unresolved decision";
+    let first = pattern(
+        &w,
+        "a",
+        PATTERN,
+        "Show the open decision first.",
+        value,
+        true,
+    );
+    assert_eq!(first["suggestion_ready"], false);
+    pattern(
+        &w,
+        "copy",
+        PATTERN,
+        "SHOW the open decision first!",
+        value,
+        false,
+    );
+    let second = pattern(
+        &w,
+        "b",
+        PATTERN,
+        "Please lead with the remaining question.",
+        value,
+        true,
+    );
+    assert_eq!(second["suggestion_ready"], true);
+    let candidate = w.get(&["show", "Projects/work"])["suggestions"][0].clone();
+    assert_eq!(candidate["context"], "review");
+    assert_eq!(candidate["except"], "external");
+    let request = [START, PRIVATE_REVIEW].concat();
+    assert_eq!(w.read(&request)["preferences"], serde_json::json!([]));
+    w.get(&[
+        "confirm",
+        "Projects/work",
+        candidate["id"].as_str().unwrap(),
+    ]);
+    let output = w.read(&request);
+    let advice = &output["preferences"][0];
+    assert_eq!(advice["value"], value);
+    assert_eq!(advice["evidence"], serde_json::json!(["a", "b"]));
+    assert_eq!(advice["except"], "external");
+    assert_eq!(advice["context"], "review");
+    assert_eq!(output["action_authorized"], false);
+    assert!(!output.to_string().contains("remaining question"));
+    for args in [
+        START.to_vec(),
+        [START, &["--context", "review"]].concat(),
+        [START, &["--context", "review", "--condition", "external"]].concat(),
+        [START, &["--context", "draft", "--condition", "internal"]].concat(),
+        [
+            &["ikhnos", "start", "Projects/work", "--app", "other"][..],
+            PRIVATE_REVIEW,
+        ]
+        .concat(),
+        [
+            &["ikhnos", "start", "Projects/other", "--app", "desk"][..],
+            PRIVATE_REVIEW,
+        ]
+        .concat(),
+    ] {
+        assert_eq!(w.read(&args)["preferences"], serde_json::json!([]));
+    }
+    assert!(w.get(&["preview", "Projects/work", "desk", "ordering"])["preference"].is_null());
+    w.get(&["pause"]);
+    assert_eq!(w.read(&request)["preferences"], serde_json::json!([]));
+    pattern(
+        &w,
+        "c",
+        PATTERN,
+        "Please close with questions.",
+        "Close with questions",
+        false,
+    );
+    w.get(&["resume"]);
+    let conflict = pattern(
+        &w,
+        "c",
+        PATTERN,
+        "Please close with questions.",
+        "Close with questions",
+        true,
+    );
+    assert_eq!(conflict["conflict"], true);
+    assert_eq!(w.read(&request)["preferences"], serde_json::json!([]));
+    w.call(
+        &[
+            "confirm",
+            "Projects/work",
+            candidate["id"].as_str().unwrap(),
+        ],
+        "",
+        false,
+    );
+    for options in [
+        &["--app", "else", "--context", "review", "--supersedes", "a"][..],
+        &["--app", "desk", "--context", "draft", "--supersedes", "b"],
+    ] {
+        pattern(
+            &w,
+            "replacement",
+            options,
+            "End with questions.",
+            "Close with questions",
+            false,
+        );
+    }
+    let replace = [PATTERN, &["--supersedes", "a", "--supersedes", "b"]].concat();
+    let resolved = pattern(
+        &w,
+        "d",
+        &replace,
+        "End with unanswered points.",
+        "Close with questions",
+        true,
+    );
+    assert_eq!(resolved["suggestion_ready"], true);
+    assert_eq!(resolved["conflict"], false);
+    let show = w.get(&["show", "Projects/work"]);
+    assert_eq!(
+        show["suggestions"][0]["evidence"],
+        serde_json::json!(["c", "d"])
+    );
+    assert!(!show.to_string().contains("remaining question"));
+    w.get(&[
+        "confirm",
+        "Projects/work",
+        show["suggestions"][0]["id"].as_str().unwrap(),
+    ]);
+    assert_eq!(
+        w.read(&request)["preferences"][0]["value"],
+        "Close with questions"
+    );
+    w.get(&["withdraw", "Projects/work", "d"]);
+    assert_eq!(w.read(&request)["preferences"], serde_json::json!([]));
+    pattern(
+        &w,
+        "again",
+        PATTERN,
+        "Show the open decision first.",
+        value,
+        false,
+    );
+}
+
+#[test]
+fn pattern_collection_obeys_opt_out_policy_exceptions_and_dismissal() {
+    let w = Owner::new();
+    pattern(&w, "one", PATTERN, "First line", "Outline the risks", false);
+    assert!(!w.root().join("private").exists());
+    w.read(&["ikhnos", "automatic", "on"]);
+    w.get(&["configure", "on-demand"]);
+    pattern(&w, "one", PATTERN, "First line", "Outline the risks", false);
+    w.get(&["configure", "automatic"]);
+    pattern(&w, "one", PATTERN, "First line", "Outline the risks", true);
+    let body = r#"{"example":"Another line","value":"Outline the risks"}"#;
+    let second = w.call(
+        &[
+            &["pattern", "Projects/work", "two", "ordering"][..],
+            PATTERN,
+        ]
+        .concat(),
+        body,
+        true,
+    );
+    assert_eq!(second["conflict"], true);
+    w.get(&["withdraw", "Projects/work", "two"]);
+    pattern(
+        &w,
+        "three",
+        PATTERN,
+        "Show risks first",
+        "Outline the risks",
+        true,
+    );
+    let show = w.get(&["show", "Projects/work"]);
+    w.get(&[
+        "dismiss",
+        "Projects/work",
+        show["suggestions"][0]["id"].as_str().unwrap(),
+    ]);
+    pattern(&w, "one", PATTERN, "First line", "Outline the risks", false);
+    w.read(&["ikhnos", "automatic", "off"]);
+    pattern(&w, "four", PATTERN, "New line", "Outline the risks", false);
+    assert_eq!(w.get(&["status"])["observations"], 0);
+}
+
 #[test]
 fn new_solo_connections_review_examples_locally_and_only_recall_confirmed_advice() {
     let w = Owner::create(&["open", "desk", "--apply"]);

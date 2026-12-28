@@ -23,6 +23,12 @@ pub struct Start {
     /// Current private app. Only confirmed preferences for this app are returned.
     #[arg(long)]
     app: String,
+    /// Exact activity identifier for confirmed contextual preferences
+    #[arg(long)]
+    context: Option<String>,
+    /// Actual condition. Omit when unknown to withhold advice with exceptions.
+    #[arg(long, requires = "context")]
+    condition: Option<String>,
     /// Look for this subject within the same project
     #[arg(long)]
     topic: Option<String>,
@@ -224,7 +230,13 @@ pub(super) fn start(db: &mut Connection, root: &Path, args: Start) -> Result<()>
     );
     let evidence = handoff(&tx, root, &key, &args, setting.after_event)?;
     let guides = reader::project_guides(root, &scope, args.topic.as_deref())?;
-    let preferences = profile::preferences(root, &key, &args.app)?;
+    let preferences = profile::preferences(
+        root,
+        &key,
+        &args.app,
+        args.context.as_deref(),
+        args.condition.as_deref(),
+    )?;
     tx.commit()?;
     println!(
         "{}",
