@@ -1,0 +1,244 @@
+// Copyright (C) 2026 Micah Robertson
+// SPDX-License-Identifier: MIT
+
+use serde_json::Value;
+use std::{fs, path::Path, process::Command};
+
+const START: &[&str] = &["ikhnos", "start", "Projects/shop", "--app", "editor"];
+const STATUS: &[&str] = &["ikhnos", "automatic", "status"];
+
+fn run(root: &Path, args: &[&str], success: bool) -> String {
+    let base = if root.join(".okhema").is_dir() {
+        root.parent().unwrap()
+    } else {
+        root
+    };
+    let output = Command::new(env!("CARGO_BIN_EXE_okhema"))
+        .current_dir(root)
+        .env(
+            "OKHEMA_PROFILE_HOME",
+            base.canonicalize().unwrap().join("isolated-profile"),
+        )
+        .args(args)
+        .output()
+        .unwrap();
+    assert_eq!(
+        output.status.success(),
+        success,
+        "{args:?} {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    if !success {
+        assert!(output.stdout.is_empty());
+        assert!(!String::from_utf8_lossy(&output.stderr).contains("Wax pencil"));
+    }
+    String::from_utf8(output.stdout).unwrap()
+}
+
+fn json(root: &Path, args: &[&str]) -> Value {
+    serde_json::from_str(&run(root, args, true)).unwrap()
+}
+
+fn checkpoint(w: &Path, job: &str, scope: &str) {
+    run(
+        w,
+        &[
+            "work",
+            "claim",
+            job,
+            "writer",
+            scope,
+            "--brief",
+            "Badge materials",
+        ],
+        true,
+    );
+    fs::write(
+        w.join(format!("Ikhnos/Handoffs/{job}.md")),
+        "Paper labels smeared. Wax pencil passed the water test.\n\n## Next\nHold printing.",
+    )
+    .unwrap();
+    run(w, &["work", "checkpoint", job, "writer", "checked"], true);
+}
+
+#[test]
+fn automatic_start_reuses_exact_evidence_and_never_falls_back_on_conflict() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    let preview = run(dir, &["init", "desk", "--preview"], true);
+    assert!(preview.contains("Automatic Ikhnos on") && preview.contains("--no-ikhnos"));
+    assert!(!dir.join("desk").exists());
+    run(dir, &["init", "desk", "--apply"], true);
+    let root = dir.join("desk");
+    let w = root.as_path();
+    let instructions = fs::read_to_string(w.join("SOUL.md")).unwrap();
+    assert!(instructions.contains("ikhnos start SCOPE --app APP"));
+    assert!(instructions.contains("ikhnos automatic off"));
+    assert!(instructions.contains("profile note SCOPE ID TOPIC --app APP"));
+    fs::create_dir(w.join("Projects/shop")).unwrap();
+    fs::write(
+        w.join("Projects/shop/STATUS.md"),
+        "# Materials\nWater test results\nKeep on hold.",
+    )
+    .unwrap();
+    fs::write(w.join("Projects/shop/extra.md"), "Not a guide").unwrap();
+    checkpoint(w, "proof", "Projects/shop");
+    let result = json(w, &[START, &["--topic", "water test"]].concat());
+    assert_eq!(result["evidence"]["job"], "proof");
+    assert_eq!(result["evidence"]["state"], "active");
+    assert_eq!(result["evidence"]["action_authorized"], false);
+    assert_eq!(result["evidence"]["sha256"].as_str().unwrap().len(), 64);
+    assert!(
+        result["evidence"]["handoff"]
+            .as_str()
+            .unwrap()
+            .contains("Hold printing")
+    );
+    assert_eq!(result["project_guides"][0]["match_line"], 2);
+    assert_eq!(
+        result["project_guides"][0]["source"],
+        "Projects/shop/STATUS.md"
+    );
+    assert!(!result.to_string().contains("extra.md"));
+    assert!(!w.join(".okhema/memory").exists());
+    assert!(!w.join(".okhema/profile-receipt").exists());
+    let elsewhere = json(w, &["ikhnos", "start", "Projects/other", "--app", "editor"]);
+    assert!(elsewhere["evidence"].is_null());
+    assert_eq!(elsewhere["project_guides"], serde_json::json!([]));
+    let alias = w.join("Projects/shop/README.md");
+    fs::hard_link(w.join("Projects/shop/extra.md"), &alias).unwrap();
+    run(w, START, false);
+    fs::remove_file(alias).unwrap();
+    for scope in [
+        "Projects",
+        "Projects/shop/Private",
+        "Projects/../outside",
+        "Systems/private",
+    ] {
+        run(w, &["ikhnos", "start", scope, "--app", "editor"], false);
+    }
+    run(w, &["work", "note", "proof", "other", "Hold"], true);
+    run(w, START, false);
+    run(
+        w,
+        &["work", "checkpoint", "proof", "writer", "reconciled"],
+        true,
+    );
+    run(w, &["work", "done", "proof", "writer", "tested"], true);
+    let done = json(w, START);
+    assert_eq!(done["evidence"]["state"], "done");
+    assert_eq!(done["evidence"]["source"], "Ikhnos/Handoffs/done/proof.md");
+    fs::write(w.join("Ikhnos/Handoffs/done/proof.md"), "Changed").unwrap();
+    run(w, START, false);
+    checkpoint(w, "next", "Projects/shop");
+    run(
+        w,
+        &["memory", "enable", "shop", "next", "--limits", "Draft only"],
+        true,
+    );
+    assert_eq!(json(w, START)["evidence"]["limits"], "Draft only");
+    run(w, &["memory", "off", "shop"], true);
+    run(w, START, false);
+    run(w, &["work", "done", "next", "writer", "checked"], true);
+    run(w, START, false);
+    checkpoint(w, "third", "Projects/shop");
+    run(w, START, false);
+}
+
+#[test]
+fn old_work_and_mixed_jobs_never_gain_automatic_visibility() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    run(dir, &["setup", "desk", "--apply"], true);
+    let root = dir.join("desk");
+    let w = root.as_path();
+    assert_eq!(json(w, STATUS)["enabled"], true);
+    run(w, &["ikhnos", "automatic", "off"], true);
+    checkpoint(w, "prior", "Projects/shop");
+    assert_eq!(json(w, START)["enabled"], false);
+    run(w, &["ikhnos", "automatic", "on"], true);
+    assert!(json(w, START)["evidence"].is_null());
+    run(w, &["work", "done", "prior", "writer", "checked"], true);
+    run(
+        w,
+        &[
+            "work",
+            "claim",
+            "mixed",
+            "writer",
+            "Projects/shop",
+            "Projects/other",
+            "--brief",
+            "joint draft",
+        ],
+        true,
+    );
+    run(w, START, false);
+    run(
+        w,
+        &[
+            "work",
+            "release",
+            "mixed",
+            "writer",
+            "Projects/other",
+            "verified",
+        ],
+        true,
+    );
+    run(w, START, false);
+}
+
+#[test]
+fn opt_out_survives_instruction_refresh_and_shared_installations_stay_disconnected() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    assert!(run(dir, &["setup", "plain", "--no-ikhnos"], true).contains("\"no_ikhnos\": true"));
+    for args in [
+        &["open", "quiet", "--no-ikhnos", "--apply"][..],
+        &["setup", "plain", "--no-ikhnos", "--apply"],
+        &[
+            "setup",
+            "team",
+            "--answers",
+            r#"{"level":"team"}"#,
+            "--apply",
+        ],
+        &[
+            "setup",
+            "operations",
+            "--answers",
+            r#"{"level":"operations"}"#,
+            "--apply",
+        ],
+    ] {
+        run(dir, args, true);
+        let w = dir.join(args[1]);
+        assert_eq!(json(&w, STATUS)["enabled"], false);
+        if args[1] == "quiet" {
+            run(dir, args, true);
+            assert_eq!(json(&w, STATUS)["enabled"], false);
+        }
+        if args[1] == "plain" {
+            let review = json(&w, &["update-plan", "--instructions"]);
+            run(
+                &w,
+                &[
+                    "upgrade",
+                    "--instructions",
+                    "--plan",
+                    review["sha256"].as_str().unwrap(),
+                ],
+                true,
+            );
+            assert_eq!(json(&w, STATUS)["enabled"], false);
+        }
+        assert!(!w.join(".okhema/ikhnos/automatic.json").exists());
+        assert!(!w.join(".okhema/profile-receipt").exists());
+    }
+    let adopted = dir.join("adopted");
+    fs::create_dir(&adopted).unwrap();
+    run(dir, &["attach", "adopted", "--apply"], true);
+    assert_eq!(json(&adopted, STATUS)["enabled"], false);
+    run(&adopted, &["ikhnos", "automatic", "on"], false);
+}

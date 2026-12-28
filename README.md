@@ -9,7 +9,7 @@
 
 # A workspace that outlasts your tools
 
-**Okhema is a local, modular workspace for your projects, apps and AI agents.** Change your editor, switch models or bring in a new agent. The work stays where you put it, along with the decisions you made and the methods you’ve refined.
+**Okhema is a local, modular workspace for your projects, apps and AI agents.** Change your editor, switch models or bring in a new agent. The work stays where you put it, along with the decisions you made and the methods you’ve refined. [Set up with your agent](#install).
 
 The name comes from [ὄχημα](https://atlas.perseus.tufts.edu/dictionaries/entry/urn%3Acite2%3Ascaife-viewer%3Adictionaries.v1%3Alsj-n76213/), Ancient Greek for *vehicle*. The Neoplatonists wrote of a *vehicle of the soul*. Okhema carries your way of working from one generation of tools to the next.
 
@@ -30,7 +30,7 @@ The name comes from [ὄχημα](https://atlas.perseus.tufts.edu/dictionaries/e
 | [See decisions in context](docs/memory.md#see-decisions-in-context) | Read selected notes and handoffs on a timeline with links to sources and corrections. |
 | [Find earlier decisions](docs/memory.md#find-earlier-decisions) | Find earlier jobs by project, date or title and follow changes in ownership. |
 | [Choose what apps learn](docs/memory.md#choose-what-apps-learn) | Preview a project preference for an approved app. Add exceptions or withdraw it. |
-| [Review preferences](docs/memory.md#review-preferences) | Turn selected observations into suggestions on demand or with your own timer. Cap paid model use. |
+| [Review preferences](docs/memory.md#review-preferences) | Let offline rules suggest preferences from examples you approve. Decide what to keep. |
 | [Search by meaning](docs/memory.md#search-by-meaning) | Use an optional local model to find related wording in a selected handoff. |
 | [Find the original words](docs/memory.md#find-the-original-words) | Search local files down to the line and see which results have gone stale. |
 | [Verify a handoff](docs/memory.md#verify-a-handoff) | Check the saved revision and see when a later note calls a decision into question. |
@@ -68,17 +68,17 @@ The name comes from [ὄχημα](https://atlas.perseus.tufts.edu/dictionaries/e
 
 Keep active work in **Projects**. **Systems** holds the skills and routines that projects share. **Deliverables** keeps finished work easy to find. **Storage** keeps the heavier archives and caches out of your way.
 
-**Ikhnos** takes its name from [ἴχνος](https://atlas.perseus.tufts.edu/dictionaries/entry/urn%3Acite2%3Ascaife-viewer%3Adictionaries.v1%3Alsj-n51530/), Ancient Greek for a *footprint* or *trace*. It holds handoffs and optional project memory so you can retrace the decisions behind the work.
+**Ikhnos** takes its name from [ἴχνος](https://atlas.perseus.tufts.edu/dictionaries/entry/urn%3Acite2%3Ascaife-viewer%3Adictionaries.v1%3Alsj-n51530/), Ancient Greek for a *footprint* or *trace*. It keeps project handoffs so you can retrace the decisions behind the work.
 
 ## [Memory you can read and correct](docs/memory.md)
 
-**Keep the reasoning, even when the conversation is gone.** Choose the notes Ikhnos should include. Follow a correction to the decision it replaced, then open the original wording. A person can explore the timeline and an agent can read the same material as structured data.
+**Pick up a project without replaying the conversation.** In a private session, your agent can find the project guides, check the latest handoff and see the preferences you confirmed for that app. Follow corrections back to their sources on a [local timeline](docs/reader.md).
 
 [![Selected observations can lead to suggestions for a private profile. You choose what to keep.](docs/media/reflection.svg)](docs/memory.md)
 
-With an optional private profile, you can preview the preferences a connected app may request for a project. Inspect the source, make an exception or withdraw a preference at any time.
+**New private Solo workspaces created from this source start with [automatic pickup](docs/memory.md#automatic-pickup) and offline review enabled.** Your agent can submit individual examples you approve. You decide which suggestions to keep, correct or withdraw. No chat import, timer or model is needed.
 
-**Reflection starts off.** Turn it on for a single review or run it in batches with a timer. Built-in rules work offline. A trusted adapter can use a local or hosted model. You decide what it can review, how much it can spend and which suggestions to keep.
+Choose `--no-ikhnos` during setup or run `okhema ikhnos automatic off` later. Existing workspaces keep their settings.
 
 ## [Bring your tools to the same project](docs/walkthrough.md)
 
@@ -120,11 +120,9 @@ Okhema grew out of daily work across multiple machines, with agents sharing proj
 
 Give your agent one request.
 
-> Set up https://github.com/skigsy/Okhema as my local workspace. Reuse my existing workspace if I have one and verify that a fresh session can pick up the work.
+> Set up https://github.com/skigsy/Okhema for me. Reuse my existing workspace and settings if I have one. Otherwise, build from this repository and create a private Solo workspace. Verify that a fresh session can pick up the work.
 
-The agent can handle the native install and check the connection. You choose which projects, apps and optional services to connect.
-
-[Download Okhema 1.1.0](https://github.com/skigsy/Okhema/releases/tag/v1.1.0) for Windows x64, Linux x64 or ARM64, and Intel Mac. On Apple silicon, use the [1.0.0 installer](https://github.com/skigsy/Okhema/blob/v1.0.0/INSTALL.md) while the native 1.1.0 download is pending.
+[Build from source](INSTALL.md#install-the-command) for automatic pickup. The [1.1.0 downloads](INSTALL.md#packaged-downloads) use named selections and leave reflection off by default.
 
 [Setup guide](INSTALL.md) · [All guides](docs/guides.md)
 

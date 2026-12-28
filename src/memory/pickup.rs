@@ -44,9 +44,29 @@ fn selections(
         ensure!(!jobs.contains(&job), "use one scope per job");
         jobs.push(job);
     }
-    // A second name can carry different limits, even when paused. Never pick a winner.
-    check_dir(dir)?;
     let mut selected: Vec<_> = jobs.iter().map(|_| None).collect();
+    visit_references(dir, workspace, |item, bytes| {
+        if let Some(i) = jobs.iter().position(|job| *job == item.job) {
+            ensure!(
+                selected[i].is_none(),
+                "multiple selections for this job. Review their limits"
+            );
+            selected[i] = Some((item, bytes));
+        }
+        Ok(())
+    })?;
+    selected
+        .into_iter()
+        .collect::<Option<Vec<_>>>()
+        .context("missing selection. Keep current holds in force")
+}
+
+pub(super) fn visit_references(
+    dir: &Path,
+    workspace: &str,
+    mut visit: impl FnMut(Reference, Vec<u8>) -> Result<()>,
+) -> Result<()> {
+    check_dir(dir)?;
     for entry in fs::read_dir(dir)? {
         let path = entry?.path();
         if !path
@@ -65,29 +85,12 @@ fn selections(
             item.workspace == workspace,
             "reference belongs to another workspace"
         );
-        if let Some(i) = jobs.iter().position(|job| *job == item.job) {
-            ensure!(
-                selected[i].is_none(),
-                "multiple selections for this job. Review their limits"
-            );
-            selected[i] = Some((item, bytes));
-        }
+        visit(item, bytes)?;
     }
-    selected
-        .into_iter()
-        .collect::<Option<Vec<_>>>()
-        .context("missing selection. Keep current holds in force")
+    Ok(())
 }
 
-pub(super) fn read(
-    db: &Connection,
-    root: &Path,
-    dir: &Path,
-    workspace: &str,
-    scope: &str,
-    with: &[String],
-    query: Option<(&str, Option<&str>)>,
-) -> Result<Value> {
+pub(super) fn validate(query: Option<(&str, Option<&str>)>) -> Result<()> {
     if let Some((words, alternate)) = query {
         ensure!(
             !words.trim().is_empty() && words.chars().count() <= 256,
@@ -100,6 +103,19 @@ pub(super) fn read(
             );
         }
     }
+    Ok(())
+}
+
+pub(super) fn read(
+    db: &Connection,
+    root: &Path,
+    dir: &Path,
+    workspace: &str,
+    scope: &str,
+    with: &[String],
+    query: Option<(&str, Option<&str>)>,
+) -> Result<Value> {
+    validate(query)?;
     let before = selections(db, root, dir, workspace, scope, with)?;
     let mut results = Vec::new();
     for (item, _) in &before {
@@ -128,22 +144,31 @@ pub(super) fn read(
         let stamp = receipt(db, &item.job, &bytes)?;
         describe(result, item, stamp);
     }
-    if let Some((topic, alternate)) = query {
-        let (today, until): (String, String) =
-            db.query_row("SELECT date('now'), date('now','+14 days')", [], |row| {
-                Ok((row.get(0)?, row.get(1)?))
-            })?;
-        if let Some(check) = context::check(&results, topic, &today, &until) {
-            results[0].meta["check"] = check;
-        }
-        if let Some(other) = alternate {
-            results[0].meta["search"] = context::search(&results, topic, other, &today);
-        }
-    }
+    annotate(db, &mut results, query)?;
     let mut records = results.into_iter().map(recall::Evidence::finish);
     let mut primary = records.next().context("missing primary selection")?;
     if !with.is_empty() {
         primary["related"] = Value::Array(records.collect());
     }
     Ok(primary)
+}
+
+pub(super) fn annotate(
+    db: &Connection,
+    results: &mut [recall::Evidence],
+    query: Option<(&str, Option<&str>)>,
+) -> Result<()> {
+    if let Some((topic, alternate)) = query {
+        let (today, until): (String, String) =
+            db.query_row("SELECT date('now'), date('now','+14 days')", [], |row| {
+                Ok((row.get(0)?, row.get(1)?))
+            })?;
+        if let Some(check) = context::check(results, topic, &today, &until) {
+            results[0].meta["check"] = check;
+        }
+        if let Some(other) = alternate {
+            results[0].meta["search"] = context::search(results, topic, other, &today);
+        }
+    }
+    Ok(())
 }

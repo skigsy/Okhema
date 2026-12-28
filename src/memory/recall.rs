@@ -11,10 +11,10 @@ use std::path::Path;
 
 use crate::{effect, handoff};
 
-fn revision(db: &Connection, job: &str) -> Result<i64> {
+fn revision(db: &Connection, job: &str, event: &str) -> Result<i64> {
     Ok(db.query_row(
-        "SELECT coalesce(max(rowid), 0) FROM events WHERE job=? AND action='checkpoint'",
-        [job],
+        "SELECT coalesce(max(rowid), 0) FROM events WHERE job=? AND action=?",
+        [job, event],
         |row| row.get(0),
     )?)
 }
@@ -37,7 +37,11 @@ impl Evidence {
 }
 
 pub(super) fn read(db: &Connection, root: &Path, job: &str) -> Result<Evidence> {
-    let checkpoint = revision(db, job)?;
+    verified(db, root, job, false)
+}
+
+pub(super) fn verified(db: &Connection, root: &Path, job: &str, done: bool) -> Result<Evidence> {
+    let checkpoint = revision(db, job, if done { "done" } else { "checkpoint" })?;
     ensure!(checkpoint != 0, "no work checkpoint yet for {job}");
     // Notes have no digest. Their text can change the next step or add a hold.
     // Use ledger order even when the checkpoint and the note share a timestamp.
@@ -55,14 +59,19 @@ pub(super) fn read(db: &Connection, root: &Path, job: &str) -> Result<Evidence> 
                 EXISTS(SELECT 1 FROM events later WHERE later.job=j.id
                        AND later.rowid>e.rowid AND later.digest<>e.digest), j.brief
          FROM jobs j JOIN events e ON j.id=e.job
-         WHERE j.id=? AND j.state='active' AND e.rowid=?",
-            (job, checkpoint),
+         WHERE j.id=? AND j.state=? AND e.rowid=?",
+            (job, if done { "done" } else { "active" }, checkpoint),
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
         )
         .context("Memory only resumes active work. Check work show for job history.")?;
     let expected =
         expected.context("checkpoint has no handoff. Check the original and any holds")?;
-    let source = handoff::active(root, job)?;
+    let source = if done {
+        super::check_dir(&root.join(handoff::dir(root)?).join("done"))?;
+        handoff::archived(root, job)?
+    } else {
+        handoff::active(root, job)?
+    };
     super::check_dir(&root.join(handoff::dir(root)?))?;
     let bytes = super::read_file(&root.join(&source), 128 * 1024)?;
     ensure!(

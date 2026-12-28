@@ -21,7 +21,7 @@ use store::Store;
 
 #[derive(clap::Subcommand)]
 pub enum Command {
-    /// Create a local personal profile. Reflection starts off.
+    /// Create a local personal profile explicitly, using this workspace's defaults
     Init,
     /// Inspect mode, spending and last review without exposing preferences
     Status,
@@ -379,7 +379,7 @@ impl State {
                     "repeated or withdrawn observation"
                 );
                 self.notes.push(self::Note {
-                    scope,
+                    scope: scope.clone(),
                     id,
                     topic,
                     app,
@@ -388,6 +388,17 @@ impl State {
                     policy,
                     label: None,
                 });
+                self.review_new_example(&scope)?;
+                if self.policy.immediate() {
+                    let latest = self.notes.last().context("missing observation")?;
+                    let ready = self
+                        .suggestions(&scope)
+                        .iter()
+                        .any(|s| s.app == latest.app && s.topic == latest.topic);
+                    let mut report = self.status();
+                    report["suggestion_ready"] = ready.into();
+                    return Ok(report);
+                }
             }
             Configure(policy) => self.configure(policy)?,
             Reconcile {
@@ -401,29 +412,82 @@ impl State {
     }
 }
 
-pub fn run(root: &Path, cmd: Command) -> Result<()> {
-    let init = matches!(cmd, Command::Init);
-    let Some(mut store) = Store::open(root, init)? else {
-        ensure!(
-            matches!(cmd, Command::Status),
-            "profile disconnected. An owner can opt in with profile init"
-        );
-        println!("{}", json!({"enabled":false,"mode":"off"}));
-        return Ok(());
+pub(crate) fn preferences(root: &Path, scope: &str, app: &str) -> Result<Vec<Value>> {
+    identifier(app)?;
+    let Some(mut store) = Store::open(root, false)? else {
+        return Ok(vec![]);
     };
+    store.change(false, |state| {
+        Ok(state.confirmed.iter()
+            .filter(|p| !state.paused && p.scope == scope && p.app == app)
+            .map(|p| json!({"topic":p.topic, "value":p.value, "except":p.except, "revision":p.revision}))
+            .collect())
+    })
+}
+
+fn fresh() -> State {
+    State {
+        policy: Policy::automatic(),
+        ..State::default()
+    }
+}
+
+pub fn run(db: &rusqlite::Connection, root: &Path, cmd: Command) -> Result<()> {
+    use Command::*;
+    let input = if matches!(cmd, Set { .. } | Note { .. }) {
+        Some(read_line()?)
+    } else {
+        None
+    };
+    // Serialize automatic collection with the opt-out switch. Actual model
+    // reviews stay on the explicit review/tick route, outside this transaction.
+    let guard = matches!(cmd, Note { .. } | Set { .. } | Init | Configure(_) | Pause)
+        .then(|| rusqlite::Transaction::new_unchecked(db, rusqlite::TransactionBehavior::Immediate))
+        .transpose()?;
+    let automatic = crate::memory::ikhnos::automatic::enabled(db, root)?;
     let markdown = matches!(cmd, Command::Show { markdown: true, .. });
-    let data = match cmd {
-        Command::Tick => reflection::review(&mut store, None)?,
-        Command::Review { scope } => reflection::review(&mut store, Some(scope_key(&scope)?))?,
-        _ => {
-            let input = if matches!(cmd, Command::Set { .. } | Command::Note { .. }) {
-                Some(read_line()?)
-            } else {
-                None
-            };
-            store.change(init, |state| state.apply(cmd, input))?
+    let existing = Store::open(root, false)?;
+    let mut data = match existing {
+        Some(mut store) => match cmd {
+            Init => bail!("profile already initialized"),
+            Tick => reflection::review(&mut store, None)?,
+            Review { scope } => reflection::review(&mut store, Some(scope_key(&scope)?))?,
+            _ => store.change(false, |state| {
+                ensure!(
+                    automatic || !matches!(cmd, Note { .. }) || !state.policy.immediate(),
+                    "automatic collection is off"
+                );
+                state.apply(cmd, input)
+            })?,
+        },
+        None if automatic && matches!(cmd, Status | Show { .. } | Preview { .. }) => {
+            fresh().apply(cmd, None)?
         }
+        None if matches!(cmd, Init)
+            || (automatic && matches!(cmd, Note { .. } | Set { .. } | Pause | Configure(_))) =>
+        {
+            // Validate the first operation before creating any private file.
+            let mut state = if automatic { fresh() } else { State::default() };
+            // The first observation can already produce a review receipt.
+            state.nonce = db.query_row("SELECT lower(hex(randomblob(16)))", [], |r| r.get(0))?;
+            let result = state.apply(cmd, input)?;
+            Store::open(root, true)?
+                .context("failed to initialize profile")?
+                .change(true, |initial| {
+                    *initial = state;
+                    Ok(result)
+                })?
+        }
+        None if matches!(cmd, Status) => json!({"enabled":false,"mode":"off"}),
+        None => bail!("profile disconnected. An owner can opt in with profile init"),
     };
+    if let Some(tx) = guard {
+        tx.commit()?;
+    }
+    if data.get("mode").is_some() {
+        data["automatic_active"] =
+            (automatic && data["mode"] == "automatic" && data["paused"] == false).into();
+    }
     if markdown {
         println!("# Confirmed preferences\n");
         for p in data["confirmed"].as_array().context("invalid profile")? {

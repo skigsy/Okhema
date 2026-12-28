@@ -13,9 +13,16 @@ struct Owner(tempfile::TempDir);
 
 impl Owner {
     fn new() -> Self {
+        Self::create(&["init", "desk", "--no-ikhnos", "--apply"])
+    }
+    fn create(args: &[&str]) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let out = Command::new(env!("CARGO_BIN_EXE_okhema"))
-            .args(["init", "desk", "--apply"])
+            .env(
+                "OKHEMA_PROFILE_HOME",
+                dir.path().canonicalize().unwrap().join("private"),
+            )
+            .args(args)
             .current_dir(dir.path())
             .output()
             .unwrap();
@@ -30,13 +37,15 @@ impl Owner {
         self.0.path()
     }
     fn call(&self, args: &[&str], line: &str, success: bool) -> Value {
+        self.invoke(&[&["profile"][..], args].concat(), line, success)
+    }
+    fn invoke(&self, args: &[&str], line: &str, success: bool) -> Value {
         let mut child = Command::new(env!("CARGO_BIN_EXE_okhema"))
             .current_dir(self.root().join("desk"))
             .env(
                 "OKHEMA_PROFILE_HOME",
                 self.root().canonicalize().unwrap().join("private"),
             )
-            .arg("profile")
             .args(args)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -70,13 +79,116 @@ impl Owner {
     fn preview(&self) -> Value {
         self.get(&["preview", "projects/work", "desk", "detail"])
     }
-    fn note(&self, id: &str, line: &str) {
+    fn note(&self, id: &str, line: &str) -> Value {
         self.call(
             &["note", "projects/work", id, "detail", "--app", "desk"],
             line,
             true,
+        )
+    }
+    fn read(&self, args: &[&str]) -> Value {
+        self.invoke(args, "", true)
+    }
+}
+
+const START: &[&str] = &["ikhnos", "start", "Projects/work", "--app", "desk"];
+const AUTOMATIC: &[&str] = &["ikhnos", "automatic", "status"];
+
+#[test]
+fn new_solo_connections_review_examples_locally_and_only_recall_confirmed_advice() {
+    let w = Owner::create(&["open", "desk", "--apply"]);
+    assert_eq!(w.read(AUTOMATIC)["enabled"], true);
+    assert_eq!(w.get(&["status"])["mode"], "automatic");
+    assert_eq!(w.get(&["status"])["automatic_active"], true);
+    assert_eq!(w.read(START)["preferences"], serde_json::json!([]));
+    assert!(!w.root().join("private").exists());
+    w.call(
+        &["configure", "automatic", "--provider", "hosted"],
+        "",
+        false,
+    );
+    w.call(
+        &[
+            "note",
+            "projects/work",
+            "bad",
+            "detail",
+            "--app",
+            "desk",
+            "--share",
+        ],
+        "invalid",
+        false,
+    );
+    assert!(!w.root().join("private").exists());
+    assert_eq!(
+        w.note("one", "I prefer concise reviews.")["suggestion_ready"],
+        false
+    );
+    assert_eq!(
+        w.note("two", "Keep my responses concise")["suggestion_ready"],
+        true
+    );
+    let state = w.get(&["status"]);
+    assert_eq!(state["provider"], "rules");
+    assert_eq!(state["spent_micros"], 0);
+    assert_eq!(state["last_review"]["result"], "complete");
+    let show = w.get(&["show", "projects/work"]);
+    let id = show["suggestions"][0]["id"].as_str().unwrap();
+    assert_eq!(w.read(START)["preferences"], serde_json::json!([]));
+    w.get(&["confirm", "projects/work", id]);
+    let output = w.read(START);
+    assert_eq!(output["preferences"][0]["value"], "concise");
+    assert_eq!(output["action_authorized"], false);
+    assert!(!output.to_string().contains("I prefer"));
+    for (project, app) in [("Projects/another", "desk"), ("Projects/work", "other")] {
+        assert_eq!(
+            w.read(&["ikhnos", "start", project, "--app", app])["preferences"],
+            serde_json::json!([])
         );
     }
+    w.get(&["pause"]);
+    assert_eq!(w.read(START)["preferences"], serde_json::json!([]));
+    w.read(&["ikhnos", "automatic", "off"]);
+    assert_eq!(w.read(START)["enabled"], false);
+    w.read(&["ikhnos", "automatic", "on"]);
+    assert_eq!(w.read(START)["preferences"], serde_json::json!([]));
+    w.get(&["resume"]);
+    w.read(&["ikhnos", "automatic", "off"]);
+    assert_eq!(w.get(&["status"])["automatic_active"], false);
+    w.call(
+        &["note", "projects/work", "third", "tone", "--app", "desk"],
+        "formal",
+        false,
+    );
+    assert_eq!(w.get(&["status"])["observations"], 2);
+    w.read(&["ikhnos", "automatic", "on"]);
+    w.get(&["withdraw", "projects/work", "one"]);
+    assert_eq!(w.read(START)["preferences"], serde_json::json!([]));
+}
+
+#[test]
+fn no_ikhnos_leaves_no_private_store_and_reopening_respects_the_choice() {
+    let w = Owner::new();
+    assert_eq!(w.read(AUTOMATIC)["enabled"], false);
+    let output = Command::new(env!("CARGO_BIN_EXE_okhema"))
+        .current_dir(w.root())
+        .env(
+            "OKHEMA_PROFILE_HOME",
+            w.root().canonicalize().unwrap().join("private"),
+        )
+        .args(["open", "desk", "--apply"])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    assert_eq!(w.read(START)["enabled"], false);
+    w.call(
+        &["note", "projects/work", "one", "tone", "--app", "desk"],
+        "formal",
+        false,
+    );
+    assert!(!w.root().join("private").exists());
+    assert!(!w.root().join("desk/.okhema/profile-receipt").exists());
 }
 
 #[test]

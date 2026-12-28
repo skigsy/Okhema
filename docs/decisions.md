@@ -268,6 +268,12 @@ against overlapping runs. `--emit-feed FILE.md` replaces that Markdown feed.
 `schedule [--remove]` previews one five-minute Task Scheduler (logged-in
 user), launchd or systemd user timer per workspace; add `--apply` separately.
 
+[Automatic pickup](memory.md#automatic-pickup) is a creation default in the current source for private Solo workspaces with a local ledger. Attached, Team and Operations installations are excluded. The 1.1.0 downloads lack this switch. Opening an existing workspace or refreshing instructions never enables it.
+
+The workspace-bound setting in `.okhema/ikhnos/automatic.json` records the ledger position at activation. An absent setting means off. Re-enabling excludes jobs created before that point, including those begun during a pause. [Startup](ikhnos.md#start-a-private-session) checks one exact scope and respects existing selection limits. A conflicting or unverified record cannot justify using an older job. Startup neither reserves work nor grants access.
+
+Immediate [profile review](profile.md#review-timing) uses only built-in rules. The agent supplies approved examples individually. Confirmed preferences stay in the private profile outside the ledger. Model adapters, timers and procedure learning require separate configuration.
+
 `import-handoffs DIR` accepts a workspace, its handoff directory or its `runs/` folder.
 Supply completed work only. Use a source outside any workspace’s top-level
 `Storage/` directory. Indexing excludes that tree and can fail after the job

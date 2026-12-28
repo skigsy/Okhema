@@ -4,17 +4,19 @@
 
 # A profile you can correct
 
-Okhema can give a tool one confirmed preference for the project and topic at hand. You choose the recipient. You can see the source, make a correction or withdraw the observation that led to it. **A preference never grants permission to act.** Project rules and current instructions take priority.
+Choose an app for each project preference. You can see the source, make a correction or withdraw the observation that led to it. **A preference never grants permission to act.** Project rules and current instructions take priority.
 
-Personal profiles start disconnected. Reflection starts off, even after you create a profile. Basic recall, local semantic search and procedure learning continue to use their own settings.
+**New private Solo workspaces created from this source** default to [automatic pickup](memory.md#automatic-pickup) and immediate offline review of approved examples. Existing workspaces keep their previous settings. The 1.1.0 downloads start with the profile disconnected and reflection off.
+
+Check `okhema profile status` first. On the current source, `automatic_active: true` with `provider: rules` means immediate local review is active. The [agent startup command](ikhnos.md#start-a-private-session) can return all confirmed topics and exceptions for the exact project and app. A single-topic preview remains available separately.
 
 ## Make it yours
 
 Use the local CLI from a trusted owner session in your workspace. A new profile requires a private directory outside repositories, cloud sync and shared folders. The application uses the current operating system account. A process running as you can read the same files. On a shared account, leave the profile disconnected unless an isolated owner session is available.
 
+When automatic pickup is on, status and preview can show the defaults before a private store exists. The first saved preference, observation or policy creates the store. If the profile is disconnected, use `okhema profile init` only with explicit owner approval. Check the review mode before submitting observations.
+
 ```sh
-okhema profile status
-okhema profile init
 echo "Lead with the conclusion" | okhema profile set Projects/Studio detail --app editor
 okhema profile preview Projects/Studio editor detail
 okhema profile show Projects/Studio --markdown
@@ -25,12 +27,16 @@ The value comes from standard input, one nonempty line of up to 1,024 bytes. Wit
 - **Inspect.** `profile show SCOPE` returns your confirmed preferences, evidence and tentative suggestions as JSON. The Markdown view includes confirmed material only. Keep these owner views private.
 - **Share narrowly.** An approved integration can request `profile preview SCOPE APP TOPIC` and pass its result to that recipient. The owner can see the same response first. An unmatched request receives no preference. App labels describe intent and cannot authenticate a caller. Keep the owner CLI out of untrusted tools. There is no automatic injection into chat, MCP or handoffs.
 - **Correct.** Repeat `profile set` for the same scope and topic to replace the preference, change the recipient and retire prior observations. Each topic has one approved recipient in each project. For a single request, use `preview --skip` with the usual arguments.
-- **Pause.** `profile pause` suspends pickup and reviews. The owner can still inspect and correct the profile. `profile resume` restores the current policy.
+- **Pause.** `profile pause` withholds profile advice and suspends collection and reviews. It leaves project handoffs available. The owner can still inspect and correct the profile. `profile resume` restores the current policy.
 - **Withdraw.** `profile withdraw SCOPE ID` removes an observation and any preference confirmed from it. `profile forget SCOPE TOPIC` removes the preference and associated observations. Fingerprints block reuse of a withdrawn observation or source ID in the same project. Withdrawal cannot retract text already given to a tool, provider or backup.
 
 ## Review selected observations
 
-Start with the built-in rules, which run offline and use no model. Submit only first-hand, independent observations of the owner’s normal choices. Skip sensitive traits, authority, assistant guesses, one-off exceptions, copied summaries and anyone else’s content. The CLI never collects chats, scans handoffs or opens your other Memory selections.
+Start with the built-in rules, which run offline and use no model. Submit only first-hand, independent observations of the owner’s normal choices. Skip sensitive traits, authority, assistant guesses, one-off exceptions, copied summaries and anyone else’s content. Profile review uses only the observations supplied to it.
+
+For automatic review, a participating agent in an authorized private owner session checks `profile status` first. If `automatic_active` is true and the provider is `rules`, the agent can submit one approved, non-sensitive line on standard input to `okhema profile note SCOPE ID TOPIC --app APP`. Use a stable lowercase source ID. Never import a conversation or treat ordinary task instructions as preferences. When the receipt shows `suggestion_ready: true`, review the proposal in `profile show SCOPE`. Only a confirmed preference reaches the app.
+
+For a manual review, choose the on-demand policy explicitly. The following commands change the policy and save observations.
 
 ```sh
 okhema profile configure on-demand
@@ -48,12 +54,15 @@ A suggestion needs at least two distinct observations in the same project, app a
 
 | Mode | What happens |
 | --- | --- |
+| `profile configure automatic` | On a build from this source, review each approved note immediately using offline rules. Requires automatic pickup and an unpaused profile. |
 | `profile configure off` | Stop new collection and review. Confirmed preferences remain available until paused or forgotten. |
 | `profile configure on-demand` | A manual `profile review SCOPE` processes a batch. |
 | `profile configure scheduled` | An owner timer can call `profile tick` for a daily review. |
 | `profile configure continuous` | The same timer can review changes in batches every five minutes. |
 
-Set `--interval-minutes` to change the interval. For automatic operation, schedule `okhema -C WORKSPACE profile tick` using the trusted owner account and an absolute executable path. The CLI does not install a timer. The first eligible tick can run immediately. Each batch uses up to 24 new, approved observations from one project and app. Quiet ticks skip inference. Manual reviews can run between ticks.
+`okhema ikhnos automatic off` stops automatic pickup and immediate collection. It preserves the profile policy and any separately configured timer. Use `profile configure off` to stop reviews under any policy. Turning pickup back on respects a profile pause and keeps your chosen policy.
+
+For scheduled or continuous review, set `--interval-minutes` to change the interval. Schedule `okhema -C WORKSPACE profile tick` using the trusted owner account and an absolute executable path. The CLI does not install a timer. The first eligible tick can run immediately. Each batch uses up to 24 new, approved observations from one project and app. Quiet ticks skip inference. Manual reviews can run between ticks.
 
 Each observation is bound to the exact policy under which you approved it. A new policy cannot dispatch earlier observations. To process a pending observation under its original policy, restore that policy. `profile status` reports the next eligible time, the last outcome, the model, reserved and spent amounts and any unresolved request. Times are Unix seconds.
 

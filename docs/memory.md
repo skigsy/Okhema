@@ -9,6 +9,22 @@
 
 ![Memory you can read and correct](media/reflection.svg)
 
+## Automatic pickup
+
+**New private Solo workspaces built from this source enable automatic pickup and offline review by default.** Opening or updating an existing workspace preserves its settings. The [1.1.0 downloads](https://github.com/skigsy/Okhema/releases/tag/v1.1.0) use [named selections](#let-your-agent-handle-it) and start with reflection off. Check `okhema ikhnos --help` for `start` and `automatic` before using the new commands.
+
+A participating agent in your private owner session runs `okhema ikhnos start SCOPE --app APP` for the exact project and current app. It can find the [project guides](reader.md#project-guides), verify a recent handoff and return confirmed preferences with their exceptions. Only use this with permission to read those sources. Skip shared, delegated or restricted sessions. [Check what the agent receives](ikhnos.md#start-a-private-session).
+
+| Your choice | Control |
+| --- | --- |
+| Check the workspace | `okhema ikhnos automatic status` shows eligibility and whether pickup is enabled. |
+| Create without automatic pickup or review | Add `--no-ikhnos` to `open`, `init` or `setup` when creating the workspace. In `guide`, answer `no-ikhnos` at confirmation. |
+| Stop automatic pickup and immediate review | `okhema ikhnos automatic off` preserves your originals, selections and profile. |
+| Turn it on for new work | `okhema ikhnos automatic on` leaves earlier jobs, separate pauses and existing profile settings alone. |
+| Check or pause the profile only | Use `okhema profile status` or `okhema profile pause`. Project handoffs stay available. |
+
+Automatic pickup relies on an agent following the workspace instructions. It runs locally without a service, model, timer or chat import. Named selections and separately configured review schedules have their own controls.
+
 ## Find earlier decisions
 
 Close a conversation without losing the thread of the work. Search [earlier jobs](reader.md#find-older-work-from-a-new-session) by project, title or date. Follow a job back through the people and agents involved, the checkpoints they saved and the outcome they verified.
@@ -31,23 +47,21 @@ Sometimes you remember the idea and forget the exact phrase. [Advanced Memory](i
 
 ## Choose what apps learn
 
-An opt-in [private profile](profile.md#make-it-yours) lets you decide which preferences belong to each project and which app should receive them. Preview what an approved integration would see, add an exception or correct a preference at its source. An approved integration must request a preview. Nothing is automatically sent to chats or apps.
+Your [private profile](profile.md#make-it-yours) lets you choose which app receives each confirmed project preference. Preview a topic, add an exception or correct the value. A private startup request returns confirmed preferences for the specified project and app. Keep the response private.
 
 ## Review preferences
 
-Reflection starts off. It considers detail, tone, format, spelling and units. Choose the observations to review and decide [when to review them](profile.md#review-timing). A timer you set up can run reviews. Built-in rules work offline. You can also connect a trusted [local or hosted model](profile.md#optional-model-adapters) and set spending limits. No suggestion becomes a preference without your approval.
+Automatic review uses offline rules on individual examples you approve about detail, tone, format, spelling or units. Two independent examples can suggest a preference. You decide whether to confirm it. Choose [when to review examples](profile.md#review-timing) or separately configure a trusted [local or hosted model](profile.md#optional-model-adapters) and spending limits.
 
 ## Learn the next step
 
-Ikhnos learns the order of a [procedure](ikhnos.md#learn-the-next-step-in-a-procedure) from independently verified jobs. It can suggest the next step in unfinished work and show which jobs support that advice. A separate [batch check](ikhnos.md#self-improvement) catches missing or repeated IDs even when the total looks right.
+With learning enabled separately, Ikhnos learns the order of a [procedure](ikhnos.md#learn-the-next-step-in-a-procedure) from independently verified jobs. It can suggest the next step in unfinished work and show which jobs support that advice. A separate [batch check](ikhnos.md#self-improvement) catches missing or repeated IDs even when the total looks right.
 
 ---
 
 ## Enable project memory
 
-[Ikhnos](ikhnos.md) uses your existing Memory selections and receipts. The commands below continue to work on their documented versions. Use `okhema ikhnos pickup` to include an eligible learned check, or add `--advanced` with a topic and an approved offline encoder to try a semantic lead.
-
-Tell a new agent to continue a project. In a private Solo workspace it can start with the project's exact work scope. Your agent can enable Memory once, save material changes in the handoff it already writes and verify the next pickup. The local Solo workspace keeps the original Markdown and one small reference. [Set it up with your agent](#let-your-agent-handle-it).
+[Automatic pickup](#automatic-pickup) works without a named selection for eligible new work. To follow a specific active job with explicit limits, use a named selection. [Set it up with your agent](#let-your-agent-handle-it). The commands below continue to work on their documented versions.
 
 <a id="explore-orbit"></a>
 ## Explore Ikhnos
@@ -144,7 +158,7 @@ The JSON includes the full update, the note’s path (`Ikhnos/Handoffs/proof.md`
 
 ## Let your agent handle it
 
-For a private local Solo workspace, give a participating agent one request.
+For a **named selection** in a private local Solo workspace, give a participating agent one request.
 
 > Turn on Project Memory for this job. Keep my restrictions in force. Use the existing handoff, verify a fresh pickup and handle future checkpoints for me. Leave other projects and global settings alone.
 

@@ -106,7 +106,7 @@ fn visible(segment: &str) -> bool {
             "private" | "secrets" | "node_modules" | "target" | "__pycache__" | "vendor"
         )
 }
-fn scope_key(scope: &str) -> Result<String> {
+pub(crate) fn scope_key(scope: &str) -> Result<String> {
     let key = work::scope(scope)?;
     ensure!(
         key.split('/').all(visible)
@@ -168,6 +168,37 @@ fn document(root: &Path, relative: &str) -> Result<(String, String, u64)> {
     let digest = format!("{:x}", Sha256::digest(body.as_bytes()));
     let content = body.trim_start_matches('\u{feff}').to_owned();
     Ok((content, digest, modified))
+}
+
+/// Follow the same linked-path and hidden-directory rules as the full reader.
+/// A project may have no guides yet. Never discover other documents from these.
+pub(crate) fn project_guides(
+    root: &Path,
+    scope: &str,
+    topic: Option<&str>,
+) -> Result<Vec<serde_json::Value>> {
+    let mut guides = Vec::new();
+    for name in ["AGENTS.md", "STATUS.md", "README.md"] {
+        let source = format!("{scope}/{name}");
+        let (body, digest, _) = match document(root, &source) {
+            Ok(entry) => entry,
+            Err(e)
+                if e.downcast_ref::<std::io::Error>()
+                    .is_some_and(|e| e.kind() == std::io::ErrorKind::NotFound) =>
+            {
+                continue;
+            }
+            Err(e) => return Err(e),
+        };
+        let line = topic.and_then(|words| {
+            let query = words.to_lowercase();
+            body.lines()
+                .position(|text| text.to_lowercase().contains(&query))
+                .map(|i| i + 1)
+        });
+        guides.push(serde_json::json!({"source":source,"sha256":digest,"match_line":line}));
+    }
+    Ok(guides)
 }
 
 fn date(db: &Connection, value: Option<String>) -> Result<Option<String>> {

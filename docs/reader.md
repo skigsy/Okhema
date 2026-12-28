@@ -6,6 +6,12 @@
 
 A timeline puts decisions, corrections and the original notes together. Follow either end of a connection to see why the work changed. The same selection produces a local reading page, plain text or structured data for an agent.
 
+## Project guides
+
+In a private Solo workspace with [automatic pickup](memory.md#automatic-pickup) enabled, the [agent startup command](ikhnos.md#start-a-private-session) looks for three guides in the specified project folder. It checks `AGENTS.md`, `STATUS.md` and `README.md` without scanning subfolders. This feature requires a build from the current source. The 1.1.0 downloads support the timeline and history below.
+
+Each available guide appears in `project_guides` with its path and SHA-256. With `--topic`, `match_line` points to the first line containing that phrase, ignoring case. Open the original to read the full instructions. Missing guides are skipped. An unsafe or linked path blocks the read. To read other notes together, select them explicitly in the timeline.
+
 ## Open the timeline
 
 From an initialized workspace, substitute the scope and note names that you have permission to read. Use the actual spelling of the folders on disk.

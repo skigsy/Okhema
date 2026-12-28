@@ -9,7 +9,7 @@ use std::{
     process::{Command, Stdio},
 };
 
-pub fn run(destination: PathBuf, apply: bool) -> Result<()> {
+pub fn run(destination: PathBuf, apply: bool, no_ikhnos: bool) -> Result<()> {
     let root = std::path::absolute(&destination)?;
     ensure!(root.file_name().is_some(), "choose a workspace folder");
     if !root.try_exists()? {
@@ -27,7 +27,7 @@ pub fn run(destination: PathBuf, apply: bool) -> Result<()> {
         );
         setup::install(
             &root,
-            serde_json::from_value(json!({"layout":2}))?,
+            serde_json::from_value(json!({"layout":2, "no_ikhnos":no_ikhnos}))?,
             apply,
             setup::Preview::Guide,
         )?;
@@ -52,7 +52,16 @@ pub fn run(destination: PathBuf, apply: bool) -> Result<()> {
         "Use the configured work adapter to resume here."
     );
     plugins::guard(&db, &plan)?;
+    let enabled = memory::ikhnos::automatic::enabled(&db, &root)?;
+    ensure!(
+        !no_ikhnos || !enabled,
+        "--no-ikhnos cannot change an existing workspace. To stop automatic pickup here use ikhnos automatic off."
+    );
     setup::doctor(&root, &db)?;
+    println!(
+        "Automatic Ikhnos is {}.",
+        if enabled { "on" } else { "off" }
+    );
     let id: String = db.query_row("SELECT id FROM workspace WHERE singleton=1", [], |r| {
         r.get(0)
     })?;

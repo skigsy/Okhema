@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Micah Robertson
 // SPDX-License-Identifier: MIT
 
-//! One opt-in store per user and workspace. No profile content enters the work ledger.
+//! One private store per user and workspace. No profile content enters the work ledger.
 use super::*;
 use rusqlite::{Connection, OpenFlags, TransactionBehavior};
 use std::{env, fs, path::PathBuf, time::Duration};
@@ -149,10 +149,7 @@ impl Store {
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
         let mut state = if init {
             ensure!(!unlinked(&self.receipt)?, "unexpected profile receipt");
-            State {
-                nonce: tx.query_row("SELECT lower(hex(randomblob(16)))", [], |r| r.get(0))?,
-                ..State::default()
-            }
+            State::default()
         } else {
             ensure!(
                 unlinked(&self.receipt)? && self.receipt.metadata()?.len() == 64,
@@ -171,6 +168,7 @@ impl Store {
         };
         let previous = serde_json::to_vec(&state)?;
         let result = apply(&mut state)?;
+        ensure!(!state.nonce.is_empty(), "profile identity is missing");
         let bytes = serde_json::to_vec(&state)?;
         if init || previous != bytes {
             ensure!(

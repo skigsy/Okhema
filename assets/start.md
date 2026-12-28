@@ -18,6 +18,14 @@ Different tools look in different places: Claude Code reads `CLAUDE.md`, Gemini 
 
 Guides require an operator. No account connections, timers or external messages were enabled.
 
+## Local project memory
+
+For a private Solo owner session, follow [SOUL.md](SOUL.md). Your agent runs `okhema ikhnos start SCOPE --app APP` for the exact project and app. It checks the current job or the latest completed handoff, points to local guides and returns confirmed preferences. It never grants permission. Shared or restricted sessions skip this step.
+
+Use `okhema ikhnos automatic status` to check the workspace. New Solo installations include local pickup and immediate offline review of approved examples. Use `okhema ikhnos automatic off` to stop both, or `okhema ikhnos automatic on` for new work. This preserves existing records and separate pauses. No chat history is imported.
+
+Use `okhema profile status` for reflection settings. The first saved preference or observation creates private profile storage outside the workspace. Keep that store and its matching `.okhema/profile-receipt` together in protected backups. Preserve `.okhema/ikhnos/` and any `.okhema/memory/` selections. Reconcile current withdrawals before using a restored copy.
+
 ## Finished work
 
 Keep drafts and source files in their project. If you want one place to find finished files, create `Deliverables/<project>/` at the workspace root with the first delivery. Record the workspace-relative path in the handoff. If the team already edits a shared original, point to it instead of creating another editable copy.

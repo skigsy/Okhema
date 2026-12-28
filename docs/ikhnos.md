@@ -10,6 +10,22 @@ Trace a decision back to its source, find related wording and learn from verifie
 
 [Install Okhema](../README.md#install) and check `okhema --version` for `0.5.0-alpha.13` or later. The trial runs locally without a model or AI account. To build from source, use `cargo build --locked` and run `target/debug/okhema` or `okhema.exe` by absolute path.
 
+## Start a private session
+
+With [automatic pickup](memory.md#automatic-pickup) enabled in a build from this source, a participating agent can resume one project without a named selection. The 1.1.0 downloads use [Basic Memory](#basic-memory) instead. Confirm private owner access to the project and app first. Skip this step in shared, delegated, restricted or uncertain sessions.
+
+```sh
+okhema ikhnos start SCOPE --app APP
+```
+
+Use the exact workspace-relative path under the configured projects folder and the current app’s lowercase identifier. Add `--topic` for a subject or include `--alternate` with it for a second wording of the same subject. Leave sensitive text out of arguments.
+
+- `project_guides` lists [original files](reader.md#project-guides) to open and check.
+- `evidence` contains an active checkpoint or a verified completed handoff. Ikhnos looks first for the active job on this exact scope, then for the most recent job outside the waiting queue. Only jobs created after activation with a single original scope and no releases or aliases qualify.
+- `preferences` contains confirmed values and exceptions for this project and app unless the [profile](profile.md) is paused. An app label cannot authenticate the caller.
+
+If the active job has no checkpoint, expect `awaiting_checkpoint`. If the latest job was cancelled or began before activation, `evidence` is empty. A paused or ambiguous selection, a changed handoff or a later job note can block the read. Never fall back to older instructions or bypass a refusal. Verify the source, restrictions, current ownership and holds before acting. When you own the active job, update the original handoff, checkpoint it and repeat the read.
+
 ## The eighth badge
 
 On GitHub, download the [Ikhnos graph](../examples/ikhnos.html) using **Download raw file** and open it offline. Select **ID check** to see the two sevens and the missing eight. Choose **Withdraw Noon** to remove one of the three earlier orders. The learned check disappears and the print hold remains. **Reset** restores the original graph.
@@ -44,7 +60,7 @@ The `learning` check disappears. The same verified handoff and signature require
 
 ## Basic Memory
 
-A participating agent keeps the ordinary Markdown handoff current. Ask it to set up [one approved Solo job](memory.md#let-your-agent-handle-it), record corrections and their reasons at normal checkpoints, and verify the next pickup. Existing selections work as they are. `ikhnos` and `memory` share the same `enable`, `status`, `select`, `off`, `resume` and `read` controls. Pausing a name through either command pauses both. Only the Ikhnos pickup can add learning or an Advanced lead. Use `okhema ikhnos pickup SCOPE --basic` to bypass both on one read without changing your settings.
+A participating agent keeps the ordinary Markdown handoff current. Ask it to set up [one approved Solo job](memory.md#let-your-agent-handle-it), record corrections and their reasons at normal checkpoints, and verify the next pickup. Existing selections work as they are. `ikhnos` and `memory` share the same `enable`, `status`, `select`, `off`, `resume` and `read` controls. Pausing a name through either command pauses both. An eligible active job can include a separately enabled learned check on `ikhnos start` or `ikhnos pickup`. Use `okhema ikhnos pickup SCOPE --basic` on a named selection to skip learning and semantic search for one read.
 
 ```sh
 okhema -C badge-demo ikhnos pickup Projects/studio --topic "waterproof labels" --alternate "paper labels"
@@ -54,7 +70,7 @@ Use the exact active claim. Supply `--with` only for additional approved selecti
 
 ## Advanced Memory
 
-Use this option only in an approved private session when wording differs enough to defeat text lookup. It sends the topic and eligible lines from one verified handoff to the configured local process. Check that subject to the saved restrictions before requesting inference. Omit any secrets. Never send this material to a remote service. It never needs another project. Omit `--advanced` to skip the encoder, including when learning is on.
+Only a named `ikhnos pickup` with `--advanced` can call the optional offline encoder. Use this option only in an approved private session when wording differs enough to defeat text lookup. It sends the topic and eligible lines from one verified handoff to the configured local process. Check that subject to the saved restrictions before requesting inference. Omit any secrets. Never send this material to a remote service. It never needs another project. Omit `--advanced` to skip the encoder, including when learning is on.
 
 ```sh
 okhema -C badge-demo ikhnos pickup Projects/studio --topic "Which marker lasted through a soaking?" --advanced
@@ -124,7 +140,7 @@ Use only one unaliased scope per job. A queued job qualifies once its original o
 | `off SCOPE` | Pause collection and advice. Basic Memory keeps working. |
 | `regress SCOPE` | Retire a harmful method for that scope. Ordinary enable cannot reverse retirement. |
 
-Keep private state in `.okhema/`. Existing selections remain in `memory/` beneath it. Learning stores scope, workspace identity, control state and references under `ikhnos/`. The `recovery capture` command omits both directories. Back them up separately with the matching ledger and original handoffs. Before restoring enabled policies, reconcile later withdrawals, pauses and retirements against the current owner record. A restored policy can become active as soon as its sources verify. See [the update guide](../UPDATE.md). A result always leaves `action_authorized` false. Access, ownership and approval stay with the original work.
+Keep private state in `.okhema/`. Existing selections remain in `memory/` beneath it. The `ikhnos/` directory holds the automatic pickup setting and any learning state. The `recovery capture` command omits both directories. Back them up separately with the matching ledger and original handoffs. Before restoring enabled policies, reconcile later withdrawals, pauses and retirements against the current owner record. A restored policy can become active as soon as its sources verify. See [the update guide](../UPDATE.md). A result always leaves `action_authorized` false. Access, ownership and approval stay with the original work.
 
 ## Learn the next step in a procedure
 

@@ -1,17 +1,23 @@
 // Copyright (C) 2026 Micah Robertson
 // SPDX-License-Identifier: MIT
 
-//! The approved active selection is the only source for pickup. Optional
-//! reading aids cannot widen it, replace its limits or authorize a next step.
+//! Explicit selections retain their limits. The separate private startup path
+//! also supports an exact single-project job created while automatic pickup is on.
 
 use super::*;
 use std::path::PathBuf;
 
 mod advanced;
+pub(crate) mod automatic;
 mod learning;
 
 #[derive(clap::Subcommand)]
 pub enum Command {
+    /// Start private work with the current project's evidence and confirmed app preferences
+    Start(automatic::Start),
+    /// Check or change automatic local pickup and rules-based reflection
+    #[command(subcommand)]
+    Automatic(automatic::Command),
     /// Resume the verified handoff and apply any eligible local check
     Pickup {
         #[command(flatten)]
@@ -50,6 +56,8 @@ fn state_dir(root: &Path, create: bool) -> Result<PathBuf> {
 pub fn run(db: &mut Connection, root: &Path, cmd: Command) -> Result<()> {
     require_solo(root)?;
     match cmd {
+        Command::Start(args) => automatic::start(db, root, args),
+        Command::Automatic(cmd) => automatic::run(db, root, cmd),
         Command::Selection(cmd) => select(db, root, cmd),
         Command::Learning(cmd) => learning::run(db, root, cmd),
         Command::Pickup {

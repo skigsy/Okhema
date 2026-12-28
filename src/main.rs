@@ -84,13 +84,16 @@ enum Action {
     /// Preview, create or reconnect to one local workspace and verify read-only pickup
     Open {
         destination: PathBuf,
+        /// Create a workspace without automatic local pickup or reflection
+        #[arg(long)]
+        no_ikhnos: bool,
         #[arg(long)]
         apply: bool,
     },
     /// Explore real project notes, handoffs and history
     #[command(subcommand)]
     Reader(reader::Command),
-    /// Manage optional personal preferences and reflection
+    /// Manage private preferences and local reflection
     #[command(subcommand)]
     Profile(profile::Command),
     /// Compare skill revisions on held-out work and undo approved improvements
@@ -118,6 +121,9 @@ enum Action {
     Init {
         #[arg(default_value = ".")]
         destination: PathBuf,
+        /// Create a workspace without automatic local pickup or reflection
+        #[arg(long)]
+        no_ikhnos: bool,
         /// New workspace only: create selected folders inside Storage (comma separated)
         #[arg(long, value_delimiter = ',')]
         storage: Vec<storage::Part>,
@@ -153,6 +159,9 @@ enum Action {
     /// Preview a new workspace. Supply --apply to create it
     Setup {
         destination: PathBuf,
+        /// Create a workspace without automatic local pickup or reflection
+        #[arg(long)]
+        no_ikhnos: bool,
         #[arg(long, default_value = r#"{"layout":2}"#)]
         answers: String,
         #[arg(long)]
@@ -549,9 +558,13 @@ fn run_cli() -> Result<()> {
     };
     match cli.command {
         Action::Attach { .. } | Action::Init { .. } | Action::Setup { .. } => standalone()?,
-        Action::Open { destination, apply } => {
+        Action::Open {
+            destination,
+            apply,
+            no_ikhnos,
+        } => {
             standalone()?;
-            return onboarding::run(destination, apply);
+            return onboarding::run(destination, apply, no_ikhnos);
         }
         Action::Audit(args) => {
             standalone()?;
@@ -690,7 +703,8 @@ fn run_cli() -> Result<()> {
             storage,
             apply,
             preview,
-        } => return setup::init(&destination, storage, apply, preview),
+            no_ikhnos,
+        } => return setup::init(&destination, storage, apply, preview, no_ikhnos),
         Action::Attach {
             destination, apply, ..
         } => return setup::attach(&destination, apply),
@@ -699,13 +713,11 @@ fn run_cli() -> Result<()> {
             destination,
             answers,
             apply,
+            no_ikhnos,
         } => {
-            return setup::install(
-                &destination,
-                serde_json::from_str(&answers)?,
-                apply,
-                setup::Preview::Full,
-            );
+            let mut plan: setup::Plan = serde_json::from_str(&answers)?;
+            plan.no_ikhnos |= no_ikhnos;
+            return setup::install(&destination, plan, apply, setup::Preview::Full);
         }
         Action::Guide => return setup::guide(cli.root.as_deref().unwrap_or(&cwd)),
         Action::Catalog => return setup::catalog(),
@@ -753,7 +765,7 @@ fn execute(root: &Path, mut db: Connection, command: Action) -> Result<()> {
             );
         }
         Action::Reader(cmd) => reader::run(root, &db, cmd),
-        Action::Profile(cmd) => profile::run(root, cmd),
+        Action::Profile(cmd) => profile::run(&db, root, cmd),
         Action::Methods(cmd) => methods::run(root, &mut db, cmd),
         Action::Contract(cmd) => contracts::run(root, &mut db, cmd),
         Action::Health(options) => health::health(&db, options),

@@ -18,6 +18,10 @@ pub mod update;
 #[serde(default, deny_unknown_fields)]
 pub struct Plan {
     attached: bool,
+    // Installation choice only. The workspace-bound setting lives outside config.json
+    // so legacy configurations and older readers stay compatible.
+    #[serde(skip_serializing)]
+    pub(crate) no_ikhnos: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub layout: Option<u8>,
     pub(super) name: String,
@@ -45,6 +49,7 @@ impl Default for Plan {
     fn default() -> Self {
         Self {
             attached: false,
+            no_ikhnos: false,
             layout: None,
             name: "Okhema".into(),
             level: "solo".into(),
@@ -61,6 +66,10 @@ impl Default for Plan {
     }
 }
 impl Plan {
+    pub(crate) fn private_solo(&self) -> bool {
+        !self.attached && self.level == "solo" && matches!(self.work, work::Backend::Local { .. })
+    }
+
     pub fn nested(&self) -> bool {
         self.layout == Some(2)
     }
@@ -306,7 +315,7 @@ If another tool manages file reservations, connect it before claiming work.\n"
     };
     install(&dest, plan.clone(), false, Preview::Guide)?;
     let mut confirm = ask(
-        "Create this workspace? Type yes, no, or storage to review backups first",
+        "Create this workspace? Type yes, no, storage to review backups, or no-ikhnos to create without automatic pickup",
         "no",
     )?;
     if confirm.eq_ignore_ascii_case("storage") {
@@ -324,9 +333,13 @@ If another tool manages file reservations, connect it before claiming work.\n"
             }
             install(&dest, plan.clone(), false, Preview::Guide)?;
         }
-        confirm = ask("Create this workspace as shown? Type yes to proceed", "no")?;
+        confirm = ask(
+            "Create this workspace as shown? Type yes to proceed, or no-ikhnos to create without automatic pickup",
+            "no",
+        )?;
     }
-    if matches!(confirm.to_ascii_lowercase().as_str(), "y" | "yes") {
+    plan.no_ikhnos = confirm.eq_ignore_ascii_case("no-ikhnos");
+    if plan.no_ikhnos || matches!(confirm.to_ascii_lowercase().as_str(), "y" | "yes") {
         install(&dest, plan, true, Preview::Quiet)?;
         if let Ok(folder) = fsutil::shell_path(&dest) {
             println!("\nSee your workspace\n  okhema -C {folder} brief");
@@ -338,7 +351,13 @@ If another tool manages file reservations, connect it before claiming work.\n"
     }
     Ok(())
 }
-pub fn init(root: &Path, storage: Vec<storage::Part>, apply: bool, preview: bool) -> Result<()> {
+pub fn init(
+    root: &Path,
+    storage: Vec<storage::Part>,
+    apply: bool,
+    preview: bool,
+    no_ikhnos: bool,
+) -> Result<()> {
     use std::io::IsTerminal;
     let root = &std::path::absolute(root)?;
     let existing = root.try_exists()?;
@@ -354,6 +373,7 @@ pub fn init(root: &Path, storage: Vec<storage::Part>, apply: bool, preview: bool
     let plan = Plan {
         layout: (!existing).then_some(2),
         name: label.into(),
+        no_ikhnos,
         storage,
         ..Plan::default()
     };
@@ -918,7 +938,19 @@ and a private database. Your files stay in place. No services start."
                 "Setup lists source folders without adopting or indexing them. Running run-checks later indexes their Markdown and text files."
             );
         }
-        if matches!(self, Self::Full) || plan.automation.is_some() {
+        if plan.private_solo() && !plan.no_ikhnos {
+            println!(
+                "Automatic Ikhnos on. Private agents can resume one project and review owner examples locally. No chat import, external model or timer. Use --no-ikhnos to opt out."
+            );
+        } else {
+            println!("Automatic Ikhnos off.");
+        }
+        if plan.no_ikhnos && (matches!(self, Self::Full) || plan.automation.is_some()) {
+            // Copying the preview back into --answers must preserve the opt-out.
+            let mut answers = serde_json::to_value(plan)?;
+            answers["no_ikhnos"] = true.into();
+            println!("{}", serde_json::to_string_pretty(&answers)?);
+        } else if matches!(self, Self::Full) || plan.automation.is_some() {
             println!("{json}");
         }
         if !plan.apps.is_empty() {
@@ -957,6 +989,9 @@ fn populate(root: &Path, plan: &Plan, json: &str, all: Vec<Pack>) -> Result<()> 
     }
     let mut db = connect(&root.join(DB), true)?;
     layout(root, plan, &mut db)?;
+    if plan.private_solo() && !plan.no_ikhnos {
+        memory::ikhnos::automatic::enable_new(&db, root)?;
+    }
     if let Some(policy) = &plan.automation
         && policy.hook.is_empty()
         && policy.bridge.is_empty()

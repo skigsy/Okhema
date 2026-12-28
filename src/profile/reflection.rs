@@ -14,6 +14,8 @@ use std::{
 enum Mode {
     #[default]
     Off,
+    /// Review each approved observation immediately with the built-in offline rules
+    Automatic,
     OnDemand,
     Scheduled,
     Continuous,
@@ -67,6 +69,17 @@ fn choices(topic: &str) -> Result<&'static [&'static str]> {
 }
 
 impl Policy {
+    pub(super) fn automatic() -> Self {
+        Self {
+            mode: Mode::Automatic,
+            ..Self::default()
+        }
+    }
+
+    pub(super) fn immediate(&self) -> bool {
+        self.mode == Mode::Automatic
+    }
+
     fn pin(&self) -> Result<()> {
         let path = process::executable(std::slice::from_ref(
             self.adapter.as_ref().context("provide --adapter")?,
@@ -81,6 +94,11 @@ impl Policy {
         Ok(())
     }
     fn validate(&self) -> Result<()> {
+        ensure!(
+            !self.immediate()
+                || (self.provider == Provider::Rules && self.interval_minutes.is_none()),
+            "automatic review uses only built-in rules, without a timer"
+        );
         if self.provider == Provider::Rules {
             ensure!(
                 self.adapter.is_none() && self.sha256.is_none() && self.model.is_none(),
@@ -179,6 +197,18 @@ fn revision(note: &Note) -> Result<String> {
 }
 
 impl State {
+    // The new observation and its free classification commit together. This
+    // path never enters the adapter code, even if the owner changes policy.
+    pub(super) fn review_new_example(&mut self, scope: &str) -> Result<()> {
+        if self.policy.immediate()
+            && let Some(batch) = self.reserve(Some(scope))?
+        {
+            let reply = rules(&batch)?;
+            self.finish(&batch, reply)?;
+        }
+        Ok(())
+    }
+
     pub(super) fn configure(&mut self, p: Policy) -> Result<()> {
         p.validate()?;
         ensure!(
@@ -388,6 +418,26 @@ fn classify(text: &str, options: &[Value]) -> String {
     choice.unwrap_or("unknown").to_owned()
 }
 
+fn rules(batch: &Batch) -> Result<Reply> {
+    let examples = batch.input["examples"]
+        .as_array()
+        .context("missing examples")?;
+    let labels = examples
+        .iter()
+        .map(|v| {
+            classify(
+                v["text"].as_str().unwrap_or_default(),
+                v["choices"].as_array().unwrap(),
+            )
+        })
+        .collect();
+    Ok(Reply {
+        request: batch.reservation.request.clone(),
+        cost_micros: 0,
+        labels,
+    })
+}
+
 pub(super) fn review(store: &mut Store, scope: Option<String>) -> Result<Value> {
     let Some(batch) = store.change(false, |s| s.reserve(scope.as_deref()))? else {
         return store.change(false, |s| Ok(s.status()));
@@ -395,23 +445,7 @@ pub(super) fn review(store: &mut Store, scope: Option<String>) -> Result<Value> 
     let p = &batch.policy;
     let result = (|| {
         let reply = if p.provider == Provider::Rules {
-            let examples = batch.input["examples"]
-                .as_array()
-                .context("missing examples")?;
-            let labels = examples
-                .iter()
-                .map(|v| {
-                    classify(
-                        v["text"].as_str().unwrap_or_default(),
-                        v["choices"].as_array().unwrap(),
-                    )
-                })
-                .collect();
-            Reply {
-                request: batch.reservation.request.clone(),
-                cost_micros: 0,
-                labels,
-            }
+            rules(&batch)?
         } else {
             p.pin()?;
             let app = p.adapter.as_ref().context("missing approved adapter")?;
