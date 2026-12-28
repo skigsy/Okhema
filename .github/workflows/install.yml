@@ -47,7 +47,7 @@ jobs:
             if ($env:RUN_ID -ne '52381069090' -or $sha -cne '29d9423ded06155344d78d7b1d50c7587bd230fe' -or $run.conclusion -ne 'failure') {
               throw 'Expected successful packaging'
             }
-            $jobs = (gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:RUN_ID/jobs").jobs
+            $jobs = (gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:RUN_ID/jobs" | ConvertFrom-Json).jobs
             if ($LASTEXITCODE -or $jobs.Count -ne 5) { throw 'Unexpected package job set' }
             foreach ($hostLabel in 'windows-latest','ubuntu-24.04','ubuntu-24.04-arm','macos-26-intel') {
               if (@($jobs | Where-Object { $_.name -eq "archive ($hostLabel)" -and $_.conclusion -eq 'success' }).Count -ne 1) {
