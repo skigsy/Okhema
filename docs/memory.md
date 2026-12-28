@@ -1,19 +1,17 @@
 # Pick up where another agent stopped
 
-[Ikhnos](ikhnos.md) builds on the same selections and receipts in alpha.12. The commands below continue to work on their documented versions. Use `okhema ikhnos pickup` to include an eligible learned check, or add `--advanced` with a topic and an approved offline encoder to try a semantic lead.
+[Ikhnos](ikhnos.md) uses your existing Memory selections and receipts. The commands below continue to work on their documented versions. Use `okhema ikhnos pickup` to include an eligible learned check, or add `--advanced` with a topic and an approved offline encoder to try a semantic lead.
 
 Tell a new agent to continue a project. In a private Solo workspace it can start with the project's exact work scope. Your agent can enable Memory once, save material changes in the handoff it already writes and verify the next pickup. The local Solo workspace keeps the original Markdown and one small reference. [Set it up with your agent](#let-your-agent-handle-it).
 
-## Explore Orbit
+<a id="explore-orbit"></a>
+## Explore Ikhnos
 
-[Download the single HTML file](../examples/orbit.html) and open it in your browser. On GitHub use **Download raw file**. It works offline with JavaScript enabled. You can also open `examples/orbit.html` straight from a source checkout.
+[Download the Memory graph](../examples/orbit.html) using **Download raw file** and open it offline. Select a node to read alongside the graph, or choose **Notes** to browse the available notes. Follow a link and use the arrows to go back or forward. **Expand note** fills the window. Press Escape to restore the graph, then Escape again to close the pane.
 
-1. Choose **Replay** or move through **Save**, **Recount** and **Resume**. See what a new reader gets after the writer corrects the count.
-2. Select **Earlier count** to compare the old instruction with the count sheet. Open **Water test** to see why the new reader suggests wax pencil.
-3. In Orbit from alpha.10 onward, choose **Try different wording** from **Water test**. Open each lead, then use **Back to leads** to check the separate print hold. **Run locally** shows the [CLI commands](#find-the-water-test).
-4. Close the dialog and select **Test a change**. Edit the saved original or pause the materials selection in the simulation. The answer disappears. The print hold stays.
+Compare **Earlier count** with **Count sheet**. Open **Water test** to see what survived soaking. **Waterproof labels** links to both passages and the separate print hold. [Find those lines from the terminal](#find-the-water-test).
 
-Orbit replays fixed fictional records. It neither runs commands nor reads your workspace. The example keeps the earlier text for comparison. In your own work, keep the original or take an authorized snapshot if you need to read earlier wording.
+In **Badge order**, try **Pause materials** or **Change original**. The combined pickup disappears. **Print hold** remains. **Reset** restores the fictional order. The graph never reads your workspace. The earlier checkpoint is included for comparison. In your own work, preserve the original or take an authorized snapshot if you need the earlier wording.
 
 ## Run the trial
 
@@ -33,7 +31,7 @@ okhema trial memory badge-demo --apply
 
 Separate CLI processes save the first count, record a review note and verify that the old handoff is withheld. The writer corrects the handoff, checkpoints and stops. The trial transfers the job, checks that the former writer can no longer edit through the work protocol and verifies the new reader’s pickup. No AI account is involved.
 
-Open `badge-demo/Orbit.html` or check the evidence from a new terminal in the same **parent** directory.
+Open the HTML file named in the output. Current source builds write `badge-demo/Ikhnos.html`. Earlier releases may use a different filename. To check the evidence from a new terminal, start in the same **parent** directory.
 
 ```sh
 okhema -C badge-demo memory pickup Projects/studio --with Projects/materials
@@ -51,7 +49,7 @@ okhema -C badge-demo memory off materials
 okhema -C badge-demo memory pickup Projects/studio --with Projects/materials
 ```
 
-Pausing stops future pickup for that selection. Already saved copies, the fictional replay and the originals stay on disk. The example starts no service. When finished, you can discard the example folder. The trial refuses to reuse it.
+Pausing stops future pickup for that selection. Already saved copies, the offline graph and the originals stay on disk. The example starts no service. When finished, you can discard the example folder. The trial refuses to reuse it.
 
 ## Try a handoff
 

@@ -1,0 +1,250 @@
+:root {
+  color-scheme: dark;
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  color: #dadada;
+  --canvas: #1c1c1e;
+  background: var(--canvas);
+  --muted: #afb0b5;
+  --accent: #b9a4fa;
+  --rule: #383838;
+  accent-color: #9775fa;
+}
+* {box-sizing: border-box}
+[hidden] {display: none !important}
+body {margin: 0}
+button, input {font: inherit; color: inherit}
+button {padding: 0; border: 0; background: transparent; cursor: pointer}
+button:disabled {opacity: .35; cursor: default}
+button:focus-visible, input:focus-visible, summary:focus-visible {outline: 2px solid var(--accent); outline-offset: 3px}
+header {
+  display: flex; gap: 9px; align-items: center; position: fixed; inset: 0 0 auto;
+  z-index: 2; height: 50px; padding: 0 12px 0 19px;
+  font-size: 14px; color: var(--muted); user-select: none; pointer-events: none;
+}
+header svg, aside svg {width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round}
+#symbol {color: #bcb7ce}
+header button, #bar button, .row button {pointer-events: auto; display: grid; place-items: center; min-width: 32px; height: 32px; border-radius: 5px}
+header button:hover, #bar button:enabled:hover, .row button:hover, #menu button:hover {color: #eee; background: #333}
+#location {flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+#location:not(:empty)::before {content: "/"; margin-right: 9px; color: #777}
+#browse, #bar #showList, #reader #localNote {display: inline-flex; align-items: center; gap: 7px; padding: 0 7px; font-size: 13px}
+#reset {padding: 0 9px; font-size: 13px}
+#graph {position: fixed; z-index: 0; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab}
+#graph.drag {cursor: grabbing}
+body.split {--side: clamp(316px, 32vw, 420px); --sheet: 0px}
+body.split header, body.split #graph {right: calc(var(--side) * var(--reveal, 1))}
+body.split #graph {bottom: calc(var(--sheet) * var(--reveal, 1))}
+body.split #dock {transform: translateX(calc((1 - var(--reveal, 1)) * 100%))}
+body.expanded #dock {opacity: var(--reveal, 1)}
+body.split #settings {right: calc(var(--side) + 12px)}
+body.split .node.dim {opacity: .69}
+body.split line.dim {opacity: .58}
+.node[aria-current]:not(.active)::after {opacity: 1; box-shadow: 0 0 0 3px var(--canvas), 0 0 0 4px var(--accent)}
+body.split .node[aria-current] {opacity: 1}
+@media (max-width: 719px) and (orientation: portrait) {
+  body.split {--side: 0px; --sheet: 48%}
+  body.split #dock {transform: translateY(calc((1 - var(--reveal, 1)) * 100%))}
+}
+@media (max-width: 719px) and (orientation: landscape) {
+  body.split {--side: min(288px, 46%)}
+  body.split header {padding: 0 5px; gap: 2px}
+  body.split #settings {right: auto; left: 5px}
+}
+#edges {position: absolute; width: 100%; height: 100%; pointer-events: none}
+line {stroke: #5b5c63; stroke-width: var(--stroke); stroke-linecap: round}
+line.active {stroke: #b29bed; stroke-width: calc(var(--stroke) + .28px)}
+line.dim {opacity: .31}
+#edges .trace {
+  fill: none; stroke: #eee7ff; stroke-linecap: round; stroke-width: calc(var(--stroke) + 1px);
+  stroke-dasharray: .19 1; opacity: 0;
+}
+.node {
+  position: absolute; left: 0; top: 0;
+  width: 44px; height: 44px; border-radius: 50%; touch-action: none;
+  font-size: clamp(13px, 1.45vw + 2px, 15px); line-height: 1.28; color: #cbccd1;
+}
+.node::before, .node::after {
+  content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: var(--diameter); height: var(--diameter); border-radius: 50%;
+}
+.node::before {
+  background-color: var(--dot, #b9bcc5);
+  background-image: linear-gradient(155deg, #ffffff30, transparent 58%, #1518231a);
+  box-shadow: inset 0 0 0 1px #ffffff29, 0 1px 3px #0003;
+}
+.node::after {
+  pointer-events: none; opacity: 0;
+  box-shadow: 0 0 0 3px var(--canvas), 0 0 0 4px #74717e;
+}
+.node span {
+  position: absolute; left: 50%; top: 50%; white-space: nowrap;
+  transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))); padding: 0 3px;
+  background: var(--canvas); box-shadow: 0 0 3px 1px var(--canvas);
+  opacity: var(--labels, 1);
+}
+.node.hub {color: #e1e1e6; font-weight: 600}
+.node.hub::before {background-color: var(--dot, #d9dae1)}
+.node.hub::after {opacity: 1}
+.node.active, .node.neighbor, .node:focus-visible {z-index: 1; color: #f4f3f9}
+.node.neighbor::before {background-color: var(--dot, #dfdbea)}
+.node.active {z-index: 2}
+.node.active::before {background-color: var(--accent)}
+.node.active::after {
+  opacity: 1; box-shadow: 0 0 0 3px var(--canvas), 0 0 0 4px var(--accent), 0 0 13px 3px #ad8fff26;
+}
+.node:focus-visible {outline: none}
+.node.crowded:focus-visible::before {outline: 2px solid var(--accent); outline-offset: 3px}
+.node:focus-visible span {text-decoration: underline; text-underline-offset: 3px}
+.node.dim {opacity: .39}
+.node.dim:focus-visible {opacity: .68}
+#graph.faded .node:not(.active,.neighbor,:focus-visible) span {pointer-events: none}
+.node.active span, .node.neighbor span, .node:focus-visible span {opacity: 1}
+.node.crowded span {pointer-events: none; opacity: 0}
+#graph.drag .node {cursor: grabbing}
+#empty {position: absolute; inset: 45% 0 auto; text-align: center; color: var(--muted)}
+#settings, #menu {
+  position: fixed; z-index: 3; border: 1px solid #414141; border-radius: 8px;
+  background: #252525; box-shadow: 0 5px 22px #0005; font-size: 13px;
+}
+#settings {top: 47px; right: 13px; width: min(286px, 94vw); padding: 8px 14px 12px; overflow: auto; max-height: calc(100% - 60px)}
+.row, label {display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 35px}
+summary {cursor: pointer; padding: 9px 0; font-weight: 500}
+#settings details {border-top: 1px solid var(--rule)}
+#settings details[open] {padding-bottom: 7px}
+input[type=range] {width: 41%}
+input[type=color] {width: 26px; height: 28px; border: 0; padding: 0; background: none; cursor: pointer}
+input[type=search] {width: 100%; min-width: 0; padding: 5px 8px; border-radius: 4px; border: 1px solid #434343; background: var(--canvas)}
+#settings > button, #add {padding: 5px 10px; background: #363636; border-radius: 5px; margin-top: 5px}
+#menu {padding: 5px}
+#menu button {display: block; width: 100%; border-radius: 4px; text-align: left; padding: 7px 14px}
+#dock {
+  position: fixed; inset: 50px 0 0; display: flex; flex-direction: column;
+  background: var(--canvas); z-index: 1;
+}
+body.split #dock {
+  inset: 0 0 0 auto; width: var(--side); background: #222225;
+  border-left: 1px solid var(--rule); font-size: 14px;
+}
+@media (max-width: 719px) and (orientation: portrait) {
+  body.split #dock {inset: auto 0 0; height: var(--sheet); width: auto; border-left: 0; border-top: 1px solid #424247}
+}
+body.expanded #dock {top: 0}
+#bar {
+  display: flex; gap: 2px; align-items: center; padding: 0 12px; min-height: 50px;
+  border-bottom: 1px solid var(--rule); color: var(--muted);
+}
+#bar .space {flex: 1}
+#bar button:disabled {opacity: .35}
+#bar #showList:not(:disabled)::after {
+  content: ""; width: 5px; height: 5px; margin: -3px 2px 0 3px;
+  border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
+#bar #showList[aria-expanded=true]::after {transform: rotate(225deg); margin-top: 3px}
+#bar #showList:disabled {cursor: default; opacity: 1}
+#bar #showList {opacity: 1; color: #dedee2; font-weight: 500; margin-right: 6px}
+#expand svg + svg, body.expanded #expand svg:first-child {display: none}
+body.expanded #expand svg + svg {display: block}
+#index, #reader {overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #525257 transparent}
+#index {padding: 14px; flex: 1}
+#find {padding: 7px 10px; font-size: 14px}
+#list {margin-top: 12px}
+#noNotes {color: var(--muted); font-size: 13px; text-align: center}
+#list button, #reader #linked button {
+  display: flex; align-items: center; width: 100%; gap: 10px; text-align: left; color: #cdced4;
+  border-radius: 5px; padding: 5px 9px; margin: 0; font-size: 14px; line-height: 1.75;
+}
+#list button::before, #linked button::before {
+  content: ""; width: 6px; height: 6px; border: 1px solid #98989f; border-radius: 50%;
+}
+#list button:hover, #reader #linked button:hover {background: #ffffff0c; color: #fff; text-decoration: none}
+#list button[aria-current] {background: #b9a4fa17; color: #e6defe}
+#list button[aria-current]::before {border-color: var(--accent); background: var(--accent)}
+#reader {padding: 5vh 24px; flex: 1}
+body.split #reader {padding: 21px clamp(18px, 2vw, 28px) 30px}
+body.split h1 {font-size: 1.55em; margin: 10px 0 4px}
+body.split #reader article {line-height: 1.55}
+body.split #reader pre {line-height: 1.55}
+body.split #related {margin-top: 18px; padding-top: 10px}
+body.split #restriction {font-size: 12px; margin-bottom: 10px}
+body.split #reader h2 {font-size: 1.1em}
+body.split #reader article small {margin-bottom: 16px}
+#restriction {margin: 0 0 16px; line-height: 1.5}
+#related strong {font-size: 13px; font-weight: 600}
+#reader #localNote {color: var(--muted); margin: 0; line-height: 1; text-decoration: none}
+#localNote svg {width: 15px; height: 15px}
+#linked {margin: 5px -7px 0}
+.page {max-width: 680px; margin: auto}
+h1 {font-size: 2em; font-weight: 600; line-height: 1.25; margin: 14px 0}
+#reader article {line-height: 1.65; overflow-wrap: anywhere}
+#reader article small {display: block; margin-bottom: 20px}
+#reader h2 {font-size: 1.28em; font-weight: 600; margin: 1.2em 0 .25em}
+#reader article button.internal {margin: 0; line-height: inherit; text-decoration: underline; text-underline-offset: 2px; min-height: auto}
+#reader article > button {margin-top: 14px}
+pre {font: inherit; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere}
+#reader small, footer, #restriction {font-size: 13px; color: var(--muted); overflow-wrap: anywhere}
+#related, footer {margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--rule)}
+#reader button, #reader summary {color: var(--accent); text-align: left; line-height: 2; margin-right: 18px}
+#reader button:hover {text-decoration: underline}
+#reader article:not([hidden]) + article:not([hidden]) {margin-top: 32px}
+#reader h1:focus {outline: none}
+@media (pointer: coarse) {
+  header button, #bar button, #list button, #reader button, #menu button, summary {min-height: 44px; min-width: 44px}
+}
+@media (prefers-reduced-motion: no-preference) {
+  line {transition: stroke 130ms ease-out, opacity 150ms ease-out}
+  .node {transition: color 130ms ease-out, opacity 150ms ease-out}
+  .node::before {transition: background-color 130ms ease-out}
+  .node span {transition: opacity 110ms ease-out}
+  .node::after {transition: opacity 130ms ease-out, box-shadow 150ms ease-out, transform 150ms ease-out}
+  .node:not(.hub,.active)::after {transform: translate(-50%, -50%) scale(.82)}
+  header button, .row button, #menu button {transition: color 100ms, background-color 100ms}
+  #graph {animation: reveal 180ms ease-out}
+  @keyframes reveal {from {opacity: .35}}
+  #settings, #menu {animation: enter 140ms ease-out}
+  #bar button, #list button, #linked button {transition: color 120ms, background-color 120ms}
+  #bar button:enabled:active, header button:active {transform: scale(.93)}
+  #reader article, #index {animation: read 230ms cubic-bezier(.17,.77,.27,1)}
+  @keyframes read {from {opacity: .25; transform: translateY(6px)}}
+  .node[aria-current]::before {animation: picked 390ms cubic-bezier(.2,.75,.29,1)}
+  .node[aria-current]::after {animation: halo 460ms ease-out}
+  @keyframes picked {
+    0% {transform: translate(-50%,-50%) scale(.86)}
+    38% {transform: translate(-50%,-50%) scale(1.17); background-color: #e2d7ff}
+    75% {transform: translate(-50%,-50%) scale(.98)}
+  }
+  @keyframes halo {
+    0% {opacity: 1; box-shadow: 0 0 0 2px var(--canvas), 0 0 0 3px #dccaff, 0 0 0 4px #b99aff55}
+    54% {box-shadow: 0 0 0 3px var(--canvas), 0 0 0 4px #cebaff, 0 0 10px 9px #b99aff24}
+  }
+  @keyframes enter {from {opacity: 0; transform: translateY(3px)}}
+}
+@media (forced-colors: active) {
+  line {stroke: CanvasText}
+  .node::before {background: CanvasText; forced-color-adjust: none}
+  .node.active::before {background: Highlight}
+  .node:focus-visible {outline: 2px solid Highlight}
+  .node.dim, .node.dim:focus-visible, line.dim {opacity: 1}
+  line.active {stroke: Highlight; forced-color-adjust: none}
+}
+@media (max-width: 520px) {
+  header {padding: 0 9px; gap: 4px}
+  #bar {padding: 0 6px; gap: 0}
+  body.split #reader {padding-top: 14px}
+}
+@media (max-width: 665px) and (orientation: landscape) {
+  body.split #bar {padding: 0 2px; gap: 0}
+  body.split #bar #showList {font-size: 0; gap: 0; margin-right: 0}
+  body.split #bar #showList::after {display: none}
+  body.split #reader {padding: 12px}
+  body.split #related .row {flex-wrap: wrap}
+  body.split #reader #localNote {padding: 0}
+}
+@media (max-width: 490px) and (orientation: landscape) {
+  body.split #bar {flex-wrap: wrap}
+  body.split #bar .space {display: none}
+  body.split #bar #showList {margin-right: auto}
+  body.split #bar #previous, body.split #bar #next {order: 1; width: 48%}
+}
+@media (max-height: 410px) {
+  .node {font-size: 12px}
+}

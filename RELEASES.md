@@ -1,4 +1,12 @@
-# Okhema 0.5.0-alpha.12 · Ikhnos · schema 13
+# Okhema 0.5.0-alpha.13 · The Ikhnos graph · schema 13
+
+**Follow a handoff through the graph.** Open [Ikhnos](docs/ikhnos.md#the-eighth-badge), select **Badge order** and follow the links to the draft, ID check and printing hold. Read a note beside the graph or expand it, then return to the same view. Search by title, drag a note or zoom in to explore a connection. The graph respects reduced motion.
+
+**Since alpha.12** — Both `trial ikhnos` and `trial memory` now create `Ikhnos.html` in a fresh trial folder. Earlier copies of `Orbit.html` still open. Each example contains fictional notes and works offline. The viewer does not read your workspace. Memory selections, restrictions, optional learning and encoder settings are unchanged.
+
+**Verification and rollback** — No schema migration or new dependency. Verify the executable digest against the build receipt. Preview `okhema trial ikhnos badge-demo`, then add `--apply` in a disposable location. Open the graph and withdraw Noon. Confirm that the learned check disappears and printing still requires a signature. Keep the previous executable and its matching workspace and backups. Review [UPDATE.md](UPDATE.md) before changing or restoring a workspace.
+
+## Okhema 0.5.0-alpha.12 · Ikhnos · schema 13
 
 **[Ikhnos](docs/ikhnos.md) brings Memory and self-improvement to Solo.** Recover a correction, follow an optional local search lead and catch a duplicate ID that a correct total concealed. Try the complete example with `okhema trial ikhnos badge-demo`, then repeat with `--apply` in a disposable location.
 

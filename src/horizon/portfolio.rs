@@ -20,7 +20,7 @@ pub enum Trial {
         #[arg(long)]
         apply: bool,
     },
-    /// Pass a fictional order to a new reader and explore the evidence in Orbit
+    /// Pass a fictional order to a new reader and explore the evidence in Ikhnos
     Memory {
         destination: PathBuf,
         #[arg(long)]

@@ -9,15 +9,15 @@ $studio = 'okhema-demo/studio'
 $manifest = Join-Path $PSScriptRoot '../Cargo.toml'
 $version = (Select-String -LiteralPath $manifest -Pattern '^version = "([^"]+)"$').Matches.Groups[1].Value
 $actual = & $Executable --version
-$published = $actual -ceq 'okhema 0.5.0-alpha.11'
+$published = $actual -ceq 'okhema 0.5.0-alpha.12'
 if ($published -and !$RequireIkhnos) {
     # Source may lead the public installer. Permit only the exact still-pinned release.
     $installer = if ($IsWindows) { '../install.ps1' } else { '../install.sh' }
     $pins = Get-Content -LiteralPath (Join-Path $PSScriptRoot $installer) -Raw
     $installedHash = (Get-FileHash -LiteralPath $Executable).Hash.ToLowerInvariant()
-    if ($pins -notmatch "version\s*=\s*'0\.5\.0-alpha\.11'" -or
+    if ($pins -notmatch "version\s*=\s*'0\.5\.0-alpha\.12'" -or
         $pins -notmatch "(?:exeSha\s*=\s*'|exe_sha=)$installedHash") { throw 'Unrecognized public build' }
-    $version = '0.5.0-alpha.11'
+    $version = '0.5.0-alpha.12'
 } elseif (!$version -or $actual -cne "okhema $version" -or $published) {
     throw 'Unexpected installed version'
 }
@@ -51,12 +51,10 @@ Set-Content -LiteralPath $file -Value $note -Encoding utf8NoBOM -NoNewline
 $named = & $Executable -C $studio memory read studio
 $scoped = & $Executable -C $studio memory pickup Projects/proof
 if ($scoped -cne $named) { throw 'Scope pickup differs from the selected handoff' }
-if (!$published) {
-    $ikhnos = & $Executable -C $studio ikhnos pickup Projects/proof
-    if ($ikhnos -cne $scoped) { throw 'Ikhnos changed the approved Memory selection' }
-    $learning = & $Executable -C $studio ikhnos learning status Projects/proof | ConvertFrom-Json
-    if ($learning.state -cne 'disabled' -or $learning.action_authorized -ne $false) { throw 'Unexpected learning enrollment' }
-}
+$ikhnos = & $Executable -C $studio ikhnos pickup Projects/proof
+if ($ikhnos -cne $scoped) { throw 'Ikhnos changed the approved Memory selection' }
+$learning = & $Executable -C $studio ikhnos learning status Projects/proof | ConvertFrom-Json
+if ($learning.state -cne 'disabled' -or $learning.action_authorized -ne $false) { throw 'Unexpected learning enrollment' }
 $read = $scoped | ConvertFrom-Json
 if ($read.job -cne 'proof' -or $read.handoff -cne $note -or $read.limits -cne $limits -or
     $read.sha256 -ne (Get-FileHash $file).Hash -or !$read.receipt -or
@@ -92,14 +90,24 @@ $paused = & $Executable -C $studio memory status studio | ConvertFrom-Json
 if ($paused.enabled -isnot [bool] -or $paused.enabled -or $paused.job) { throw 'Memory pause failed' }
 Write-Host "Verified Project Memory from a fresh process and paused recall. Scope pickup matched the named read."
 
-if ($published) { return }
-
 # Test the installed CLI in a new directory. No encoder or outside evidence is needed.
 $desk = 'badge-demo'
 $scope = 'Projects/studio'
 & $Executable trial ikhnos $desk | Out-Null
 if (Test-Path -LiteralPath $desk) { throw 'Ikhnos preview wrote a workspace' }
 & $Executable trial ikhnos $desk --apply | Out-Null
+if (!$published) {
+    $examples = Join-Path $PSScriptRoot '../examples'
+    & $Executable trial memory memory-demo --apply | Out-Null
+    foreach ($trial in @(@($desk, 'ikhnos.html'), @('memory-demo', 'orbit.html'))) {
+        $folder, $source = $trial
+        if ((Test-Path "$folder/Orbit.html") -or
+            (Get-FileHash "$folder/Ikhnos.html").Hash -cne (Get-FileHash "$examples/$source").Hash) {
+            throw 'The installed graph differs from the reviewed offline example'
+        }
+    }
+    Write-Host 'Verified the installed Ikhnos and Memory graphs.'
+}
 $basic = & $Executable -C $desk memory pickup $scope
 $proof = $basic | ConvertFrom-Json
 $pick = & $Executable -C $desk ikhnos pickup $scope | ConvertFrom-Json

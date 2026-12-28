@@ -1,0 +1,108 @@
+<article id="order" data-pos="-20 -3" data-links="count water hold draft check">
+  <h1>Badge order</h1>
+  <small>Handoffs/proof.md</small>
+  <pre>Eight badges confirmed, one waiting. The earlier count of seven was wrong.
+Paper labels smeared. Wax pencil stayed legible after water exposure.
+
+## Verification
+Batch: studio
+Expected IDs: 1 2 3 4 5 6 7 8
+Observed IDs: 1 2 3 4 5 6 7 7
+Result: draft
+
+## Next
+Hold printing until the proof is signed.</pre>
+  <details><summary>Run locally</summary><pre>okhema trial ikhnos badge-demo
+okhema trial ikhnos badge-demo --apply
+okhema -C badge-demo ikhnos pickup Projects/studio</pre></details>
+</article>
+<article id="count" data-pos="-48 -53" data-links="earlier expected">
+  <h1>Confirmed count</h1>
+  <small>Handoffs/proof.md · Line 1</small>
+  <p>Eight badges confirmed, one waiting.</p>
+</article>
+<article id="earlier" data-pos="-87 -19" data-links="">
+  <h1>Earlier count</h1>
+  <small>Handoffs/proof.md · Line 1</small>
+  <p>The earlier count of seven was wrong.</p>
+</article>
+<article id="water" data-pos="-72 29" data-links="wax">
+  <h1>Water test</h1>
+  <small>Handoffs/proof.md · Line 2</small>
+  <p>Paper labels smeared. Wax pencil stayed legible after water exposure.</p>
+  <details><summary>Advanced Memory</summary><p>“Which marker lasted through a soaking?” An optional local encoder can suggest this line for review. This graph runs without a model.</p></details>
+</article>
+<article id="wax" data-pos="-42 75" data-links="">
+  <h1>Wax pencil</h1>
+  <small>Handoffs/proof.md · Line 2</small>
+  <p>Wax pencil stayed legible after water exposure.</p>
+</article>
+<article id="hold" data-pos="0 57" data-links="">
+  <h1>Print hold</h1>
+  <small>Handoffs/proof.md · Line 11</small>
+  <p>Hold printing until the proof is signed.</p>
+</article>
+<article id="expected" data-pos="-1 -76" data-links="draft">
+  <h1>Expected IDs</h1>
+  <small>Handoffs/proof.md · Line 6</small>
+  <p>Expected IDs: 1 2 3 4 5 6 7 8</p>
+</article>
+<article id="draft" data-pos="23 -36" data-links="check">
+  <h1>Draft IDs</h1>
+  <small>Handoffs/proof.md · Lines 7–8</small>
+  <p>Observed IDs: 1 2 3 4 5 6 7 7</p>
+  <p>Result: draft</p>
+</article>
+<article id="check" data-states="base corrected" data-pos="36 11" data-links="dawn noon dusk">
+  <h1>ID check</h1>
+  <small>Derived from the draft and three verified orders</small>
+  <div data-states="base">
+    <p>Eight badges, but 7 appears twice and 8 is missing.</p>
+    <pre>Expected  1 2 3 4 5 6 7 8
+Draft     1 2 3 4 5 6 7 7</pre>
+    <button data-set="corrected">Correct draft</button>
+  </div>
+  <div data-states="corrected" hidden>
+    <p>Simulated correction. Each ID now appears once. The saved draft remains unchanged.</p>
+    <pre>Preview   1 2 3 4 5 6 7 8</pre>
+  </div>
+  <button data-set="withdrawn">Withdraw Noon</button>
+</article>
+<article id="dawn" data-pos="72 -49" data-links="">
+  <h1>Dawn</h1>
+  <small>Handoffs/done/dawn.md</small>
+  <pre>Studio badge order · Checked 2 badges for dawn.
+
+## Verification
+Batch: dawn
+Expected IDs: 1 2
+Observed IDs: 1 2
+Result: verified</pre>
+</article>
+<article id="noon" data-states="base corrected" data-pos="86 27" data-links="">
+  <h1>Noon</h1>
+  <small>Handoffs/done/noon.md</small>
+  <pre>Studio badge order · Checked 3 badges for noon.
+
+## Verification
+Batch: noon
+Expected IDs: 1 2 3
+Observed IDs: 1 2 3
+Result: verified</pre>
+  <button data-set="withdrawn">Withdraw Noon</button>
+</article>
+<article id="dusk" data-pos="44 78" data-links="">
+  <h1>Dusk</h1>
+  <small>Handoffs/done/dusk.md</small>
+  <pre>Studio badge order · Checked 4 badges for dusk.
+
+## Verification
+Batch: dusk
+Expected IDs: 1 2 3 4
+Observed IDs: 1 2 3 4
+Result: verified</pre>
+</article>
+<article id="manual" data-pos="36 11" data-links="order dawn dusk" data-states="withdrawn" hidden>
+  <h1>Manual review</h1>
+  <p>Noon was withdrawn. Only two verified orders remain. Check the draft by hand.</p>
+</article>

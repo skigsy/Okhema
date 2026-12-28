@@ -2,13 +2,21 @@
 
 A handoff can tell you there should be eight badges. A total of eight can still hide a duplicate.
 
-[Open the offline walkthrough](../examples/ikhnos.html) · [Existing Memory commands](memory.md) · [Review an update](../UPDATE.md)
+[Open the offline graph](../examples/ikhnos.html) · [Existing Memory commands](memory.md) · [Review an update](../UPDATE.md)
 
-[Install Okhema](../README.md#install) and check `okhema --version` for `0.5.0-alpha.12` or later. The trial runs locally without a model or AI account. To build from source, use `cargo build --locked` and run `target/debug/okhema` or `okhema.exe` by absolute path.
+[Install Okhema](../README.md#install) and check `okhema --version` for `0.5.0-alpha.13` or later. The trial runs locally without a model or AI account. To build from source, use `cargo build --locked` and run `target/debug/okhema` or `okhema.exe` by absolute path.
 
 ## The eighth badge
 
-On GitHub, download the [HTML file](../examples/ikhnos.html) using **Download raw file** and open it locally. Choose **Check IDs**, then **Withdraw Noon**. The check loses its support. The print hold remains. The page replays four fictional handoffs without accessing your files.
+On GitHub, download the [Ikhnos graph](../examples/ikhnos.html) using **Download raw file** and open it offline. Select **ID check** to see the two sevens and the missing eight. Choose **Withdraw Noon** to remove one of the three earlier orders. The learned check disappears and the print hold remains. **Reset** restores the original graph.
+
+Select a node to read beside the graph, or choose **Notes** to find a note by name. On a phone in portrait the note opens below the graph. Use the arrows in the pane to revisit notes. **Expand note** fills the window. Escape restores the split view, then closes the pane. The × button closes it directly.
+
+Hover over a note to highlight its links. Drag to move a note or pan the canvas. Zoom with the mouse wheel, a pinch or the + and − keys. Choose **Local graph** under **Linked notes** or right-click a node to explore its neighborhood. The gear opens search, groups, display and layout settings. Press Escape to go back or 0 to fit the graph.
+
+The graph breathes gently when idle. Pulses show which notes are linked. Open a note or focus a node with the keyboard to pause them. For a still graph, enable reduced motion on your device.
+
+The download uses four fictional records and never reads your files. The bundled HTML in older releases can look different.
 
 To run the same case in separate processes, start in an empty local folder outside your projects. Preview first. Use a new folder name for every run.
 

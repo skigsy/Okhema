@@ -30,6 +30,7 @@ fn memory_trial_switches_readers_in_a_new_local_folder_only() {
     let d = parent.path();
     let preview = ok(d, &["trial", "memory", "badge desk"]);
     assert!(preview.contains("Preview") && preview.contains("--apply"));
+    assert!(preview.contains("Ikhnos.html") && !preview.contains("Orbit.html"));
     let quoted = if cfg!(windows) {
         "okhema.exe'"
     } else {
@@ -49,7 +50,7 @@ fn memory_trial_switches_readers_in_a_new_local_folder_only() {
     );
     assert!(!w.exists());
     let log = ok(d, &args);
-    assert!(log.contains("Orbit.html") && log.contains("memory pickup"));
+    assert!(log.contains("Ikhnos.html") && log.contains("memory pickup"));
     assert!(log.contains("--topic badge-printing") && log.contains("Handoffs/proof.md:7"));
     assert!(log.contains(&format!("{quoted} -C ")), "{log}");
     assert!(!run(d, &args).status.success());
@@ -57,7 +58,9 @@ fn memory_trial_switches_readers_in_a_new_local_folder_only() {
     let instructions = fs::read_to_string(w.join("SOUL.md")).unwrap();
     assert!(instructions.contains("memory pickup SCOPE") && instructions.contains("--with"));
     assert!(instructions.contains("--topic") && instructions.contains("pickup --help"));
-    let orbit = fs::read_to_string(w.join("Orbit.html")).unwrap();
+    let graph = fs::read_to_string(w.join("Ikhnos.html")).unwrap();
+    assert!(graph.contains("<title>Ikhnos</title>") && graph.contains("id=\"graph\""));
+    assert!(!graph.contains("Orbit") && !graph.contains("Handoffs/done/noon.md"));
     let source = fs::read_to_string(w.join("Handoffs/proof.md")).unwrap();
     let related = fs::read_to_string(w.join("Handoffs/label.md")).unwrap();
     let count = fs::read_to_string(w.join("Projects/studio/count.md")).unwrap();
@@ -66,7 +69,7 @@ fn memory_trial_switches_readers_in_a_new_local_folder_only() {
     assert!(source.contains("Hold printing until the proof is signed"));
     assert!(related.contains("Wax pencil") && count.contains("Print proof unsigned"));
     for original in [&source, &related, &count] {
-        assert!(orbit.contains(original.trim_end()), "missing {original}");
+        assert!(graph.contains(original.trim_end()), "missing {original}");
     }
     let read = [
         "memory",
@@ -90,7 +93,7 @@ fn memory_trial_switches_readers_in_a_new_local_folder_only() {
     ok(&w, &["memory", "off", "materials"]);
     let paused = run(&w, &read);
     assert!(!paused.status.success() && paused.stdout.is_empty());
-    assert_eq!(fs::read_to_string(w.join("Orbit.html")).unwrap(), orbit);
+    assert_eq!(fs::read_to_string(w.join("Ikhnos.html")).unwrap(), graph);
 }
 
 #[test]

@@ -71,6 +71,8 @@ fn a_new_process_finds_the_duplicate_and_keeps_the_hold_after_withdrawal() {
     assert!(proof.contains("Hold printing until the proof is signed."));
     assert!(story.contains(proof.trim_end()));
     assert!(story.contains("Advanced Memory"));
+    assert!(story.contains("<title>Ikhnos</title>") && story.contains("id=\"graph\""));
+    assert!(!story.contains("Orbit") && !story.contains("Handoffs/label.md"));
     assert!(!run(d, &args).status.success());
 
     let pickup = || -> Value {
@@ -99,4 +101,32 @@ fn a_new_process_finds_the_duplicate_and_keeps_the_hold_after_withdrawal() {
     assert_eq!(after["limits"], before["limits"]);
     assert_eq!(after["action_authorized"], false);
     assert_eq!(fs::read_to_string(desk.join("Ikhnos.html")).unwrap(), story);
+}
+
+#[test]
+fn standalone_graphs_match_the_shared_viewer_and_their_own_notes() {
+    let shell = include_str!("../assets/ikhnos/graph.html")
+        .replace(
+            "<!-- STYLE -->",
+            include_str!("../assets/ikhnos/graph.css").trim_end(),
+        )
+        .replace(
+            "<!-- SCRIPT -->",
+            include_str!("../assets/ikhnos/graph.js").trim_end(),
+        );
+    for (notes, graph) in [
+        (
+            include_str!("../assets/ikhnos/order.html"),
+            include_str!("../examples/ikhnos.html"),
+        ),
+        (
+            include_str!("../assets/ikhnos/memory.html"),
+            include_str!("../examples/orbit.html"),
+        ),
+    ] {
+        assert!(
+            shell.replace("<!-- NOTES -->", notes.trim_end()) == graph,
+            "Graph is out of date. Run scripts/ikhnos-graph.ps1"
+        );
+    }
 }

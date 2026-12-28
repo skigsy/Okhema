@@ -149,7 +149,7 @@ pub(super) fn run(destination: &Path, apply: bool) -> Result<()> {
 
     let story = dir.join("Ikhnos.html");
     fs::write(&story, include_str!("../../examples/ikhnos.html"))?;
-    println!("\nExplore the fictional walkthrough\n  {}", story.display());
+    println!("\nOpen the Ikhnos graph\n  {}", story.display());
     if let Ok((tool, folder)) = command {
         println!(
             "\nCheck the draft again\n  {tool} -C {folder} {}",

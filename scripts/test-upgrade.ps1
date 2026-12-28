@@ -6,16 +6,16 @@ param([Parameter(Mandatory)][string]$Candidate, [Parameter(Mandatory)][string]$P
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 
-# Pinned public alpha.11 packages. Run only in fresh temporary directories.
+# Pinned public alpha.12 packages. Run only in fresh temporary directories.
 $known = @{
-    'aarch64-apple-darwin.tar.gz' = 'd47de8bca907cb3b44cc99ef7481959588c1091b2caa7f1b024c6e642d36ddbd'
-    'aarch64-unknown-linux-gnu.tar.gz' = '50a3493111e362dc18eb370154ad8b168542c401d625983e7b5e18efad714a9b'
-    'x86_64-apple-darwin.tar.gz' = '60f2e6a585ed1b4e49ca9856fcd2b6644eba779bf7fded03d693d65ea8981602'
-    'x86_64-pc-windows-msvc.zip' = '932f471af948298f8fd6493daded21b65655275cbeb0e4754bdb00db4f125917'
-    'x86_64-unknown-linux-gnu.tar.gz' = '6ca59f95ec4751046089719163231e1170ee1d249754f1e1992b8118eaf05291'
+    'aarch64-apple-darwin.tar.gz' = 'c732504c54df514ce764823c0368e8d6d7bcd0af640b4397d3ec20633ff3d8fe'
+    'aarch64-unknown-linux-gnu.tar.gz' = 'c4ca360abfe9d6544c73c3197fb7e859ec3169077495000d77c2d719801a500e'
+    'x86_64-apple-darwin.tar.gz' = 'e25b1f893da5acac59069f5636b5c786fa040979bc9ff4af3b16040af283b786'
+    'x86_64-pc-windows-msvc.zip' = '5ab3eb8757db2aebce03d3042c274dd349817e52c6e33e887945508778f8093c'
+    'x86_64-unknown-linux-gnu.tar.gz' = '784102bf68a2c2a01a234a85db530ea7348ff08d244a022f9e01a92be8dbedb9'
 }
 $name = Split-Path $PreviousArchive -Leaf
-if ($name -cnotmatch '^okhema-0\.5\.0-alpha\.11-(.+)$' -or
+if ($name -cnotmatch '^okhema-0\.5\.0-alpha\.12-(.+)$' -or
     (Get-FileHash -LiteralPath $PreviousArchive).Hash -ne $known[$Matches[1]]) { throw 'Previous package mismatch' }
 # Keep SQLite backup paths short even when the installer itself is testing a nested path.
 $folder = Join-Path ([IO.Path]::GetTempPath()) "up-$([IO.Path]::GetRandomFileName())"
@@ -67,7 +67,7 @@ foreach ($item in Get-ChildItem -LiteralPath $root -File -Recurse -Force) {
 $folders = Get-ChildItem -LiteralPath $root -Directory -Recurse -Force
 $review = & $Candidate -C $root update-plan --instructions @include | ConvertFrom-Json -AsHashtable
 $plan = $review.plan
-$allowed = @($binary, $previous, $build, '.okhema/UPDATE.md', '.okhema/instructions.json', '.okhema/updates/START_HERE.md', 'SOUL.md')
+$allowed = @($binary, $previous, $build, '.okhema/updates/START_HERE.md')
 if ($plan.blockers.Count -or $plan.migrations.Count -or $plan.schema -ne 13 -or
     $plan.installed.sha256 -ne $original -or $plan.candidate.sha256 -ne $current -or
     $plan.changes[$binary].write.sha256 -ne $current -or $plan.changes[$previous].write.sha256 -ne $original -or
@@ -127,4 +127,4 @@ foreach ($path in ($prior.inputs.Keys + $restored.inputs.Keys | Sort-Object -Uni
         }
     }
 }
-Write-Host "Verified alpha.11 upgrade, two Memory receipts, printing holds, custom instructions and rollback of $($files.Count) files. Plan $hash"
+Write-Host "Verified alpha.12 upgrade, two Memory receipts, printing holds, custom instructions and rollback of $($files.Count) files. Plan $hash"

@@ -1,0 +1,81 @@
+<article data-states="base" id="order" data-pos="-17 0" data-links="count water hold review">
+  <h1>Badge order</h1>
+  <small>Handoffs/proof.md</small>
+  <pre>Studio badge order · 8 May · See [the count sheet](../Projects/studio/count.md). Eight badges confirmed, one waiting. The earlier count of seven was wrong.
+
+## Verification
+The paper labels smeared. Wax pencil stayed legible after the [water test](label.md).
+
+## Next
+Prepare the eighth badge. Hold printing until the proof is signed.</pre>
+  <button data-set="paused">Pause materials</button>
+  <button data-set="changed">Change original</button>
+  <details><summary>Run locally</summary><pre>okhema trial memory badge-demo
+okhema trial memory badge-demo --apply
+okhema -C badge-demo memory pickup Projects/studio --with Projects/materials</pre></details>
+</article>
+<article data-states="base" id="count" data-pos="-28 -68" data-links="earlier">
+  <h1>Count sheet</h1>
+  <small>Projects/studio/count.md · Supporting record</small>
+  <pre>8 May · Eight confirmed, one waiting. Count approved. Print proof unsigned.</pre>
+</article>
+<article data-states="base" id="earlier" data-pos="-81 -39" data-links="review">
+  <h1>Earlier count</h1>
+  <small>Handoffs/proof.md · First checkpoint, superseded</small>
+  <pre>Studio badge order · 8 May · Seven badges confirmed.
+
+## Next
+Check the count. Hold printing until the proof is signed.</pre>
+</article>
+<article data-states="base" id="review" data-pos="-68 39" data-links="">
+  <h1>Recount</h1>
+  <small>Reviewer note · Before the correction</small>
+  <pre>Recount before printing.</pre>
+  <p>This note stopped pickup until the writer checked the count and saved a new handoff.</p>
+  <button data-set="review">Show the pending review</button>
+</article>
+<article data-states="base" id="water" data-pos="34 22" data-links="wax paper wording">
+  <h1>Water test</h1>
+  <small>Handoffs/label.md · Materials</small>
+  <pre>Water test · 8 May
+
+Paper labels smeared. Wax pencil stayed legible after water exposure.
+
+## Next
+Use wax pencil for the local proof only.</pre>
+  <p>Water test only. No printing.</p>
+</article>
+<article data-states="base" id="paper" data-pos="82 -15" data-links="wording">
+  <h1>Paper labels</h1>
+  <small>Handoffs/label.md · Line 3</small>
+  <p>Paper labels smeared.</p>
+</article>
+<article data-states="base" id="wax" data-pos="73 65" data-links="">
+  <h1>Wax pencil</h1>
+  <small>Handoffs/label.md · Lines 3 and 6</small>
+  <p>Wax pencil stayed legible after water exposure.</p>
+  <p>Use wax pencil for the local proof only.</p>
+</article>
+<article data-states="base" id="wording" data-pos="41 -60" data-links="order">
+  <h1>Waterproof labels</h1>
+  <p>Neither source says “waterproof labels.” Trying “paper labels” finds two passages and an independent restriction.</p>
+  <button data-open="water">Materials · Line 3</button>
+  <button data-open="order">Badge order · Line 4</button>
+  <button data-open="hold">Print hold · Line 7</button>
+</article>
+<article data-states="base" id="hold" data-pos="6 72" data-links="">
+  <h1>Print hold</h1>
+  <small>Handoffs/proof.md · Line 7</small>
+  <p>Hold printing until the proof is signed.</p>
+</article>
+<article id="blocked" data-pos="-23 0" data-links="limit" data-states="changed paused review" hidden>
+  <h1>Pickup withheld</h1>
+  <p data-states="changed" hidden>The original changed after its checkpoint. Reconcile the edit before resuming.</p>
+  <p data-states="paused" hidden>Materials is paused. The combined pickup requires both sources.</p>
+  <p data-states="review" hidden>Recount before printing. A later note stops pickup until the count is checked and a new checkpoint is saved.</p>
+</article>
+<article id="limit" data-pos="23 0" data-links="" data-states="changed paused review" hidden>
+  <h1>Print hold</h1>
+  <small>Standing restriction</small>
+  <p>Draft only. Wait for signed proof before printing.</p>
+</article>

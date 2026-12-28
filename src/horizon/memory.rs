@@ -101,10 +101,10 @@ pub(super) fn run(destination: &Path, apply: bool) -> Result<()> {
     let folder = fsutil::shell_path(&dir);
     if !apply {
         println!(
-            "Okhema  ·  Preview\n\n\
+            "Ikhnos  ·  Preview\n\n\
              Try a fictional badge order offline. A reviewer will request a recount.\n\
              A new reader will check the correction, water test and printing hold.\n\n\
-             New workspace and Orbit.html\n  {}\n\nPreview only. No files created.",
+             New workspace and Ikhnos.html\n  {}\n\nPreview only. No files created.",
             dir.display()
         );
         if let (Ok(tool), Ok(folder)) = (&tool, &folder) {
@@ -235,9 +235,9 @@ pub(super) fn run(destination: &Path, apply: bool) -> Result<()> {
         "5. Review “{ALTERNATE}” for “{TOPIC}” at Handoffs/proof.md:4 and Handoffs/label.md:3. Keep the hold at Handoffs/proof.md:7."
     );
 
-    let orbit = dir.join("Orbit.html");
-    fs::write(&orbit, include_str!("../../examples/orbit.html"))?;
-    println!("\nOpen the fictional walkthrough\n  {}", orbit.display());
+    let graph = dir.join("Ikhnos.html");
+    fs::write(&graph, include_str!("../../examples/orbit.html"))?;
+    println!("\nOpen the Ikhnos graph\n  {}", graph.display());
     let command = if let (Ok(tool), Ok(folder)) = (tool, folder) {
         println!("\nVerify both handoffs again");
         format!("{tool} -C {folder} {}", PICKUP.join(" "))
