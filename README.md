@@ -9,113 +9,105 @@
 
 # A workspace that outlasts your tools
 
-**Okhema is a local, modular workspace for everything you work on.** Your projects, decisions and ways of working live together. Change apps, switch models or bring in a team of agents. Everyone starts from the same foundation.
+**Okhema is a local, modular workspace for your projects, apps and AI agents.** Change your editor, switch models or bring in a new agent. The work stays where you put it, along with the decisions you made and the methods you’ve refined.
 
-The name comes from [ὄχημα](https://atlas.perseus.tufts.edu/dictionaries/entry/urn%3Acite2%3Ascaife-viewer%3Adictionaries.v1%3Alsj-n76213/), Ancient Greek for *vehicle*. The Neoplatonists wrote of a *vehicle of the soul*. Okhema carries your preferences, standards and boundaries from one generation of tools to the next.
+The name comes from [ὄχημα](https://atlas.perseus.tufts.edu/dictionaries/entry/urn%3Acite2%3Ascaife-viewer%3Adictionaries.v1%3Alsj-n76213/), Ancient Greek for *vehicle*. The Neoplatonists wrote of a *vehicle of the soul*. Okhema carries your way of working from one generation of tools to the next.
 
-![Agents, apps, editors, models, scripts, services, devices and more connect to the same workspace.](docs/media/connections.webp)
+<a id="features"></a>
 
-**Bring your tools to the work.** Open the same project in different apps, give each agent a role and let your automations run alongside them. The next tool you add can build on years of work from day one.
-
-Connect through ordinary files, the command line, MCP or your own adapters. Accounts, conversations and permissions stay with each tool.
-
-## Bring the work you already have
-
-Catalog a project right where it lives or start from a blueprint. Set your standards once and keep project-specific instructions beside the files they govern. One brief tells you what’s active, what’s waiting and where to pick up.
-
-## One project, many hands
-
-Agents can reserve different parts of a project and work in parallel. When two need the same files, they can exchange notes and arrange a handoff through a shared inbox. Only the overlapping work has to wait.
-
-![Parallel work comes together in a shared handoff that the next session can read.](docs/media/continuity.svg)
-
-**Switch tools mid-project.** Save a checkpoint and hand the job to another agent. It can start with the decision, the evidence and the next step. Even a small local model can follow a focused handoff without loading an entire conversation.
-
-## A memory you can read
-
-**Ikhnos** takes its name from [ἴχνος](https://atlas.perseus.tufts.edu/dictionaries/entry/urn%3Acite2%3Ascaife-viewer%3Adictionaries.v1%3Alsj-n51530/), Ancient Greek for a *footprint* or *trace*. Okhema carries your work forward. Ikhnos, its opt-in project memory, lets you retrace it to the note that explains why you changed course.
-
-**Follow the decision back to its source.** Read project handoffs and selected notes as a timeline. Open the map to explore their connections. You and your agents can follow the same record back to the original words, including the corrections.
-
-**Find the idea, even when you forget the phrase.** Search locally down to the file and line. Okhema flags outdated results. An optional local model can find related wording in a selected handoff.
-
-![Selected observations can lead to suggestions for your private profile. You choose what to keep.](docs/media/reflection.svg)
-
-**Make it personal.** Give a tool the preferences that matter for this project. See where each preference came from, make an exception or change your mind.
-
-Reflection starts off. Review selected observations on demand, or use a timer to review them in batches. Use built-in rules or choose a trusted local or hosted model adapter and a spending limit. No local model is required for a personal profile.
+| Feature | What it does |
+| :--- | :--- |
+| **Change tools freely** | Connect apps, models and agents through files, the command line, MCP or your own adapters. |
+| **Pick up mid-project** | Give a new session the latest decision, evidence and next step without replaying a chat. |
+| **Work in parallel** | Reserve only the files each agent needs so independent work can continue. |
+| **Avoid edit conflicts** | Agents can request a handoff in a shared inbox and see when the files are free. |
+| **Limit agent access** | Start with read-only MCP access. Grant editing and automation separately. |
+| **Work across machines** | Coordinate jobs across computers through one record on your private host. |
+| **Keep files in place** | Bring existing folders into one catalog without moving the originals. |
+| **Set up once** | Find an existing workspace and verify that a fresh client can read its brief. |
+| **Start from a blueprint** | Give a new project a structure suited to research, records, workflows or code. |
+| **Set standards once** | Share instructions across the workspace and keep exceptions close to each project. |
+| **Find finished work** | Give final exports a home of their own, away from drafts, archives and caches. |
+| **Find earlier decisions** | Find earlier jobs by project, date or title and follow changes in ownership. |
+| **See decisions in context** | Read selected notes and handoffs on a timeline with links to sources and corrections. |
+| **Verify a handoff** | Check the saved revision and see when a later note calls a decision into question. |
+| **Find the original words** | Search local files down to the line and see which results have gone stale. |
+| **Search by meaning** | Use an optional local model to find related wording in a selected handoff. |
+| **Personalize each app** | Choose which preferences an app receives. Add exceptions or withdraw them. |
+| **Control what Okhema learns** | Turn selected observations into suggestions on demand or on a timer. Cap model spending. |
+| **Catch missed steps** | Okhema learns from verified procedures and flags missing or repeated steps. |
+| **Reuse your best methods** | Give multiple projects and agents a shared library of skills. |
+| **Improve shared skills** | Compare a revised skill on fresh work, approve an improvement and undo it if needed. |
+| **Automate routine checks** | Watch chosen files, schedule health checks and get alerts when something changes. |
+| **Repair recurring faults** | Let a failed check start an approved repair within limits you set. |
+| **Keep threads organized** | Let a compatible app open and archive threads for verified work. Pinned threads stay put. |
+| **Spot recurring problems** | Bring repeat failures and missing checks together in a weekly review. |
+| **See what depends on what** | Trace a shared component to the projects, services and apps that rely on it. |
+| **Test across projects** | Require the project receiving a change to verify that exact version before the job closes. |
+| **Avoid duplicate actions** | Pause when confirmation goes missing so you can check the result before retrying. |
+| **Recover earlier versions** | Restore saved files to a separate folder and compare them with your current work. |
+| **Find recovery gaps** | Compare a test restore with the files you expected to get back. |
+| **Rehearse upgrades** | Preview changes and test database updates on a restored copy while keeping the originals. |
+| **Work offline** | Run the core and local search without an AI account or a background service. |
 
 ## Workspace architecture
 
-Work starts in **Projects**. Each project can draw on the skills and routines in **Systems** and the decisions and handoffs in **Ikhnos**.
+**The folders stay familiar as the system grows.** You can add an agent, replace an app or automate a workflow without reorganizing a single project.
 
 <picture>
   <source media="(max-width: 600px)" srcset="docs/media/workspace-compact.svg">
-  <img src="docs/media/workspace.svg" width="100%" alt="Projects use skills from Systems and share decisions with Ikhnos. Deliverables holds finished work. Storage keeps archives and caches separate.">
+  <img src="docs/media/workspace.svg" width="100%" alt="Projects use shared skills from Systems and connect to decisions in Ikhnos. Deliverables holds finished work. Storage keeps archives and caches separate.">
 </picture>
 
-Save finished work in **Deliverables**. **Storage** keeps archives and caches separate from active projects. Behind the scenes, the local core tracks who’s working on what, what changed and which checks passed.
+Keep active work in **Projects**. **Systems** holds the skills and routines that projects share. **Deliverables** keeps finished work easy to find. **Storage** keeps the heavier archives and caches out of your way.
 
-## Features
+**Ikhnos** takes its name from [ἴχνος](https://atlas.perseus.tufts.edu/dictionaries/entry/urn%3Acite2%3Ascaife-viewer%3Adictionaries.v1%3Alsj-n51530/), Ancient Greek for a *footprint* or *trace*. It holds handoffs and optional project memory so you can retrace the decisions behind the work.
 
-One workspace brings the pieces together. Start with ordinary files and add the capabilities you want.
+## Bring your tools to the same project
 
-<picture>
-  <source media="(max-width: 650px)" srcset="docs/media/features-mobile.svg">
-  <img src="docs/media/features.svg" width="100%" alt="Okhema feature guide. Explore workspace setup, coordination, memory, automation and reliability. Each row describes a feature and its benefit. A text edition follows.">
-</picture>
+**Give each new tool a head start.** A shared brief gives it the current plan, the people and agents involved, and the decisions still open. Accounts and permissions stay with each tool.
 
-[Read the feature guide as text](docs/features.md)
+![Editors, apps, agents, models, scripts, services and devices connect to the same workspace.](docs/media/connections.webp)
 
-## See how a change travels
+Agents can split a project by the files they need. When their work overlaps, they can pass just that part to the next agent. The rest of the project keeps moving.
 
-Map how projects, services and tools depend on one another. Before changing a shared component, see which apps rely on it, who looks after them and how to bring them back online.
+![Independent work comes together in a handoff the next session can read.](docs/media/continuity.svg)
 
-![A change to a shared component can affect services and every app that relies on them.](docs/media/dependencies.svg)
+## Memory you can read and correct
 
-**Test both sides of a connection.** A change can pass every test in one project and still break another. Okhema can give the proposed output to the project that uses it and check whether it still works.
+**Keep the reasoning, even when the conversation is gone.** Choose the notes to include. Follow a correction to the decision it replaced, then open the original wording. A person can explore the timeline and an agent can read the same material as structured data.
 
-**Make that check count.** Require a fresh result for the exact change before the job can close. If the output or the reader changes, the old result no longer counts.
+![Selected observations can lead to suggestions for a private profile. You choose what to keep.](docs/media/reflection.svg)
 
-## Autonomy on your terms
+A private profile lets you teach an app how you like to work. A preference can belong to one project and one recipient. You can inspect its source, make an exception or withdraw it.
 
-Start with read-only access through MCP. Let trusted agents coordinate edits when you’re ready. Choose the events that can start work and the exact actions you’ll allow.
+**Reflection starts off.** Turn it on for a single review or run it in batches with a timer. Built-in rules work offline. A trusted adapter can use a local or hosted model. You decide what it can review, how much it can spend and which suggestions to keep.
 
-![A detected change can trigger approved work in parallel, followed by verification.](docs/media/automation.svg)
+## Put repeat work on autopilot
 
-**Put routine work on autopilot.** Watch selected files, schedule checks and send alerts. A failed check can launch an approved repair. Independent workers can run side by side.
+**A method you refine once can improve every project that uses it.** Compare two versions of a skill on fresh work. Approve the revision if it does better on at least one check and loses ground on none. Keep the option to roll back.
 
-**Keep your workspace clear.** With a compatible integration, Okhema can open a thread for the job and archive it after verified completion. Threads you join, pin or choose to keep stay put.
+![A change can trigger approved work in parallel, followed by verification.](docs/media/automation.svg)
 
-## Get better at the work you repeat
+Give a routine permission to watch for changes, run a check or start a repair. A weekly review brings repeated failures back to you so you can improve the method behind them.
 
-**Share the method.** Skills give your tools a common library for planning, building, debugging and review. Add your own. Refine a skill once and every project that uses it benefits.
+## Know what a change will affect
 
-**Learn from verified work.** Choose which jobs Ikhnos can study. It can spot omissions and duplicates in a list and suggest the next step in a familiar procedure. A weekly review surfaces repeat failures and missing checks.
+**A project can pass its own tests and still break another.** Follow the dependency map to see who uses the output, then ask the receiving project to test it before the job closes.
 
-**Put improvements to the test.** Compare a revised skill with the original on fresh work. With your approval, Okhema can adopt a better version if it wins on at least one check and loses ground on none. Keep the original and a way to undo the change.
+![A shared component connects to the services and apps that depend on it.](docs/media/dependencies.svg)
 
-## Keep a way back
+If the output or the receiving code changes, the old result no longer counts. For important work, keep a recovery copy and compare a test restore against the files you expect. Keep independent backups of the full projects.
 
-**Avoid doing things twice.** When a tool loses the reply to a tracked action, Okhema pauses the job. Check what actually happened and resume without repeating a successful action.
+## A small core you control
 
-**Know what you can recover.** Save selected files with a handoff. Restore a copy to a separate folder and compare it with the recovery set. Check for missing files before you need them. Keep independent backups of your projects and personal settings.
+![Rust runs the core, SQLite holds local history and Markdown keeps handoffs readable.](docs/media/core.svg)
 
-**Upgrade with confidence.** Preview the effects of an update. The updater saves the originals and rehearses database changes on a restored copy before applying them.
+One Rust executable includes SQLite and local search. Run it offline on your computer or coordinate several machines through a private host. Add adapters, models and workers as you need them.
 
-## Small by design
+Okhema grew out of daily work across multiple machines, with agents sharing projects, checking changes and recovering from failures.
 
-![Okhema uses Markdown for handoffs, SQLite for local history and Rust for its core.](docs/media/core.svg)
-
-One Rust executable includes SQLite and local search. The core runs offline without a background service or AI account. Use local models, cloud models or both.
-
-**One machine or several.** Run a private workspace on your computer or a server you control. Connect other machines over a private network and coordinate through one shared record.
-
-**Extend it your way.** Plug in your own search engine, connect an app through an adapter or write a worker for a specialized task. Keep the same projects underneath.
-
-**Built in daily use.** Okhema grew out of running real projects across multiple machines, with agents sharing work, checking changes and recovering from failures.
-
-**The longer you use Okhema, the more you own.** Your instructions, skills and handoffs are ordinary files. You can still read and use them even if you leave Okhema behind.
+**The longer you use it, the more you own.** Your instructions, skills and handoffs stay readable even if you leave Okhema behind.
 
 ## Install
 

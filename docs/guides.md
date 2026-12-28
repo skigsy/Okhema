@@ -1,6 +1,6 @@
 # Okhema guides
 
-Start with [installation and setup](../INSTALL.md) or browse [features](features.md).
+Start with [installation and setup](../INSTALL.md) or explore [all features](../README.md#features).
 
 ## Work together
 
