@@ -4,7 +4,7 @@
 # Run as a script or pipe to sh. All writes stay in the chosen bin directory.
 (
     set -eu
-    version='0.5.0-alpha.12'
+    version='0.5.0-alpha.13'
     fail() { printf 'Okhema: %s\n' "$*" >&2; exit 1; }
 
     case "$(uname -s)/$(uname -m)" in
@@ -16,17 +16,17 @@
     esac
     case "$target" in
         aarch64-unknown-linux-gnu)
-            archive_sha=c4ca360abfe9d6544c73c3197fb7e859ec3169077495000d77c2d719801a500e
-            exe_sha=2d708e2550ae3ac182763e3c66de1ccb26cc325b6e61372adc4150e458393d4f ;;
+            archive_sha=1df3c05eaaf42c2ce3dfb7037ec59f54c95126f701688c7784d0d4d25fe53b74
+            exe_sha=57c8fec8c11ae6a4ed985eaefa9c8e3b997f2ee174cc7835645e8ebcb952ed4b ;;
         x86_64-unknown-linux-gnu)
-            archive_sha=784102bf68a2c2a01a234a85db530ea7348ff08d244a022f9e01a92be8dbedb9
-            exe_sha=1b2888f2b416bd8c79f3d68ede52acdf084835eef75db81e8fcde85e42865c19 ;;
+            archive_sha=ea28a620ae0207fc2062824097584715ebbd8b54f16ffff0c0da19e353ed0116
+            exe_sha=e7016ca67315299aa1e2b6bad4271db76f98b41b8d800c6fd03dd8d1a8a86b54 ;;
         aarch64-apple-darwin)
-            archive_sha=c732504c54df514ce764823c0368e8d6d7bcd0af640b4397d3ec20633ff3d8fe
-            exe_sha=3be71db9a77f255c272a8225f009795aef0f65da22f0ca99b61723be91f8d744 ;;
+            archive_sha=48225dea958b75815fe60128bdd3dbee9d335a1e292b63a62079816cfc62ca33
+            exe_sha=9ff1fe8a2510c938ae59eba8896f1b69cafa8981d0a9ba25b9220a34511a37a1 ;;
         x86_64-apple-darwin)
-            archive_sha=e25b1f893da5acac59069f5636b5c786fa040979bc9ff4af3b16040af283b786
-            exe_sha=2296ae92ff0ba16dfb5e7c6c8f5abd3f9b2413cbae31b61896f3bf66f203ae05 ;;
+            archive_sha=fd28ba65f206f8b213e22624ff0a3513d5522ea442685731018bfbd220fc16ae
+            exe_sha=8066233e00a68db019c63690c0fd4f837adf2a0f595a2d42954e53f41ff9f6c2 ;;
     esac
 
     digest() {
