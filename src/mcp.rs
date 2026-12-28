@@ -23,7 +23,7 @@ struct Tool {
 const TOOLS: &[Tool] = &[
     Tool {
         name: "brief",
-        description: "Catch up on open work, recent handoffs, checkpoints and system health. For older local jobs, use blueprint_audit on Handoffs/done to find IDs, then work_show.",
+        description: "Catch up on open work, recent handoffs, checkpoints and system health. For older jobs, use work_history with the project scope, then work_show with the returned ID.",
         args: &[],
         optional: &[],
         command: &["brief"],
@@ -90,6 +90,13 @@ const TOOLS: &[Tool] = &[
         args: &[],
         optional: &["id"],
         command: &["history"],
+    },
+    Tool {
+        name: "work_history",
+        description: "Look up job IDs by project scope and optional phrase in title or ID. Use UTC dates (YYYY-MM-DD) and next_offset to page back. Check current holds before acting. Requires a compatible host with local work records.",
+        args: &["scope"],
+        optional: &["query", "since", "until", "offset"],
+        command: &["reader", "history", "--json"],
     },
     Tool {
         name: "handoff_read",
@@ -207,7 +214,7 @@ const WRITES: &[Tool] = &[
     },
     Tool {
         name: "work_done",
-        description: "Close verified work once Handoffs/ID.md states what finished. Optional verify names a registered or adopted system whose passing verify satisfies hard proof for claims with no matched system; it never replaces systems already matched from claimed paths.",
+        description: "Close verified work once the job handoff states what finished. Optional verify names a registered or adopted system whose passing verify satisfies hard proof for claims with no matched system; it never replaces systems already matched from claimed paths.",
         args: &["id", "owner", "evidence"],
         optional: &["verify"],
         command: &["work", "done"],
@@ -429,6 +436,7 @@ fn call(server: &Server, params: &Value) -> std::result::Result<Value, String> {
     }
     let mut opt_keep: Option<String> = None;
     let mut opt_verify: Option<String> = None;
+    let mut history_filters = Vec::new();
     for arg in tool.optional {
         if let Some(val) = arguments.and_then(|m| m.get(*arg))
             && !val.is_null()
@@ -437,7 +445,9 @@ fn call(server: &Server, params: &Value) -> std::result::Result<Value, String> {
                 .as_str()
                 .filter(|v| !v.trim().is_empty())
                 .ok_or_else(|| format!("{name} argument {arg} must be a non-empty string"))?;
-            if *arg == "keep" {
+            if name == "work_history" && *arg != "query" {
+                history_filters.push(format!("--{arg}={s}"));
+            } else if *arg == "keep" {
                 opt_keep = Some(s.to_string());
             } else if *arg == "verify" {
                 opt_verify = Some(s.to_string());
@@ -460,7 +470,7 @@ fn call(server: &Server, params: &Value) -> std::result::Result<Value, String> {
     if let Some(url) = server.remote {
         command.arg("--remote").arg(url);
     }
-    command.args(tool.command);
+    command.args(tool.command).args(history_filters);
     if name == "work_claim" {
         command.arg(format!("--brief={}", args.pop().unwrap()));
     }

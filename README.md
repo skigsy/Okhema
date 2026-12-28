@@ -1,144 +1,132 @@
+![Okhema. Many agents. One workspace.](docs/media/banner.webp)
+
 <a href="https://micahrobertson.com/assets/okhema.mp4">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/hero.webp">
-    <img src="docs/media/facets.webp" width="100%" alt="Okhema · Many agents. One workspace. Watch agents share projects, switch tools and pick up where they left off. Open the 51-second film in 1080p.">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/overview.webp">
+    <img src="docs/media/facets.webp" width="100%" alt="Okhema in 51 seconds. See how projects, tools and agents share one workspace. Open the full film in 1080p.">
   </picture>
 </a>
 
-<div align="center">
-
-[Watch in 1080p](https://micahrobertson.com/assets/okhema.mp4) · [Install](#install) · [Download](https://github.com/skigsy/Okhema/releases/tag/v1.0.0) · [Ikhnos](#ikhnos) · [Try it locally](#try-it-locally) · [Setup](INSTALL.md#your-first-workspace) · [Integrations](docs/architecture.md#bring-your-own-components)
-
-</div>
-
 # A workspace that outlasts your tools
 
-**Okhema is a local workspace for AI agents.** Your projects stay in their own folders. The [tools you connect](docs/architecture.md#bring-your-own-components) can share project rules, see who’s reserved each file and pick up unfinished work from the last saved checkpoint.
+**Okhema is a local, modular workspace for everything you work on.** Your projects, decisions and ways of working live together. Change apps, switch models or bring in a team of agents. Everyone starts from the same foundation.
 
-One Rust executable keeps the job history and test results in a local SQLite database. Each handoff is a Markdown file you can open in any text editor. Your chats, accounts and permissions stay with each tool.
+The name comes from [ὄχημα](https://atlas.perseus.tufts.edu/dictionaries/entry/urn%3Acite2%3Ascaife-viewer%3Adictionaries.v1%3Alsj-n76213/), Ancient Greek for *vehicle*. The Neoplatonists wrote of a *vehicle of the soul*. Okhema carries your preferences, standards and boundaries from one generation of tools to the next.
 
-## Ikhnos
+![Agents, apps, editors, models, scripts, services, devices and more connect to the same workspace.](docs/media/connections.webp)
 
-**Eight badges. Two sevens. No eight.**
+**Bring your tools to the work.** Open the same project in different apps, give each agent a role and let your automations run alongside them. The next tool you add can build on years of work from day one.
 
-Ask a new agent to pick up a badge order. The handoff explains why the count changed from seven to eight and why the studio switched to wax pencil. Three earlier orders showed that the studio checked every ID. Ikhnos applies that check to the draft and finds the duplicate. Printing still needs a signed proof.
+Connect through ordinary files, the command line, MCP or your own adapters. Accounts, conversations and permissions stay with each tool.
 
-[![Ikhnos connects the badge order to the draft, earlier orders and print hold.](docs/media/ikhnos.png)](docs/ikhnos.md#the-eighth-badge)
+## Bring the work you already have
 
-[**Explore the eighth badge**](examples/ikhnos.html) · [**Run the trial**](docs/ikhnos.md#the-eighth-badge) · [**How the checks work**](docs/ikhnos.md#self-improvement)
+Catalog a project right where it lives or start from a blueprint. Set your standards once and keep project-specific instructions beside the files they govern. One brief tells you what’s active, what’s waiting and where to pick up.
 
-| Feature | What it does |
-| --- | --- |
-| [Basic Memory](docs/ikhnos.md#basic-memory) | Picks up a verified handoff with its corrections, evidence and limits. Existing Memory selections work unchanged. |
-| [Advanced Memory](docs/ikhnos.md#advanced-memory) | Suggests an original line when your question uses different words. Each request needs an explicit flag and a separately configured local encoder. |
-| [Self-Improvement](docs/ikhnos.md#self-improvement) | Catches missing IDs and [learns a sequence](docs/ikhnos.md#learn-the-next-step-in-a-procedure) from independently verified jobs. Suggests a next step only when the prerequisites match. |
+## One project, many hands
 
-**Try Ikhnos locally.** [Install Okhema](#install), then run `okhema trial ikhnos badge-demo` to preview the example. Add `--apply` to create the folder and open `badge-demo/Ikhnos.html`. The trial runs offline without a model. Advanced Memory and learning are off by default in your own workspace.
+Agents can reserve different parts of a project and work in parallel. When two need the same files, they can exchange notes and arrange a handoff through a shared inbox. Only the overlapping work has to wait.
 
-## Project Memory
+![Parallel work comes together in a shared handoff that the next session can read.](docs/media/continuity.svg)
 
-**You’ve already explained why the first attempt failed. Switch agents without explaining it again.**
+**Switch tools mid-project.** Save a checkpoint and hand the job to another agent. It can start with the decision, the evidence and the next step. Even a small local model can follow a focused handoff without loading an entire conversation.
 
-> **You** · Continue the badge order.
->
-> **New agent** · Eight confirmed, one waiting. The paper labels smeared in water. Wax pencil stayed legible, so I’ll use it for the draft. Printing stays on hold until the proof is signed.
+## A memory you can read
 
-[**Explore the Memory graph**](docs/memory.md#explore-ikhnos) · [Try the handoff in two terminals](docs/memory.md#try-a-handoff) · [Let your agent set it up](docs/memory.md#let-your-agent-handle-it)
+**Ikhnos** takes its name from [ἴχνος](https://atlas.perseus.tufts.edu/dictionaries/entry/urn%3Acite2%3Ascaife-viewer%3Adictionaries.v1%3Alsj-n51530/), Ancient Greek for a *footprint* or *trace*. Okhema carries your work forward. Ikhnos, its opt-in project memory, lets you retrace it to the note that explains why you changed course.
 
-Open **Recount** to see why the count changed. Follow **Water test** to see why the studio chose wax pencil.
+**Follow the decision back to its source.** Read project handoffs and selected notes as a timeline. Open the map to explore their connections. You and your agents can follow the same record back to the original words, including the corrections.
 
-In a private Solo workspace, turn on Memory once for the job. Your agent keeps the usual Markdown handoff current. A new agent can find it from the project’s exact work scope and check the original against the saved fingerprint. Both tools need access and must follow the project instructions. No chat import, separate notebook or background service.
+**Find the idea, even when you forget the phrase.** Search locally down to the file and line. Okhema flags outdated results. An optional local model can find related wording in a selected handoff.
 
-**[Try the original Memory example](docs/memory.md#run-the-trial)** · Preview with `okhema trial memory badge-demo`. Add `--apply` to create a fresh local example, then open the HTML file named in the output. [Ask about badge printing](docs/memory.md#find-the-line-that-changed) to see why the order is still on hold.
+![Selected observations can lead to suggestions for your private profile. You choose what to keep.](docs/media/reflection.svg)
 
-**[What if you remember different words?](docs/memory.md#find-the-water-test)** · You ask whether the paper stock worked for *waterproof labels*. Both handoffs say *paper labels*. Your agent can try both phrases in one pickup. Run this from the folder containing the new `badge-demo` folder.
+**Make it personal.** Give a tool the preferences that matter for this project. See where each preference came from, make an exception or change your mind.
 
-```sh
-okhema -C badge-demo memory pickup Projects/studio --with Projects/materials --topic "waterproof labels" --alternate "paper labels"
-```
+Reflection starts off. Review selected observations on demand, or use a timer to review them in batches. Use built-in rules or choose a trusted local or hosted model adapter and a spending limit. No local model is required for a personal profile.
 
-The water test appears in `Handoffs/proof.md:4` and `Handoffs/label.md:3`. A separate pointer to `Handoffs/proof.md:7` keeps the print hold in view. Okhema matches words locally in the two approved handoffs. It uses no model and never guesses which projects to open.
+## Workspace architecture
 
-**[One name across files and notes](docs/memory.md#match-a-product-name)** · Ask for the CopperLeaf proof. Memory can point to `copperleaf-proof.md` in one line and “Copper Leaf printing is on hold” in another. It reads the approved handoff and leaves the named file alone.
+Work starts in **Projects**. Each project can draw on the skills and routines in **Systems** and the decisions and handoffs in **Ikhnos**.
 
-## Why I built Okhema
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/media/workspace-compact.svg">
+  <img src="docs/media/workspace.svg" width="100%" alt="Projects use skills from Systems and share decisions with Ikhnos. Deliverables holds finished work. Storage keeps archives and caches separate.">
+</picture>
 
-I wanted one part of my setup I could count on keeping.
+Save finished work in **Deliverables**. **Storage** keeps archives and caches separate from active projects. Behind the scenes, the local core tracks who’s working on what, what changed and which checks passed.
 
-I plug everything into Okhema. The rules I’ve written, the decisions I’ve made and the way I organize my projects stay with me. Over time, it’s started to feel like an extension of me.
+## Features
 
-There’s a real sense of security in that. I can try whatever comes out next without feeling like I have to chase every release.
+One workspace brings the pieces together. Start with ordinary files and add the capabilities you want.
 
-I keep the core small on purpose. I want the freedom to build just about anything on top of it. Most days I can leave the foundation alone.
+<picture>
+  <source media="(max-width: 650px)" srcset="docs/media/features-mobile.svg">
+  <img src="docs/media/features.svg" width="100%" alt="Okhema feature guide. Explore workspace setup, coordination, memory, automation and reliability. Each row describes a feature and its benefit. A text edition follows.">
+</picture>
+
+[Read the feature guide as text](docs/features.md)
+
+## See how a change travels
+
+Map how projects, services and tools depend on one another. Before changing a shared component, see which apps rely on it, who looks after them and how to bring them back online.
+
+![A change to a shared component can affect services and every app that relies on them.](docs/media/dependencies.svg)
+
+**Test both sides of a connection.** A change can pass every test in one project and still break another. Okhema can give the proposed output to the project that uses it and check whether it still works.
+
+**Make that check count.** Require a fresh result for the exact change before the job can close. If the output or the reader changes, the old result no longer counts.
+
+## Autonomy on your terms
+
+Start with read-only access through MCP. Let trusted agents coordinate edits when you’re ready. Choose the events that can start work and the exact actions you’ll allow.
+
+![A detected change can trigger approved work in parallel, followed by verification.](docs/media/automation.svg)
+
+**Put routine work on autopilot.** Watch selected files, schedule checks and send alerts. A failed check can launch an approved repair. Independent workers can run side by side.
+
+**Keep your workspace clear.** With a compatible integration, Okhema can open a thread for the job and archive it after verified completion. Threads you join, pin or choose to keep stay put.
+
+## Get better at the work you repeat
+
+**Share the method.** Skills give your tools a common library for planning, building, debugging and review. Add your own. Refine a skill once and every project that uses it benefits.
+
+**Learn from verified work.** Choose which jobs Ikhnos can study. It can spot omissions and duplicates in a list and suggest the next step in a familiar procedure. A weekly review surfaces repeat failures and missing checks.
+
+**Put improvements to the test.** Compare a revised skill with the original on fresh work. With your approval, Okhema can adopt a better version if it wins on at least one check and loses ground on none. Keep the original and a way to undo the change.
+
+## Keep a way back
+
+**Avoid doing things twice.** When a tool loses the reply to a tracked action, Okhema pauses the job. Check what actually happened and resume without repeating a successful action.
+
+**Know what you can recover.** Save selected files with a handoff. Restore a copy to a separate folder and compare it with the recovery set. Check for missing files before you need them. Keep independent backups of your projects and personal settings.
+
+**Upgrade with confidence.** Preview the effects of an update. The updater saves the originals and rehearses database changes on a restored copy before applying them.
+
+## Small by design
+
+![Okhema uses Markdown for handoffs, SQLite for local history and Rust for its core.](docs/media/core.svg)
+
+One Rust executable includes SQLite and local search. The core runs offline without a background service or AI account. Use local models, cloud models or both.
+
+**One machine or several.** Run a private workspace on your computer or a server you control. Connect other machines over a private network and coordinate through one shared record.
+
+**Extend it your way.** Plug in your own search engine, connect an app through an adapter or write a worker for a specialized task. Keep the same projects underneath.
+
+**Built in daily use.** Okhema grew out of running real projects across multiple machines, with agents sharing work, checking changes and recovering from failures.
+
+**The longer you use Okhema, the more you own.** Your instructions, skills and handoffs are ordinary files. You can still read and use them even if you leave Okhema behind.
 
 ## Install
 
-[Okhema 1.0.0](https://github.com/skigsy/Okhema/releases/tag/v1.0.0) is available for Windows, macOS and Linux. Pick your terminal and run one command. No compiler, admin access or AI account required.
+Give your agent one request.
 
-**Windows · PowerShell**
+> Set up https://github.com/skigsy/Okhema as my local workspace. Reuse my existing workspace if I have one and verify that a fresh session can pick up the work.
 
-```powershell
-irm https://raw.githubusercontent.com/skigsy/Okhema/main/install.ps1 | iex
-```
+The agent can handle the native install and check the connection. You choose which projects, apps and optional services to connect.
 
-**macOS or Linux · Terminal**
+[Setup guide](INSTALL.md) · [All guides](docs/guides.md)
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/skigsy/Okhema/main/install.sh | sh
-```
+---
 
-The [Windows](install.ps1) and [Mac/Linux](install.sh) scripts check the download and install one executable. They leave your projects alone. [Manual downloads and other options](INSTALL.md#install-the-command)
-
-## Try it locally
-
-Watch two workers build [one illustration](HORIZON.md#make-one-thing-together), then see how another worker picks up the unfinished piece. The demo runs offline.
-
-Use a local folder outside cloud sync. If your terminal can’t find `okhema`, use the commands printed by the installer. On macOS and Linux you can also run `export PATH="$HOME/.local/bin:$PATH"` in this terminal.
-
-**Preview** what will happen. This creates nothing.
-
-```sh
-okhema trial swarm okhema-demo
-```
-
-**Run the demo** and read the handoff.
-
-```sh
-okhema trial swarm okhema-demo --apply
-okhema -C okhema-demo/studio work show lens
-```
-
-Open the `relic.svg` file Okhema prints. The handoff shows who saved the iris, who took over and how they checked it. To run it again, replace `okhema-demo` with a new folder name in all three commands.
-
-[**Start your own workspace**](INSTALL.md#your-first-workspace) or run `okhema guide` for a guided setup.
-
-## How it fits together
-
-[**See the 1.0 workspace**](docs/layout.md) · Open Ikhnos for job notes, Projects for editable work and Deliverables for finished exports. Systems keeps the tools and guides. Storage holds local operating data. Existing workspaces stay in their original layout until you choose a migration.
-
-New workspaces start in Solo mode with no background service. You choose which tools to connect and when to enable automation or remote access.
-
-[Workspace basics](docs/workspace.md) · [Ikhnos](docs/ikhnos.md) · [Project map](HORIZON.md#see-what-connects-to-one-project) · [Verification](HORIZON.md#check-a-change-across-projects) · [Recovery](UPDATE.md)
-
-**Working in parallel?** File reservations work when connected tools check them before editing. Stop the current writer before handing a job to another tool.
-
-## Guides
-
-| I want to… | Start here |
-| --- | --- |
-| Bring in a project | [Use an existing folder](docs/walkthrough.md#adopt-an-existing-project) or [tour the workspace](docs/workspace.md). |
-| Connect my tools | [Choose a connection](docs/architecture.md#bring-your-own-components). MCP starts read-only. |
-| Switch tools mid-job | [Transfer a job](docs/walkthrough.md#switch-clients-mid-job) or [recover saved files](docs/walkthrough.md#save-and-recover-job-evidence). |
-| Check what a change could break | [See what connects to one project](HORIZON.md#see-what-connects-to-one-project) or [test a change](HORIZON.md#check-a-change-across-projects). |
-| Automate routine work | [Choose what can run and when](docs/automation.md). |
-| Work across machines | [Connect a second computer](HORIZON.md#a-second-machine) or [enroll a shared host](docs/host.md#enrolled-shared-host). |
-
-**Keep your workspace private.** Handoffs, snapshots and the search index can contain source text and paths. Give each tool only the access it needs.
-
-[Design decisions](docs/decisions.md) · [Download source](https://github.com/skigsy/Okhema/archive/refs/heads/main.zip) · [Build and contribute](CONTRIBUTING.md) · [Review a package](docs/packages.md) · [Update or roll back](UPDATE.md)
-
-## License
-
-[MIT](LICENSE) © 2026 Micah Robertson. You can use Okhema at work, modify it and build commercial products with it. Keep the license and copyright notice with copies you distribute.
-
-Okhema’s starter skills, templates and generated workspace files are [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Your own work stays yours. [Third-party notices](THIRD-PARTY-NOTICES.txt)
+[MIT](LICENSE) © 2026 Micah Robertson · [CC0 starters](https://creativecommons.org/publicdomain/zero/1.0/) · [Third-party notices](THIRD-PARTY-NOTICES.txt)

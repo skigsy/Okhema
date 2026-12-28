@@ -112,7 +112,7 @@ try {
     if ($LASTEXITCODE -or (Test-Path okhema-demo)) { throw 'Demo preview failed or made changes' }
     & $exe trial swarm okhema-demo --apply
     if ($LASTEXITCODE -or !(Get-Item okhema-demo/studio/Projects/orbit/relic.svg).Length) { throw 'Demo failed' }
-    $isCandidate = (& $exe --version) -cne 'okhema 0.5.0-alpha.13'
+    $isCandidate = (& $exe --version) -cne 'okhema 1.0.0'
     if ($LASTEXITCODE -or ($StageCommit -and !$isCandidate)) { throw 'Expected the Ikhnos candidate' }
     & "$PSScriptRoot/test-first-run.ps1" -Executable $exe -RequireIkhnos:$isCandidate
 
@@ -143,10 +143,10 @@ try {
         $version = (& $exe --version) -creplace '^okhema ', ''
         $name = Split-Path $Archive -Leaf
         if (!$name.StartsWith("okhema-$version-")) { throw 'Unexpected candidate archive name' }
-        $previousName = $name.Replace("okhema-$version-", 'okhema-0.5.0-alpha.13-')
-        if ($previousName -cnotmatch '^okhema-0\.5\.0-alpha\.13-[a-z0-9_.-]+$') { throw 'Unexpected archive name' }
+        $previousName = $name.Replace("okhema-$version-", 'okhema-1.0.0-')
+        if ($previousName -cnotmatch '^okhema-1\.0\.0-[a-z0-9_.-]+$') { throw 'Unexpected archive name' }
         $PreviousArchive = Join-Path $trial $previousName
-        Invoke-WebRequest "https://github.com/skigsy/Okhema/releases/download/v0.5.0-alpha.13/$previousName" -OutFile $PreviousArchive
+        Invoke-WebRequest "https://github.com/skigsy/Okhema/releases/download/v1.0.0/$previousName" -OutFile $PreviousArchive
     }
     if ($PreviousArchive) {
         & "$PSScriptRoot/test-upgrade.ps1" -Candidate $exe -PreviousArchive $PreviousArchive

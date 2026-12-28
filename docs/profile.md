@@ -1,0 +1,81 @@
+# A profile you can correct
+
+Okhema can give a tool one confirmed preference for the project and topic at hand. You choose the recipient. You can see the source, make a correction or withdraw the observation that led to it. **A preference never grants permission to act.** Project rules and current instructions take priority.
+
+Personal profiles start disconnected. Reflection starts off, even after you create a profile. Basic recall, local semantic search and procedure learning continue to use their own settings.
+
+## Make it yours
+
+Use the local CLI from a trusted owner session in your workspace. A new profile requires a private directory outside repositories, cloud sync and shared folders. The application uses the current operating system account. A process running as you can read the same files. On a shared account, leave the profile disconnected unless an isolated owner session is available.
+
+```sh
+okhema profile status
+okhema profile init
+echo "Lead with the conclusion" | okhema profile set Projects/Studio detail --app editor
+okhema profile preview Projects/Studio editor detail
+okhema profile show Projects/Studio --markdown
+```
+
+The value comes from standard input, one nonempty line of up to 1,024 bytes. With sensitive text, use private input outside shell history. The project name is an exact relative scope, normalized for case and slashes. The app and topic are short lowercase identifiers. Use `--source` to label a decision and `--except` to record an exception. Keep personal content out of command arguments.
+
+- **Inspect.** `profile show SCOPE` returns your confirmed preferences, evidence and tentative suggestions as JSON. The Markdown view includes confirmed material only. Keep these owner views private.
+- **Share narrowly.** An approved integration can request `profile preview SCOPE APP TOPIC` and pass its result to that recipient. The owner can see the same response first. An unmatched request receives no preference. App labels describe intent and cannot authenticate a caller. Keep the owner CLI out of untrusted tools. There is no automatic injection into chat, MCP or handoffs.
+- **Correct.** Repeat `profile set` for the same scope and topic to replace the preference, change the recipient and retire prior observations. Each topic has one approved recipient in each project. For a single request, use `preview --skip` with the usual arguments.
+- **Pause.** `profile pause` suspends pickup and reviews. The owner can still inspect and correct the profile. `profile resume` restores the current policy.
+- **Withdraw.** `profile withdraw SCOPE ID` removes an observation and any preference confirmed from it. `profile forget SCOPE TOPIC` removes the preference and associated observations. Fingerprints block reuse of a withdrawn observation or source ID in the same project. Withdrawal cannot retract text already given to a tool, provider or backup.
+
+## Review selected observations
+
+Start with the built-in rules, which run offline and use no model. Submit only first-hand, independent observations of the owner’s normal choices. Skip sensitive traits, authority, assistant guesses, one-off exceptions, copied summaries and anyone else’s content. The CLI never collects chats, scans handoffs or opens your other Memory selections.
+
+```sh
+okhema profile configure on-demand
+echo "I prefer concise reports" | okhema profile note Projects/Studio review-a detail --app editor
+echo "Keep my replies concise" | okhema profile note Projects/Studio review-b detail --app editor
+okhema profile review Projects/Studio
+okhema profile show Projects/Studio
+```
+
+The available topics for suggestions are detail (concise or detailed), tone (formal or casual), format (bullets, paragraphs or tables), spelling (British or American) and units (metric or imperial). The built-in rules match the listed words and skip ambiguous or negated choices. An adapter can interpret other phrasing within the same choices.
+
+A suggestion needs at least two distinct observations in the same project, app and topic. Repeated text after case, punctuation and whitespace normalization counts once. Check independence yourself. Contradictory, unclassified, pending or older-than-90-day evidence blocks a suggestion. Inspect the source lines in the owner view. Use `profile confirm SCOPE SUGGESTION_ID` for the exact proposal or `profile dismiss SCOPE SUGGESTION_ID` to withdraw its supporting observations. Suggestions stay out of app previews until confirmed.
+
+### Review timing
+
+| Mode | What happens |
+| --- | --- |
+| `profile configure off` | Stop new collection and review. Confirmed preferences remain available until paused or forgotten. |
+| `profile configure on-demand` | A manual `profile review SCOPE` processes a batch. |
+| `profile configure scheduled` | An owner timer can call `profile tick` for a daily review. |
+| `profile configure continuous` | The same timer can review changes in batches every five minutes. |
+
+Set `--interval-minutes` to change the interval. For automatic operation, schedule `okhema -C WORKSPACE profile tick` using the trusted owner account and an absolute executable path. The CLI does not install a timer. The first eligible tick can run immediately. Each batch uses up to 24 new, approved observations from one project and app. Quiet ticks skip inference. Manual reviews can run between ticks.
+
+Each observation is bound to the exact policy under which you approved it. A new policy cannot dispatch earlier observations. To process a pending observation under its original policy, restore that policy. `profile status` reports the next eligible time, the last outcome, the model, reserved and spent amounts and any unresolved request. Times are Unix seconds.
+
+## Optional model adapters
+
+Choose a trusted local executable that speaks the protocol below. A hosted adapter can call a remote model without installing a local one. Provider credentials stay with the adapter. Use the same billing unit across the profile. A micro is one millionth of that unit.
+
+```sh
+okhema profile configure on-demand --provider local --adapter ABSOLUTE_PATH --sha256 DIGEST --model MODEL
+okhema profile configure scheduled --provider hosted --adapter ABSOLUTE_PATH --sha256 DIGEST --model MODEL --allow-paid --max-micros 10000 --budget-micros 100000
+```
+
+Choose one route. Replace placeholders with the reviewed executable, its independently verified SHA-256 and model identifier. The numbers above illustrate the syntax. Set your own maximum per batch and total budget before authorizing a paid route. Each hosted observation separately requires `note --share` for that policy. Never send local-only content. Keep the executable and its dependencies outside the workspace under trusted control. Local adapters must operate offline at zero cost. An adapter runs as you and is responsible for enforcing its declared provider and cost limits. Use a provider-side cap as well.
+
+Okhema invokes the executable directly in its own directory with a minimal environment, no extra arguments, one JSON document on standard input and a 45-second deadline. The request includes `version` (1), `request` (a unique idempotency key), `model`, `max_micros` and ordered `examples` with `topic`, `text` and allowed `choices`. The adapter must treat the text as data, deduplicate by request, refuse an unenforceable limit and output only the following JSON fields within 8 KiB.
+
+```json
+{"request":"same request ID","cost_micros":0,"labels":["concise","unknown"]}
+```
+
+Return one allowed label or `unknown` per example. The system reserves the full batch limit before dispatch, checks the policy and source revisions during processing, then charges the reported amount. Reconfiguring cannot erase previous spending. A lost or invalid reply keeps the reservation and blocks further reviews. After the worker stops, check the provider receipt and run `profile reconcile REQUEST --cost-micros ACTUAL`. Add `--retry` only with zero cost and proof the request never ran. A late result cannot reinstate withdrawn evidence.
+
+## Storage and recovery
+
+The profile lives in a local SQLite database under `%LOCALAPPDATA%/Okhema/Profiles` on Windows or `~/.local/state/okhema/profiles` on Unix. You can set `OKHEMA_PROFILE_HOME` to a dedicated absolute directory before initialization. Keep it owner-only (0700 on Unix). The profile is limited to 4 MiB of active state. Protect this directory using your operating system’s access controls and disk encryption.
+
+The workspace holds only an opaque consistency receipt at `.okhema/profile-receipt`. A missing half, changed location or mismatched revision blocks access. The standard workspace snapshot excludes this personal data. Protect the profile separately, including the current receipt, policy, spending, exclusions and pending requests. Stop timers and profile writers first. Use a consistent SQLite backup or save the closed database with any remaining journal files.
+
+After recovery, compare both halves with the latest independently retained withdrawals, grants and spending records before resuming. Two matching old copies cannot prove freshness. If you cannot establish the latest state, leave the profile disconnected. Never replace only the receipt to force a match. See [workspace recovery](../UPDATE.md).

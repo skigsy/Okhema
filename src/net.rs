@@ -63,6 +63,7 @@ pub fn supported(cmd: &Action) -> bool {
             | Action::Report
             | Action::Impact { .. }
             | Action::History { .. }
+            | Action::Reader(reader::Command::History { .. })
             | Action::HandoffRead { .. }
             | Action::Work(_)
     ) && !matches!(

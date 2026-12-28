@@ -1,0 +1,59 @@
+# Read a project with Ikhnos
+
+A timeline puts decisions, corrections and the original notes together. Follow either end of a connection to see why the work changed. The same selection produces a local reading page, plain text or structured data for an agent.
+
+## Open the timeline
+
+From an initialized workspace, substitute the scope and note names that you have permission to read. Use the actual spelling of the folders on disk.
+
+```sh
+okhema reader view Projects/Book --note Outline.md --note Notes/Revision.md
+okhema reader view Projects/Book --note Outline.md --note Notes/Revision.md --html > private-reader.html
+okhema reader view Projects/Book --note Outline.md --note Notes/Revision.md --json
+```
+
+Choose a new private output path outside shared folders, sync and indexing. Redirection replaces an existing file. Open the HTML locally in a browser. It contains the selected text, with no external requests, active scripts, embedded media or automatic updates. If access changes, remove old copies according to your retention policy and regenerate a permitted view. Never publish the export.
+
+- In Solo, the timeline includes completed handoffs within the scope. Add ordinary Markdown notes one at a time with `--note` relative to the project. No folder scan, private Memory selection or model is required.
+- Use `--notes-only` with at least one note to leave job history out. On an enrolled workspace this is the only available reading mode. Its existing access and host checks still apply.
+- Use `--focus "paper stock"` to find a phrase. The page puts explicit holds, restrictions, exceptions and withdrawals ahead of matches. The full text remains available even when the last line changes the meaning of the first.
+- The reader accepts at most 32 selected UTF-8 Markdown notes, one MiB each and eight MiB together. It excludes hidden and linked paths, private directories, cache folders and nested workspaces. A missing or disallowed note stops the export.
+
+### Show a correction
+
+Use a normal Markdown link to another selected note. Add a relationship at the start of the line to explain the link.
+
+```md
+Corrects: [Earlier outline](../Outline.md)
+Reason: The approved edition uses the revised sequence.
+Effective: 2026-12-01
+```
+
+The map recognizes `Corrects:`, `Supersedes:`, `Depends on:` and `Source:`. Other simple relative Markdown links appear as references. A direct job reference such as `Source: job:proof` resolves to a verified handoff in this view. A link never adds a file to your selection. The original text may itself name files that are not selected. Read the source before sharing.
+
+A correction points back to the earlier record. Both texts remain visible. The reader marks explicit labels, including dates, decisions, proposals and attributions. It does not infer authority, resolve contradictions automatically or issue instructions. Check current holds and permissions before acting.
+
+### Read the evidence
+
+The timeline uses the latest ledger event for a job and the modification time for a selected note. Dates are UTC. A written effective date remains a separate statement from the source. Expand **Source and revisions** to inspect the content fingerprint and job receipt history. Earlier fingerprints describe earlier states. Restoring old file contents requires a saved revision or backup.
+
+A handoff whose current bytes differ from the recorded digest is marked changed and its text is withheld. Missing, oversized and unverifiable handoffs also contribute no text or connections. If a later job note could change the decision, the reader withholds the earlier text and marks the record `review_required`. Check the latest note with `okhema work show ID`. Selected notes are labeled separately with a digest of the bytes read for this copy.
+
+In JSON, `entries` contains the same records with source paths, dates, revisions and available text. Each `connections` item has zero-based `from` and `to` indexes, a named relationship and the one-based line in the source. Each entry’s `landmarks` lists marked lines. An index applies only to its own response. Use the ID, source and digest to check the original.
+
+## Find older work from a new session
+
+```sh
+okhema reader history Projects/Book
+okhema reader history Projects/Book "cover" --since 2026-01-01 --until 2026-12-31 --json
+```
+
+The phrase matches job titles or IDs. The inclusive UTC dates refer to the latest recorded event. The reader follows the configured workspace layout, including older handoff locations. Use the returned ID with `okhema work show ID` to see receipts and current status, then `okhema handoff-read ID` to inspect the original when permitted.
+
+Both commands show up to 30 matching jobs. If more exist, pass `--offset` with the indicated next value. Connections can only appear between sources in that page. History includes current and closed jobs. The timeline includes completed work only. Both narrow results to the requested scope and its descendants. A job spanning other scopes, including released paths, can be absent from a narrower query. A renamed folder remains under its recorded scope. Query the earlier scope explicitly.
+
+MCP clients can call **work_history** with `scope` and optional string fields `query`, `since`, `until` and `offset`. Add it to any client-side tool filter that should allow this lookup. Compatible HTTP hosts and approved host adapters accept history queries only. The full reading page and note selection stay on the local machine. If a host cannot serve historical work, use its authorized lookup route.
+
+A scope filters existing workspace access. Keep separate workspaces for separate audiences. The reader never grants a claim or changes a Memory selection.
+
+[Project memory](ikhnos.md) · [Workspace guide](workspace.md) · [Hosting](host.md)

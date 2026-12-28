@@ -38,6 +38,18 @@ pub enum Recovery {
         #[arg(long)]
         apply: bool,
     },
+    /// Report the exact contents and gaps of a pinned Solo set as private JSON
+    Coverage {
+        set: PathBuf,
+        #[arg(long)]
+        sha256: String,
+        /// Independently recheck an existing inactive restore against the same pin
+        #[arg(long)]
+        restored: Option<PathBuf>,
+        /// Required workspace file, repeatable. Missing items fail after reporting
+        #[arg(long)]
+        expect: Vec<String>,
+    },
     /// Verify or extract a pinned set into inert storage. Never activate a second writer.
     Restore {
         set: PathBuf,
@@ -90,6 +102,12 @@ pub fn run(command: Recovery) -> Result<()> {
             inputs,
             apply,
         } => cold::capture(&workspace, &destination, &inputs, apply),
+        Recovery::Coverage {
+            set,
+            sha256,
+            restored,
+            expect,
+        } => cold::coverage(&set, &sha256, restored.as_deref(), &expect),
         Recovery::Restore {
             set,
             destination,

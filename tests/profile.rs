@@ -1,0 +1,313 @@
+// Copyright (C) 2026 Micah Robertson
+// SPDX-License-Identifier: MIT
+
+use serde_json::Value;
+use std::{
+    fs,
+    io::Write,
+    path::Path,
+    process::{Command, Stdio},
+};
+
+struct Owner(tempfile::TempDir);
+
+impl Owner {
+    fn new() -> Self {
+        let dir = tempfile::tempdir().unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_okhema"))
+            .args(["init", "desk", "--apply"])
+            .current_dir(dir.path())
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        Self(dir)
+    }
+    fn root(&self) -> &Path {
+        self.0.path()
+    }
+    fn call(&self, args: &[&str], line: &str, success: bool) -> Value {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_okhema"))
+            .current_dir(self.root().join("desk"))
+            .env(
+                "OKHEMA_PROFILE_HOME",
+                self.root().canonicalize().unwrap().join("private"),
+            )
+            .arg("profile")
+            .args(args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(line.as_bytes())
+            .unwrap();
+        let out = child.wait_with_output().unwrap();
+        assert_eq!(
+            out.status.success(),
+            success,
+            "{args:?}: {}\n{}",
+            String::from_utf8_lossy(&out.stderr),
+            String::from_utf8_lossy(&out.stdout)
+        );
+        if success {
+            serde_json::from_slice(&out.stdout).unwrap()
+        } else {
+            assert!(out.stdout.is_empty());
+            Value::Null
+        }
+    }
+    fn get(&self, args: &[&str]) -> Value {
+        self.call(args, "", true)
+    }
+    fn preview(&self) -> Value {
+        self.get(&["preview", "projects/work", "desk", "detail"])
+    }
+    fn note(&self, id: &str, line: &str) {
+        self.call(
+            &["note", "projects/work", id, "detail", "--app", "desk"],
+            line,
+            true,
+        );
+    }
+}
+
+#[test]
+fn private_profile_is_opt_in_exact_and_correctable() {
+    let w = Owner::new();
+    assert_eq!(w.get(&["status"])["enabled"], false);
+    assert!(!w.root().join("private").exists());
+    w.get(&["init"]);
+    let set = [
+        "set",
+        "projects/work",
+        "detail",
+        "--app",
+        "desk",
+        "--source",
+        "owner",
+    ];
+    w.call(&set, "Short paragraphs", true);
+    assert_eq!(w.preview()["preference"], "Short paragraphs");
+    for (scope, app, key) in [
+        ("projects/work/child", "desk", "detail"),
+        ("projects/work", "else", "detail"),
+        ("projects/work", "desk", "tone"),
+    ] {
+        let p = w.get(&["preview", scope, app, key]);
+        assert!(p["preference"].is_null());
+        assert_eq!(p["action_authorized"], false);
+    }
+    w.call(&set, "Include background", true);
+    assert_eq!(w.preview()["preference"], "Include background");
+    assert!(
+        w.get(&["preview", "projects/work", "desk", "detail", "--skip"])["preference"].is_null()
+    );
+    assert_eq!(
+        w.get(&["show", "projects/work"])["confirmed"][0]["revision"],
+        2
+    );
+    w.get(&["pause"]);
+    assert!(w.preview()["preference"].is_null());
+    w.get(&["resume"]);
+    w.get(&["forget", "projects/work", "detail"]);
+    assert!(w.preview()["preference"].is_null());
+    assert!(
+        !w.get(&["show", "projects/work"])
+            .to_string()
+            .contains("Include background")
+    );
+}
+
+#[test]
+fn only_independent_evidence_can_suggest_and_owner_must_confirm() {
+    let w = Owner::new();
+    w.get(&["init"]);
+    w.call(&["review", "projects/work"], "", false);
+    w.get(&["configure", "on-demand"]);
+    w.note("one", "I prefer concise reviews.");
+    w.call(
+        &["note", "projects/work", "copy", "detail", "--app", "desk"],
+        "  I PREFER   concise reviews. ",
+        false,
+    );
+    w.get(&["review", "projects/work"]);
+    assert!(
+        w.get(&["show", "projects/work"])["suggestions"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    w.note("two", "Keep my responses concise");
+    w.get(&["review", "projects/work"]);
+    let show = w.get(&["show", "projects/work"]);
+    let id = show["suggestions"][0]["id"].as_str().unwrap();
+    assert!(w.preview()["preference"].is_null());
+    w.get(&["confirm", "projects/work", id]);
+    assert_eq!(w.preview()["preference"], "concise");
+    w.get(&["withdraw", "projects/work", "one"]);
+    assert!(w.preview()["preference"].is_null());
+    w.call(&["confirm", "projects/work", id], "", false);
+    w.call(
+        &["note", "projects/work", "again", "detail", "--app", "desk"],
+        "I prefer concise reviews.",
+        false,
+    );
+}
+
+#[test]
+fn a_stale_receipt_cannot_bring_back_a_preference() {
+    let w = Owner::new();
+    w.get(&["init"]);
+    let receipt = w.root().join("desk/.okhema/profile-receipt");
+    let old = fs::read(&receipt).unwrap();
+    w.call(
+        &["set", "projects/work", "detail", "--app", "desk"],
+        "Only the outcome",
+        true,
+    );
+    fs::write(receipt, old).unwrap();
+    w.call(&["preview", "projects/work", "desk", "detail"], "", false);
+}
+
+#[test]
+fn only_due_ticks_review_new_material_and_conflicts_abstain() {
+    let w = Owner::new();
+    w.get(&["init"]);
+    w.get(&["configure", "scheduled"]);
+    assert!(w.get(&["tick"])["last_run"].is_null());
+    w.note("one", "A concise reply");
+    w.note("two", "Detailed reviews please");
+    let first = w.get(&["tick"]);
+    assert_eq!(first["last_review"]["sources"], 2);
+    assert!(first["next_eligible"].as_u64().unwrap() > first["last_run"].as_u64().unwrap());
+    assert!(
+        w.get(&["show", "projects/work"])["suggestions"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    w.note("three", "Concise please");
+    assert_eq!(w.get(&["tick"])["last_review"], first["last_review"]);
+    w.get(&["configure", "continuous"]);
+    // A changed policy cannot pick up approvals granted to the old one.
+    assert_eq!(w.get(&["tick"])["last_review"], first["last_review"]);
+    w.note("four", "I want concise text");
+    assert_eq!(w.get(&["tick"])["last_review"]["sources"], 1);
+    w.get(&["configure", "off"]);
+    w.call(&["review", "projects/work"], "", false);
+}
+
+// This fixture speaks the hosted protocol locally. It never opens a network connection.
+#[test]
+fn hosted_adapter_is_pinned_scoped_and_budgeted() {
+    use sha2::{Digest, Sha256};
+    let w = Owner::new();
+    w.get(&["init"]);
+    w.get(&["configure", "on-demand"]);
+    w.note("local", "Only local notes");
+    let src = w.root().join("adapter.rs");
+    let exe = w
+        .root()
+        .canonicalize()
+        .unwrap()
+        .join(format!("adapter{}", std::env::consts::EXE_SUFFIX));
+    fs::write(
+        &src,
+        r##"
+use std::io::Read;
+fn main(){
+    let mut input=String::new();
+    std::io::stdin().read_to_string(&mut input).unwrap();
+    assert!(!input.contains("Only local"));
+    assert!(!input.contains("projects/work"));
+    assert!(input.contains("concise"));
+    if input.contains("malformed"){return}
+    let id=input.split("\"request\":\"").nth(1).unwrap().split('"').next().unwrap();
+    println!(r#"{{"request":"{}","cost_micros":6,"labels":["concise"]}}"#,id);
+}
+"##,
+    )
+    .unwrap();
+    let output = Command::new("rustc")
+        .current_dir(w.root())
+        .arg("--edition=2024")
+        .arg(&src)
+        .arg("-o")
+        .arg(&exe)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let digest = format!("{:x}", Sha256::digest(fs::read(&exe).unwrap()));
+    let mut policy = [
+        "configure",
+        "on-demand",
+        "--provider",
+        "hosted",
+        "--adapter",
+        exe.to_str().unwrap(),
+        "--sha256",
+        "incorrect",
+        "--model",
+        "fixture",
+        "--budget-micros",
+        "10",
+        "--max-micros",
+        "8",
+        "--allow-paid",
+    ];
+    w.call(&policy, "", false);
+    policy[7] = &digest;
+    w.call(&policy[..14], "", false);
+    w.get(&policy);
+    let mut args = [
+        "note",
+        "projects/work",
+        "a",
+        "detail",
+        "--app",
+        "desk",
+        "--share",
+    ];
+    w.call(&args[..6], "A concise reply", false);
+    w.call(&args, "A concise reply", true);
+    let review = ["review", "projects/work"];
+    let first = w.get(&review);
+    assert_eq!(first["spent_micros"], 6);
+    assert_eq!(first["reserved_micros"], 0);
+    args[2] = "b";
+    w.call(&args, "More concise please", true);
+    w.call(&review, "", false);
+    w.get(&policy);
+    // Reconfiguring cannot zero previous charges.
+    w.call(&review, "", false);
+    policy[11] = "100";
+    w.get(&policy);
+    args[2] = "c";
+    w.call(&args, "malformed and concise", true);
+    w.call(&review, "", false);
+    let status = w.get(&["status"]);
+    let id = status["pending"].as_str().unwrap();
+    assert_eq!(status["reserved_micros"], 8);
+    w.call(&review, "", false);
+    w.call(
+        &["reconcile", id, "--cost-micros", "4", "--retry"],
+        "",
+        false,
+    );
+    w.get(&["reconcile", id, "--cost-micros", "4"]);
+    let final_status = w.get(&review);
+    assert_eq!(final_status["spent_micros"], 10);
+    assert!(final_status["pending"].is_null());
+}

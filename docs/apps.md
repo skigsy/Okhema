@@ -47,4 +47,4 @@ For a new turn in the same session use `app next JOB OWNER GENERATION REVISION` 
 
 ---
 
-← [Design decisions](decisions.md) &nbsp; · &nbsp; [All guides](../README.md#guides) &nbsp; · &nbsp; [Runner](runner.md) →
+← [Design decisions](decisions.md) &nbsp; · &nbsp; [All guides](guides.md) &nbsp; · &nbsp; [Runner](runner.md) →

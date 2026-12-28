@@ -343,4 +343,4 @@ machine host and MCP. Open a native app to use its own controls. See
 
 ---
 
-← [Host](host.md) &nbsp; · &nbsp; [All guides](../README.md#guides) &nbsp; · &nbsp; [App attempts](apps.md) →
+← [Host](host.md) &nbsp; · &nbsp; [All guides](guides.md) &nbsp; · &nbsp; [App attempts](apps.md) →

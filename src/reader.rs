@@ -1,0 +1,581 @@
+// Copyright (C) 2026 Micah Robertson
+// SPDX-License-Identifier: MIT
+
+//! Project-local reading. The human and JSON readers share one verified snapshot.
+//! The remote history tool only has access to ledger metadata.
+use super::*;
+use serde::Serialize;
+use sha2::{Digest, Sha256};
+
+#[derive(Subcommand)]
+pub enum Command {
+    /// Find older jobs by scope and an optional literal phrase in their titles or IDs
+    History {
+        scope: String,
+        query: Option<String>,
+        #[arg(long, default_value_t = 0)]
+        offset: u32,
+        /// Filter by the date of the latest recorded event, inclusive (UTC YYYY-MM-DD)
+        #[arg(long)]
+        since: Option<String>,
+        #[arg(long)]
+        until: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Open a local timeline with the complete handoffs and any explicitly named project notes
+    View {
+        scope: String,
+        /// Use the selected notes alone without consulting the Solo job ledger
+        #[arg(long, requires = "notes")]
+        notes_only: bool,
+        #[arg(long, default_value_t = 0)]
+        offset: u32,
+        /// Find a phrase while keeping every line of the selected notes in context
+        #[arg(long)]
+        focus: Option<String>,
+        /// Include this Markdown file relative to the project. Repeat to include several.
+        #[arg(long = "note")]
+        notes: Vec<String>,
+        #[arg(long, conflicts_with = "html")]
+        json: bool,
+        /// Write a self-contained, private reading copy to standard output
+        #[arg(long)]
+        html: bool,
+    },
+}
+
+use std::{collections::BTreeMap, io::Read};
+mod render;
+
+const PAGE: usize = 30;
+const LIMIT: usize = 1024 * 1024;
+const NOTICE: &str = "Private reading copy. Check current holds and the full source before acting. History grants no permission.";
+
+#[derive(Serialize)]
+struct Edition {
+    scope: String,
+    generated_utc: String,
+    notice: &'static str,
+    entries: Vec<Entry>,
+    next_offset: Option<u32>,
+    connections: Vec<ConnectionLink>,
+}
+#[derive(Serialize)]
+struct Entry {
+    id: String,
+    title: String,
+    source: String,
+    recorded_utc: String,
+    owner: Option<String>,
+    state: String,
+    freshness: &'static str,
+    revision: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    body: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    revisions: Vec<Revision>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    landmarks: Vec<Landmark>,
+}
+
+#[derive(Serialize)]
+struct Landmark {
+    line: usize,
+    kind: &'static str,
+}
+#[derive(Serialize)]
+struct Revision {
+    recorded_utc: String,
+    event: String,
+    owner: String,
+    digest: String,
+}
+#[derive(Serialize)]
+struct ConnectionLink {
+    from: usize,
+    to: usize,
+    relation: &'static str,
+    line: Option<usize>,
+}
+
+fn visible(segment: &str) -> bool {
+    fsutil::safe_filename_part(segment)
+        && !matches!(
+            segment.to_ascii_lowercase().as_str(),
+            "private" | "secrets" | "node_modules" | "target" | "__pycache__" | "vendor"
+        )
+}
+fn scope_key(scope: &str) -> Result<String> {
+    let key = work::scope(scope)?;
+    ensure!(
+        key.split('/').all(visible)
+            && !matches!(
+                key.split('/').next(),
+                Some("storage" | "ikhnos" | "handoffs")
+            ),
+        "select a visible project scope"
+    );
+    Ok(key)
+}
+
+// Accept only exact, unlinked project-relative paths. The reader never discovers
+// files from a link in a note or a backup. Reject even hard-linked originals.
+fn document(root: &Path, relative: &str) -> Result<(String, String, u64)> {
+    let mut path = root.to_owned();
+    let mut components = relative.split('/').peekable();
+    while let Some(segment) = components.next() {
+        ensure!(visible(segment), "invalid document path");
+        path.push(segment);
+        let meta = path.symlink_metadata()?;
+        ensure!(!meta.file_type().is_symlink(), "linked path");
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            ensure!(
+                meta.file_attributes() & (0x400 | 0x2 | 0x4) == 0,
+                "hidden or redirected path"
+            );
+        }
+        if components.peek().is_some() {
+            ensure!(
+                meta.is_dir()
+                    && !fsutil::should_skip_dir(&path, segment)
+                    && !path.join(".okhema").try_exists()?,
+                "directory is outside the reader"
+            );
+        } else {
+            ensure!(meta.is_file(), "expected a regular document");
+        }
+    }
+    ensure!(
+        path.canonicalize()? == root.canonicalize()?.join(relative)
+            && !fsutil::has_hard_links(&path)?,
+        "indirect path"
+    );
+    let file = fs::File::open(&path)?;
+    let meta = file.metadata()?;
+    let mut body = String::new();
+    file.take((LIMIT + 1) as u64).read_to_string(&mut body)?;
+    ensure!(
+        body.len() <= LIMIT && !body.contains('\0'),
+        "use a UTF-8 note up to one MiB"
+    );
+    let modified = meta
+        .modified()?
+        .duration_since(std::time::UNIX_EPOCH)?
+        .as_secs();
+    let digest = format!("{:x}", Sha256::digest(body.as_bytes()));
+    let content = body.trim_start_matches('\u{feff}').to_owned();
+    Ok((content, digest, modified))
+}
+
+fn date(db: &Connection, value: Option<String>) -> Result<Option<String>> {
+    if let Some(v) = &value {
+        let normalized: Option<String> =
+            db.query_row("SELECT date(?,'+0 days')", [v], |row| row.get(0))?;
+        ensure!(
+            normalized.as_ref() == Some(v),
+            "use a valid UTC date in YYYY-MM-DD format"
+        );
+    }
+    Ok(value)
+}
+
+struct Filter {
+    scope: String,
+    query: Option<String>,
+    since: Option<String>,
+    until: Option<String>,
+    offset: u32,
+    full: bool,
+}
+
+// Scope filters narrow the existing workspace permission. A partial release
+// must not bring a formerly mixed-project handoff into a narrower view.
+fn permits(db: &Connection, id: &str, key: &str) -> Result<bool> {
+    let mut q = db.prepare_cached(
+        "SELECT path FROM scopes WHERE job=?1
+         UNION ALL SELECT substr(note,1,instr(note,' · retained ')-1)
+         FROM events WHERE job=?1 AND action='release'",
+    )?;
+    let mut found = false;
+    for path in q.query_map([id], |r| r.get::<_, String>(0))? {
+        let path = path?;
+        if !path.split('/').all(visible)
+            || !(path == key || path.strip_prefix(key).is_some_and(|s| s.starts_with('/')))
+        {
+            return Ok(false);
+        }
+        found = true;
+    }
+    Ok(found)
+}
+
+fn jobs(db: &Connection, root: &Path, filter: Filter, page: &mut Edition) -> Result<()> {
+    let mut q = db.prepare(
+        "SELECT j.id, j.brief, j.owner, j.state, datetime(e.at,'unixepoch'),
+             (SELECT digest FROM events WHERE job=j.id AND digest IS NOT NULL ORDER BY rowid DESC LIMIT 1),
+             EXISTS(SELECT 1 FROM events n WHERE n.job=j.id AND n.action='note'
+                    AND n.rowid>coalesce((SELECT max(rowid) FROM events WHERE job=j.id AND digest IS NOT NULL),0))
+         FROM jobs j JOIN events e ON e.rowid=(SELECT max(rowid) FROM events WHERE job=j.id)
+         WHERE EXISTS (SELECT 1 FROM scopes s WHERE s.job=j.id AND instr(s.path||'/',?1||'/')=1)
+           AND (?2 IS NULL OR date(e.at,'unixepoch')>=?2)
+           AND (?3 IS NULL OR date(e.at,'unixepoch')<=?3)
+           AND (?4=0 OR j.state='done')
+         ORDER BY e.rowid DESC")?;
+    let mut rows = q.query(rusqlite::params![
+        filter.scope,
+        filter.since,
+        filter.until,
+        filter.full
+    ])?;
+    let text = filter.query.unwrap_or_default().to_lowercase();
+    let mut skip = filter.offset;
+    let mut used = 0;
+    while let Some(row) = rows.next()? {
+        let id: String = row.get(0)?;
+        let needs_review: bool = row.get(6)?;
+        let title: String = if needs_review {
+            "Newer note requires review".to_owned()
+        } else {
+            row.get(1)?
+        };
+        if !work::valid(&id)
+            || !work::file_safe(&id)
+            || !(id.to_lowercase().contains(&text) || title.to_lowercase().contains(&text))
+            || !permits(db, &id, &filter.scope)?
+        {
+            continue;
+        }
+        if skip > 0 {
+            skip -= 1;
+            continue;
+        }
+        if page.entries.len() == PAGE {
+            page.next_offset = Some(filter.offset.saturating_add(PAGE as u32));
+            break;
+        }
+        let source = handoff::relative(db, root, &id)?;
+        let revision: Option<String> = row.get(5)?;
+        let mut body = None;
+        let freshness = if needs_review {
+            // A hold can be added without changing the original handoff's bytes.
+            "review_required"
+        } else {
+            match document(root, &source) {
+                Ok((content, digest, _)) if revision.as_ref() == Some(&digest) => {
+                    if filter.full {
+                        used += content.len();
+                        ensure!(
+                            used <= 8 * LIMIT,
+                            "select a narrower scope to read up to eight MiB"
+                        );
+                        body = Some(content);
+                    }
+                    "current"
+                }
+                Ok(_) if revision.is_some() => "changed",
+                Ok(_) => "unverified",
+                Err(_) => "unavailable",
+            }
+        };
+        let mut revisions = Vec::new();
+        if body.is_some() {
+            revisions = db
+                .prepare_cached(
+                    "SELECT datetime(at,'unixepoch'),action,owner,digest FROM events
+                WHERE job=? AND digest IS NOT NULL ORDER BY rowid",
+                )?
+                .query_map([&id], |r| {
+                    Ok(Revision {
+                        recorded_utc: r.get(0)?,
+                        event: r.get(1)?,
+                        owner: r.get(2)?,
+                        digest: r.get(3)?,
+                    })
+                })?
+                .collect::<rusqlite::Result<_>>()?;
+        }
+        page.entries.push(Entry {
+            id,
+            title: title.chars().take(180).collect(),
+            source,
+            revision,
+            body,
+            revisions,
+            landmarks: vec![],
+            freshness,
+            owner: Some(row.get(2)?),
+            state: row.get(3)?,
+            recorded_utc: row.get(4)?,
+        });
+    }
+    Ok(())
+}
+
+fn add_notes(db: &Connection, root: &Path, page: &mut Edition, notes: Vec<String>) -> Result<()> {
+    ensure!(notes.len() <= 32, "choose at most 32 notes");
+    let projects = setup::load(root)?.projects;
+    let scope = page.scope.replace('\\', "/");
+    ensure!(
+        scope
+            .strip_prefix(&format!("{projects}/"))
+            .is_some_and(|s| !s.is_empty()),
+        "select one project under the configured projects directory"
+    );
+    let mut used = 0;
+    for note in notes {
+        let note = note.replace('\\', "/");
+        ensure!(
+            note.to_ascii_lowercase().ends_with(".md"),
+            "select a Markdown file under the project"
+        );
+        let source = format!("{scope}/{note}");
+        ensure!(
+            !page.entries.iter().any(|e| e.source == source),
+            "select each note once"
+        );
+        let (body, digest, modified) = document(root, &source)?;
+        used += body.len();
+        ensure!(used <= 8 * LIMIT, "select up to eight MiB of notes");
+        let title = body
+            .lines()
+            .find_map(|s| s.strip_prefix("# "))
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or(&note)
+            .chars()
+            .take(180)
+            .collect();
+        let recorded_utc = db.query_row(
+            "SELECT datetime(?,'unixepoch')",
+            [i64::try_from(modified)?],
+            |r| r.get(0),
+        )?;
+        page.entries.push(Entry {
+            id: format!("note:{note}"),
+            title,
+            source,
+            recorded_utc,
+            owner: None,
+            state: "note".into(),
+            freshness: "selected",
+            revision: Some(digest),
+            body: Some(body),
+            revisions: vec![],
+            landmarks: vec![],
+        });
+    }
+    Ok(())
+}
+
+// Resolve against the selected records in memory only. A missing endpoint
+// cannot create an edge, contribute a title or cause another filesystem read.
+fn target(index: &BTreeMap<&str, usize>, source: &str, raw: &str) -> Option<usize> {
+    let raw = raw.trim().split('#').next()?;
+    if let Some(id) = raw.strip_prefix("job:") {
+        return index.get(id).copied();
+    }
+    if raw.contains([':', '\\', '?']) || raw.starts_with('/') || raw.is_empty() {
+        return None;
+    }
+    let mut parts = source.split('/').collect::<Vec<_>>();
+    parts.pop();
+    let raw = raw.replace("%20", " ");
+    for part in raw.split('/') {
+        match part {
+            ".." => {
+                parts.pop()?;
+            }
+            "." => {}
+            part => parts.push(part),
+        }
+    }
+    let key = parts.join("/");
+    index.get(key.as_str()).copied()
+}
+
+// A correction can occur in the very last sentence. Keep the full source and
+// provide navigation to explicit holds, context and matching lines.
+fn mark(entry: &mut Entry, focus: Option<&str>) {
+    let Some(body) = &entry.body else { return };
+    for (i, line) in body.lines().enumerate() {
+        let trimmed = line.trim().trim_start_matches("- ");
+        let kind = match trimmed.split_once(':').map(|(k, _)| k) {
+            Some("Blocked" | "Hold" | "Restriction" | "Exception" | "Withdrawn") => "Review first",
+            Some("Applied" | "Effective") => "Effective date",
+            Some("Author") => "Attribution",
+            Some(
+                "Decision" | "Correction" | "Reason" | "Proposal" | "Observation" | "Instruction",
+            ) => "Context",
+            _ if focus.is_some_and(|needle| line.to_lowercase().contains(needle)) => "Match",
+            _ => continue,
+        };
+        entry.landmarks.push(Landmark { line: i + 1, kind });
+    }
+}
+
+fn connect_entries(page: &mut Edition) {
+    let mut index = BTreeMap::new();
+    for (i, e) in page.entries.iter().enumerate() {
+        if e.body.is_some() {
+            index.insert(e.source.as_str(), i);
+            if e.owner.is_some() {
+                index.insert(e.id.as_str(), i);
+            }
+        }
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    for (from, e) in page.entries.iter().enumerate() {
+        let Some(body) = &e.body else { continue };
+        let mut code = false;
+        for (num, line) in body.lines().enumerate() {
+            let line = line.trim();
+            if line.starts_with("```") || line.starts_with("~~~") {
+                code = !code;
+                continue;
+            }
+            if code {
+                continue;
+            }
+            let (relation, value) = match line.trim_start_matches("- ").split_once(':') {
+                Some(("Corrects", v)) => ("corrects", v),
+                Some(("Supersedes", v)) => ("supersedes", v),
+                Some(("Depends on", v)) => ("depends on", v),
+                Some(("Source", v)) => ("draws from", v),
+                _ => ("references", line),
+            };
+            let mut add = |v: &str| {
+                if let Some(to) = target(&index, &e.source, v)
+                    && to != from
+                    && seen.insert((from, to, relation))
+                {
+                    page.connections.push(ConnectionLink {
+                        from,
+                        to,
+                        relation,
+                        line: Some(num + 1),
+                    });
+                }
+            };
+            if relation != "references" && !value.contains("](") {
+                add(value);
+            }
+            for part in value.split("](").skip(1) {
+                if let Some((path, _)) = part.split_once(')') {
+                    add(path);
+                }
+            }
+        }
+    }
+}
+
+fn edition(db: &Connection, root: &Path, command: Command) -> Result<(Edition, bool, bool)> {
+    let mut page = Edition {
+        generated_utc: db.query_row("SELECT datetime('now')", [], |r| r.get(0))?,
+        notice: NOTICE,
+        scope: String::new(),
+        entries: Vec::new(),
+        next_offset: None,
+        connections: Vec::new(),
+    };
+    let plan = setup::load(root)?;
+    let local = matches!(plan.work, work::Backend::Local { .. });
+    let key = match &command {
+        Command::History { scope, .. } | Command::View { scope, .. } => scope_key(scope)?,
+    };
+    ensure!(
+        key != plan.projects.to_lowercase(),
+        "choose one project under the projects folder"
+    );
+    let (json, html) = match command {
+        Command::History {
+            scope,
+            query,
+            offset,
+            since,
+            until,
+            json,
+        } => {
+            ensure!(local, "query history on the authoritative local ledger");
+            let since = date(db, since)?;
+            let until = date(db, until)?;
+            ensure!(
+                !matches!((&since,&until),(Some(a),Some(b)) if a>b),
+                "invalid date range"
+            );
+            page.scope = scope;
+            jobs(
+                db,
+                root,
+                Filter {
+                    scope: key,
+                    query,
+                    offset,
+                    since,
+                    until,
+                    full: false,
+                },
+                &mut page,
+            )?;
+            (json, false)
+        }
+        Command::View {
+            scope,
+            notes,
+            notes_only,
+            focus,
+            offset,
+            html,
+            json,
+        } => {
+            page.scope = scope;
+            if !notes_only {
+                ensure!(
+                    local,
+                    "use --notes-only or read history on the authoritative ledger"
+                );
+                jobs(
+                    db,
+                    root,
+                    Filter {
+                        scope: key,
+                        query: None,
+                        offset,
+                        since: None,
+                        until: None,
+                        full: true,
+                    },
+                    &mut page,
+                )?;
+            }
+            if !notes.is_empty() {
+                add_notes(db, root, &mut page, notes)?;
+            }
+            page.entries
+                .sort_by(|a, b| b.recorded_utc.cmp(&a.recorded_utc));
+            let focus = focus.map(|s| s.trim().to_lowercase());
+            ensure!(focus.as_deref() != Some(""), "give a nonempty phrase");
+            for entry in &mut page.entries {
+                mark(entry, focus.as_deref());
+            }
+            connect_entries(&mut page);
+            (json, html)
+        }
+    };
+    Ok((page, json, html))
+}
+
+pub fn run(root: &Path, db: &Connection, command: Command) -> Result<()> {
+    let tx = db.unchecked_transaction()?;
+    let (page, json, html) = edition(&tx, root, command)?;
+    tx.commit()?;
+    if json {
+        println!("{}", serde_json::to_string(&page)?);
+    } else if html {
+        println!("{}", render::html(&page));
+    } else {
+        print!("{}", render::text(&page));
+    }
+    Ok(())
+}

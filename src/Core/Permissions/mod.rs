@@ -342,6 +342,7 @@ pub fn forward(
         | Action::Workspace
         | Action::Report
         | Action::History { .. }
+        | Action::Reader(reader::Command::History { .. })
         | Action::Impact { .. }
         | Action::Find { .. } => {}
         Action::RunChecks { .. } | Action::Automation(_) => {

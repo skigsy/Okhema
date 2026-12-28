@@ -1,0 +1,45 @@
+# Operations in a local workspace
+
+[Check connected projects](../HORIZON.md#repeat-an-approved-set-of-checks) · [Manage automation](automation.md) · [Restore a workspace](../HORIZON.md#recover-a-stopped-workspace)
+
+These controls are optional. The local workspace host owns the job ledger. Run the same current Okhema release on every path that can close work. An older executable does not understand the new gate.
+
+## Receive one ready signal
+
+Run `okhema automation ready OWNER` to collect newly unblocked jobs for one local owner. Add `--wait 60` to wait up to a minute. The maximum is one hour. A timer can also collect the JSON array. No scheduler, external hook or login is required.
+
+The command checks for live blockers and records delivery together. Two listeners cannot consume the same job twice. A writer with an expired hold still blocks delivery. If a signal is lost, `okhema work inbox OWNER` still shows the current state and unread notes.
+
+A signal grants no access. New work may have arrived. Run `okhema work start JOB OWNER`, check each target with `okhema work check JOB OWNER PATH` and reread the files. If blocked again, consult the inbox. The signal is sent once per job.
+
+## Require a downstream check
+
+Use a trusted [version 1 suite](../HORIZON.md#repeat-an-approved-set-of-checks). Each candidate must be under the active job’s reservations. Claim the adopted provider ID or a path below it. A provider ID that collides with a workspace folder is ambiguous. Keep manifests and receipts in non-hidden locations under the workspace using relative paths and forward slashes.
+
+```sh
+okhema contract gate JOB OWNER suite.json
+okhema contract gate JOB OWNER suite.json --arm GATE_SHA256
+okhema contract gate JOB OWNER suite.json --apply GATE_SHA256 --receipt run.json
+```
+
+1. Review the exact plan, the job, the owner and the required scopes. Use its `gate_sha256`. Include every relevant input in the suite. **Readers run with your operating system permissions.** Only use trusted, offline checks.
+2. Arm the gate to require proof before closing. This step runs no reader. Applying a plan directly also arms the gate before launching the first check. A preview alone changes nothing.
+3. Use a new receipt on every attempt. A rejected candidate or interrupted check leaves the job open. Correct the inputs, preview the same suite again and approve the new digest. Keep the receipt with the job. Never replace the required manifest with a different suite.
+4. Finish the handoff and use `work done` as usual. Okhema rechecks the receipt and current candidate, reader, executable, graph links and declared inputs. A transfer or 30 minutes invalidates the result. Rerun under the current owner. Any required system checks still apply.
+
+One suite can cover up to 16 checks. You can release unrelated paths while keeping all required files reserved. If the original signed-off scope has changed, cancel the stopped job and start a new one with the revised scope. Ordinary suite receipts and unrelated passing jobs cannot fulfill this obligation. A gate enforces completion in the local ledger. It does not deploy a release or verify undeclared dependencies.
+
+## See exactly what a restore covers
+
+Keep the [Solo recovery set](../HORIZON.md#recover-a-stopped-workspace) private and its manifest digest separate. The set includes indexed text and history. The report may identify private paths.
+
+```sh
+okhema recovery coverage SET --sha256 MANIFEST_SHA256
+okhema recovery coverage SET --sha256 MANIFEST_SHA256 --restored READBACK --expect AGENTS.md
+```
+
+The first command verifies membership, file digests, database integrity and workspace identity. It reports UTC verification time, captured files, handoff and skill counts, configured source directories and categories requiring independent protection. It never follows source paths from the captured settings.
+
+The second also checks every restored member against the same pinned set in a separate, inactive folder produced by `recovery restore`. The restore verification time is the current readback time. It stays empty until a readback is supplied and passes. Keep the JSON report for your records. Repeat `--expect` for required workspace files. If one is missing, the report lists the gap and the command exits unsuccessfully.
+
+A project card or search result does not contain the original project. Protect external sources, unselected skills, private profiles, memory selections, learned procedures, current permissions and withdrawals separately. Reconcile the latest permissions and withdrawals before enabling personal recall after recovery. This report never activates a workspace or grants access.

@@ -10,13 +10,25 @@
 
 **Trying Ikhnos?** The [Ikhnos guide](docs/ikhnos.md) shows how to run the offline example in a fresh folder after installation. Use an explicit destination with `setup`, `init` or `attach`. Reserve `-C` for commands that work with an existing workspace.
 
-For a new installation, use the [one-command installer](README.md#install) or [download an archive](https://github.com/skigsy/Okhema/releases/tag/v1.0.0). The installer checks SHA-256 for both the archive and executable, runs a version check and installs only the command. It leaves an identical copy alone and refuses to replace a different file. It never creates a workspace.
+For a new installation, use the matching installer below or [download an archive](https://github.com/skigsy/Okhema/releases/tag/v1.1.0). The installer checks SHA-256 for both the archive and executable, runs a version check and installs only the command. It leaves an identical copy alone and refuses to replace a different file. It never creates a workspace.
 
 | System | Default location |
 | --- | --- |
 | Windows x64, PowerShell | `%LOCALAPPDATA%\Programs\Okhema\okhema.exe` |
 | macOS, Apple silicon or Intel | `~/.local/bin/okhema` |
 | Linux, x64 or ARM64 with glibc | `~/.local/bin/okhema` |
+
+**Windows · PowerShell**
+
+```powershell
+irm https://raw.githubusercontent.com/skigsy/Okhema/main/install.ps1 | iex
+```
+
+**macOS or Linux · Terminal**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/skigsy/Okhema/main/install.sh | sh
+```
 
 Run `okhema --version` to check the result. On Windows the default installer adds its directory to the current session and the user PATH when possible. On macOS and Linux the installer leaves shell profiles alone. If your terminal can't find the command, use `"$HOME/.local/bin/okhema" guide` or run `export PATH="$HOME/.local/bin:$PATH"` in that terminal.
 
@@ -71,41 +83,15 @@ You should see your project and the path to its notes under `Projects`. For [Pro
 
 ### With an AI assistant
 
-The rest of this guide is for the assistant helping you set up. If you’re working in a terminal, you can stop here.
+Treat “set up Okhema” as a request to get one workspace ready. Use the current request and the owner’s existing decisions. Skip the questionnaire. Ask only about a real conflict, an unknown destination or missing permission.
 
-Set up a local workspace and **prove one real handoff between chats**. Preview changes before you write. Ask one question at a time, skip anything the owner already answered and start here.
-**"What would you like your next chat to know without you explaining it again?"**
+1. **Find the existing home.** Check the selected folder and its parents for an existing workspace. If the user has no existing home, default to a separate local folder named Okhema under their home directory. Keep it outside source checkouts and cloud sync. If that path is occupied by ordinary files, leave them in place. Choose an unused location with the owner.
+2. **Choose the right runtime.** Prefer the trusted installed version. For a new installation, detect the platform and use the matching [installer](#install-the-command). Verify the version and release identity. A source ZIP is sufficient for reading the guides. The shared ledger and search need the executable.
+3. **Open or resume.** Run `okhema open PATH` to preview creation or check an existing local setup. For an authorized new workspace repeat with `--apply`. It creates the five-folder layout, runs health checks and opens a fresh, read-only MCP process. Repeating the request preserves an existing workspace. An interrupted setup, a partial folder or a different host requires inspection. Never recover by overwriting it. A shared host uses its [own connection procedure](docs/host.md).
+4. **Bring the work.** If the owner picked an existing project, preview `okhema -C PATH adopt PROJECT OWNER`, including for an ordinary folder of notes. Confirm the intended material before applying. The original stays where it is. Skip automatic scanning, provider enrollment, hooks and personal analysis.
+5. **Verify actual access.** Use the chosen app’s connection with the owner’s grants. Compare the identity, open the brief from a fresh session and check that it finds the latest permitted work. For older work use `reader history SCOPE`. Report which client and capabilities you verified. A connection snippet alone does not prove the app can read the workspace.
 
-- **Already have a workspace?** Follow [UPDATE.md](UPDATE.md) before changing it. If you just installed the command, continue with your first workspace.
-- **Before installing**, check for an existing executable and ask before changing PATH or installing any prerequisites.
-- **Non-negotiable guardrails:** Preview before every write, keep this checkout unchanged, never touch existing projects or global agent settings without explicit approval, never enumerate home directories or read credentials, and keep SQLite off OneDrive/Dropbox/iCloud.
-
-## Fast-path solo setup (default)
-
-Unless the user asks for team coordination, automation, separate storage or
-operations, keep workspace setup to **two questions** before previewing:
-
-1. **Where should the workspace live?** Default to `%USERPROFILE%\Okhema` on
-   Windows or `~/Okhema` on macOS and Linux. On Windows, explicitly check
-   whether the chosen path sits inside OneDrive (including `OneDrive\Documents`
-   or `OneDrive\Desktop`), Dropbox or iCloud; if so, warn that SQLite must stay
-   outside cloud-synced folders and suggest `C:\Okhema` or
-   `%USERPROFILE%\Okhema`.
-2. **Which one existing project should we prove first?** (Or start fresh.)
-
-Use a local disk outside this checkout and sync services. If a workspace
-already exists, run `doctor` and resume instead of reinstalling.
-
-Preview with `okhema init DIR --preview` (or `okhema attach DIR` for an
-existing folder), show the proposed files and what stays untouched, wait for
-explicit approval, then run `--apply`. Verify with `doctor` and `brief`, prove
-what a fresh chat can pick up, and skip storage packs, file watches, hooks,
-Friday review, parallel bridges and backup drills during quickstart (mention
-they are available later).
-
-At the end of quickstart, offer one explicit opt-in: **"Want me to register
-`okhema mcp` (read-only) in the app you're using right now?"** Only edit the
-app's MCP configuration if the user approves that exact file change.
+The local connection check confirms a new process can read the brief. Separate client configuration, login and access grants remain with each tool. Use [the workspace guide](docs/workspace.md) for custom folder choices and [the feature directory](docs/features.md) to choose optional capabilities.
 
 ## When a binary is needed
 
@@ -222,4 +208,4 @@ Never apply `schedule` during onboarding or claim an unverified connection.
 
 ---
 
-← [Okhema](README.md) &nbsp; · &nbsp; [All guides](README.md#guides) &nbsp; · &nbsp; [Workspace](docs/workspace.md) →
+← [Okhema](README.md) &nbsp; · &nbsp; [All guides](docs/guides.md) &nbsp; · &nbsp; [Workspace](docs/workspace.md) →

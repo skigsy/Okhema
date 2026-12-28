@@ -43,4 +43,4 @@ After a crash, independently confirm the previous writer and provider have stopp
 
 ---
 
-← [App attempts](apps.md) &nbsp; · &nbsp; [All guides](../README.md#guides) &nbsp; · &nbsp; [Automation](automation.md) →
+← [App attempts](apps.md) &nbsp; · &nbsp; [All guides](guides.md) &nbsp; · &nbsp; [Automation](automation.md) →

@@ -9,15 +9,15 @@ $studio = 'okhema-demo/studio'
 $manifest = Join-Path $PSScriptRoot '../Cargo.toml'
 $version = (Select-String -LiteralPath $manifest -Pattern '^version = "([^"]+)"$').Matches.Groups[1].Value
 $actual = & $Executable --version
-$published = $actual -ceq 'okhema 0.5.0-alpha.13'
+$published = $actual -ceq 'okhema 1.0.0'
 if ($published -and !$RequireIkhnos) {
     # Source may lead the public installer. Permit only the exact still-pinned release.
     $installer = if ($IsWindows) { '../install.ps1' } else { '../install.sh' }
     $pins = Get-Content -LiteralPath (Join-Path $PSScriptRoot $installer) -Raw
     $installedHash = (Get-FileHash -LiteralPath $Executable).Hash.ToLowerInvariant()
-    if ($pins -notmatch "version\s*=\s*'0\.5\.0-alpha\.13'" -or
+    if ($pins -notmatch "version\s*=\s*'1\.0\.0'" -or
         $pins -notmatch "(?:exeSha\s*=\s*'|exe_sha=)$installedHash") { throw 'Unrecognized public build' }
-    $version = '0.5.0-alpha.13'
+    $version = '1.0.0'
 } elseif (!$version -or $actual -cne "okhema $version" -or $published) {
     throw 'Unexpected installed version'
 }

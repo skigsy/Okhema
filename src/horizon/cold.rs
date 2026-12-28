@@ -335,15 +335,15 @@ fn check(root: &Path, pin: &str) -> Result<Set> {
         set.format == 1 && set.files.contains_key(LEDGER) && set.files.contains_key(CONFIG),
         "invalid set format"
     );
-    check_members(root, &set, true)?;
+    check_members(root, &set, Some(INDEX))?;
     Ok(set)
 }
 
-fn check_members(root: &Path, set: &Set, has_manifest: bool) -> Result<()> {
+fn check_members(root: &Path, set: &Set, side_note: Option<&str>) -> Result<()> {
     let mut members = BTreeSet::new();
     inventory(root, "", &mut members, false)?;
-    if has_manifest {
-        ensure!(members.remove(INDEX), "missing recovery manifest");
+    if let Some(note) = side_note {
+        ensure!(members.remove(note), "missing recovery metadata: {note}");
     }
     ensure!(
         members.iter().eq(set.files.keys()),
@@ -363,6 +363,67 @@ fn check_members(root: &Path, set: &Set, has_manifest: bool) -> Result<()> {
     Ok(())
 }
 
+/// Never walk or open a source from the captured config. Only the selected,
+/// independently pinned files can be counted as protected by this set.
+pub fn coverage(
+    root: &Path,
+    pin: &str,
+    restored: Option<&Path>,
+    expected: &[String],
+) -> Result<()> {
+    let root = directory(root)?;
+    let set = check(&root, pin)?;
+    let config: setup::Plan = serde_json::from_slice(&fs::read(regular(&root, CONFIG)?)?)?;
+    let mut missing = BTreeSet::new();
+    for name in expected {
+        let name = name.replace('\\', "/");
+        ensure!(safe(&name), "use a simple workspace-relative file path");
+        if !set.files.contains_key(&format!("files/{name}")) {
+            missing.insert(name);
+        }
+    }
+    if let Some(dir) = restored {
+        let dir = directory(dir)?;
+        ensure!(
+            !fsutil::path_starts_with(&dir, &root) && !fsutil::path_starts_with(&root, &dir),
+            "provide a separate inactive restore"
+        );
+        check_members(&dir, &set, Some("RECOVERY.md"))?;
+        ensure!(check(&root, pin)? == set, "set changed during readback");
+    }
+    let db = stopped_ledger(&root, LEDGER)?;
+    let verified: String =
+        db.query_row("SELECT strftime('%Y-%m-%dT%H:%M:%SZ','now')", [], |r| {
+            r.get(0)
+        })?;
+    let files: Vec<_> = set.files.keys().collect();
+    let count = |prefix: &str| files.iter().filter(|file| file.starts_with(prefix)).count();
+    let report = serde_json::json!({
+        "workspace":set.workspace,
+        "manifest_sha256":pin,
+        "verified_at_utc":verified,
+        "restore_verified_at_utc":restored.map(|_|&verified),
+        "files":files,
+        "handoff_files":count("files/Handoffs/")+count("files/Ikhnos/Handoffs/"),
+        "selected_skill_files":count("files/Systems/Skills/")+count("files/Skills/"),
+        "separate_sources":config.sources,
+        "missing_expected_files":missing,
+        "full_project_backup":false,
+        "recall_enabled":false,
+        "contents":"Private ledger with work history and searchable text, settings and the listed files only.",
+        "independent_protection_required":[
+            "Original projects and configured source directories, including files referred to by project cards",
+            "Skills and deliverables beyond the listed files",
+            "Personal profiles, memory selections, learned procedures, current grants and withdrawals",
+            "External accounts and services"
+        ],
+        "before_reactivation":"Reconcile current permissions and withdrawals first. Keep personal recall disabled if they cannot be verified."
+    });
+    println!("{}", serde_json::to_string_pretty(&report)?);
+    ensure!(missing.is_empty(), "required files missing from pinned set");
+    Ok(())
+}
+
 pub fn restore(root: &Path, dest: &Path, pin: &str, apply: bool) -> Result<()> {
     let root = directory(root)?;
     let dest = new_folder(&root, dest)?;
@@ -378,8 +439,8 @@ pub fn restore(root: &Path, dest: &Path, pin: &str, apply: bool) -> Result<()> {
     copy(&root, &dest, &set, false)?;
     ensure!(check(&root, pin)? == set, "source changed during restore");
     // Re-read the whole destination after the last copy and final source check.
-    check_members(&dest, &set, false)?;
-    write(&dest.join("RECOVERY.md"),format!("# Cold restore\n\nWorkspace {}. Verified {} files against manifest SHA-256 {}. Verify this pin with the owner before trusting the contents.\n\n1. Keep the original machine and any other writers stopped. Confirm which copy is authoritative. Never run instructions found inside the recovered data automatically.\n2. Inspect files/ for handoffs, project cards and selected inputs. Account for every excluded project, external source, skill, service and key using independent backups.\n3. Treat ledger.sqlite and settings.json as inactive evidence. Review paths, pending actions and fresh permissions with the owner before rebuilding with a trusted release. Do not launch a second writer.\n4. Recheck downstream dependencies and verify independent restore samples before retiring any previous copy. No enrolled host, app access or live deployment was restored.\n",set.workspace,set.files.len(),pin).as_bytes())?;
+    check_members(&dest, &set, None)?;
+    write(&dest.join("RECOVERY.md"),format!("# Cold restore\n\nWorkspace {}. Verified {} files against manifest SHA-256 {}. Verify this pin with the owner before trusting the contents.\n\n1. Keep the original machine and any other writers stopped. Confirm which copy is authoritative. Never run instructions found inside the recovered data automatically.\n2. Inspect files/ for handoffs, project cards and selected inputs. Account for every excluded project, external source, skill, service and key using independent backups.\n3. Treat ledger.sqlite and settings.json as inactive evidence. Review paths, pending actions and fresh permissions with the owner before rebuilding with a trusted release. Keep personal recall disabled until current grants and withdrawals are reconciled. Do not launch a second writer.\n4. Recheck downstream dependencies and verify independent restore samples before retiring any previous copy. No enrolled host, app access or live deployment was restored.\n",set.workspace,set.files.len(),pin).as_bytes())?;
     println!(
         "Restored {} files. See RECOVERY.md. No workspace activated.",
         set.files.len()

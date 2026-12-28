@@ -34,14 +34,18 @@ mod harness;
 mod health;
 mod mcp;
 mod memory;
+mod methods;
 mod net;
+mod onboarding;
 #[path = "Core/Permissions/mod.rs"]
 mod plugins;
 #[path = "horizon/portfolio.rs"]
 mod portfolio;
 #[path = "Core/Permissions/process.rs"]
 mod process;
+mod profile;
 mod pulse;
+mod reader;
 #[path = "Core/Evidence/records.rs"]
 mod records;
 #[path = "horizon/recovery.rs"]
@@ -77,6 +81,21 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Action {
+    /// Preview, create or reconnect to one local workspace and verify read-only pickup
+    Open {
+        destination: PathBuf,
+        #[arg(long)]
+        apply: bool,
+    },
+    /// Explore real project notes, handoffs and history
+    #[command(subcommand)]
+    Reader(reader::Command),
+    /// Manage optional personal preferences and reflection
+    #[command(subcommand)]
+    Profile(profile::Command),
+    /// Compare skill revisions on held-out work and undo approved improvements
+    #[command(subcommand)]
+    Methods(methods::Command),
     /// Inspect an explicit project without adopting it or reading an agent profile
     Audit(harness::Audit),
     /// Try an offline handoff or test a change across two sample projects
@@ -530,6 +549,10 @@ fn run_cli() -> Result<()> {
     };
     match cli.command {
         Action::Attach { .. } | Action::Init { .. } | Action::Setup { .. } => standalone()?,
+        Action::Open { destination, apply } => {
+            standalone()?;
+            return onboarding::run(destination, apply);
+        }
         Action::Audit(args) => {
             standalone()?;
             return harness::audit(args);
@@ -729,6 +752,9 @@ fn execute(root: &Path, mut db: Connection, command: Action) -> Result<()> {
                 allow_dispatch,
             );
         }
+        Action::Reader(cmd) => reader::run(root, &db, cmd),
+        Action::Profile(cmd) => profile::run(root, cmd),
+        Action::Methods(cmd) => methods::run(root, &mut db, cmd),
         Action::Contract(cmd) => contracts::run(root, &mut db, cmd),
         Action::Health(options) => health::health(&db, options),
         Action::SyncHarnesses {

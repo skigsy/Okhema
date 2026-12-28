@@ -361,4 +361,4 @@ Have your agent run `okhema doctor` and verify that a fresh chat can still find 
 
 ---
 
-← [Install](../INSTALL.md) &nbsp; · &nbsp; [All guides](../README.md#guides) &nbsp; · &nbsp; [Architecture](architecture.md) →
+← [Install](../INSTALL.md) &nbsp; · &nbsp; [All guides](guides.md) &nbsp; · &nbsp; [Architecture](architecture.md) →

@@ -201,4 +201,4 @@ the policy.
 
 ---
 
-← [Runner](runner.md) &nbsp; · &nbsp; [All guides](../README.md#guides) &nbsp; · &nbsp; [Packages](packages.md) →
+← [Runner](runner.md) &nbsp; · &nbsp; [All guides](guides.md) &nbsp; · &nbsp; [Packages](packages.md) →

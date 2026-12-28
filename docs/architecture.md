@@ -91,4 +91,4 @@ Save your [database snapshot](workspace.md), configuration, instructions, projec
 
 ---
 
-← [Workspace](workspace.md) &nbsp; · &nbsp; [All guides](../README.md#guides) &nbsp; · &nbsp; [Walkthrough](walkthrough.md) →
+← [Workspace](workspace.md) &nbsp; · &nbsp; [All guides](guides.md) &nbsp; · &nbsp; [Walkthrough](walkthrough.md) →

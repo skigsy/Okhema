@@ -54,7 +54,7 @@ pub enum Work {
         #[arg(last = true, required = true)]
         command: Vec<String>,
     },
-    /// Reserve all paths atomically or record a waiting request with all blockers. Creates Handoffs/ID.md
+    /// Reserve all paths atomically or record a waiting request. Prints the handoff path
     Claim {
         id: String,
         owner: String,
@@ -120,7 +120,7 @@ pub enum Work {
         #[serde(skip_serializing_if = "std::ops::Not::not")]
         writer_stopped: bool,
     },
-    /// Close with verification evidence once Handoffs/ID.md says what finished
+    /// Close with verification evidence once the job handoff says what finished
     Done {
         id: String,
         owner: String,
@@ -260,7 +260,7 @@ impl Reservations {
         Ok(())
     }
 }
-fn paths(db: &Connection, id: &str) -> Result<Vec<String>> {
+pub(super) fn paths(db: &Connection, id: &str) -> Result<Vec<String>> {
     Ok(db
         .prepare("SELECT path FROM scopes WHERE job=? ORDER BY path")?
         .query_map([id], |r| r.get(0))?
@@ -589,7 +589,7 @@ fn inbox(db: &Connection, owner: &str) -> Result<()> {
         db,
         "SELECT 'note · '||e.owner||' on '||e.job||' · '||e.note FROM events e JOIN jobs j ON j.id=e.job
          WHERE j.owner=?1 AND j.state IN ('active','waiting') AND e.action='note' AND e.owner<>?1
-         AND e.rowid>coalesce((SELECT max(rowid) FROM events WHERE job=e.job AND owner=?1),0) ORDER BY e.rowid",
+         AND e.rowid>coalesce((SELECT max(rowid) FROM events WHERE job=e.job AND owner=?1 AND action<>'ready-alert'),0) ORDER BY e.rowid",
         [owner],
     )?);
     if found.is_empty() {
@@ -1082,6 +1082,11 @@ fn execute(db: &mut Connection, root: &Path, cmd: Work, allow_wait: bool) -> Res
         _ => None,
     };
 
+    let contract_version = if let Done { id, .. } = &cmd {
+        contracts::before_close(root, db, id)?
+    } else {
+        None
+    };
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
     ensure!(
         checked_aliases(&tx, root)? == aliases,
@@ -1261,6 +1266,7 @@ fn execute(db: &mut Connection, root: &Path, cmd: Work, allow_wait: bool) -> Res
                         save_files(&tx, id, &files)?;
                     }
                     let retained = Reservations::retained(&tx, &aliases, id, path, keep)?;
+                    contracts::retain_required(&tx, id, &retained.expanded)?;
                     retained.save(&tx, &aliases, id, owner)?;
                     ensure!(!evidence.trim().is_empty(), "provide evidence");
                     event(
@@ -1284,6 +1290,7 @@ fn execute(db: &mut Connection, root: &Path, cmd: Work, allow_wait: bool) -> Res
                             "write what finished at the top of {} before closing. Put checks under ## Verification and the next action under ## Next",
                             handoff::active(root, id)?
                         );
+                        contracts::check_closure(&tx, id, owner, contract_version)?;
                         if require_verify || explicit_verify.is_some() {
                             require_verified_closure(
                                 &tx,

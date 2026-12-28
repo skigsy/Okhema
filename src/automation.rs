@@ -11,6 +11,13 @@ use std::{collections::HashSet, io::Read};
 
 #[derive(Subcommand)]
 pub enum Command {
+    /// Emit each newly unblocked local job once, without acquiring it
+    Ready {
+        owner: String,
+        /// Wait up to this many seconds for an alert
+        #[arg(long, default_value_t = 0, value_parser=clap::value_parser!(u64).range(0..=3600))]
+        wait: u64,
+    },
     /// Show the exact local policy and approval fingerprint
     Plan,
     /// Enable the displayed policy on this host, starting with a fresh baseline
@@ -354,6 +361,54 @@ pub fn enroll(root: &Path, db: &mut Connection, plan: &setup::Plan) -> Result<()
     Ok(())
 }
 
+// Local delivery is at-most-once. Reserve each alert in the same transaction
+// that checks live blockers, before writing anything to the terminal.
+fn ready(root: &Path, db: &mut Connection, owner: &str, wait: u64) -> Result<()> {
+    ensure!(work::valid(owner), "provide an owner ID");
+    let deadline = std::time::Instant::now() + Duration::from_secs(wait);
+    loop {
+        let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let plan = setup::load(root)?;
+        plugins::guard(&tx, &plan)?;
+        ensure!(
+            matches!(plan.work, work::Backend::Local { .. }),
+            "requires local work"
+        );
+        work::checked_aliases(&tx, root)?;
+        let ids = tx
+            .prepare(
+                "SELECT j.id FROM jobs j WHERE j.owner=?1 AND j.state='waiting'
+             AND NOT EXISTS(SELECT 1 FROM blockers WHERE job=j.id)
+             AND NOT EXISTS(SELECT 1 FROM events WHERE job=j.id AND action='ready-alert')
+             ORDER BY j.rowid",
+            )?
+            .query_map([owner], |r| r.get::<_, String>(0))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        let mut alerts = vec![];
+        for id in ids {
+            work::event(
+                &tx,
+                &id,
+                owner,
+                "ready-alert",
+                "Ready for pickup. Check ownership before writing.",
+                None,
+            )?;
+            alerts.push(
+                json!({"job":id,"owner":owner,"state":"ready","ownership_granted":false,
+                "next":"Run work start, then check ownership and reread the target."}),
+            );
+        }
+        tx.commit()?;
+        let remaining = deadline.saturating_duration_since(std::time::Instant::now());
+        if !alerts.is_empty() || remaining.is_zero() {
+            println!("{}", json!(alerts));
+            return Ok(());
+        }
+        std::thread::sleep(remaining.min(Duration::from_secs(2)));
+    }
+}
+
 pub fn run(root: &Path, db: &mut Connection, cmd: Command) -> Result<()> {
     let _guard = if matches!(
         cmd,
@@ -367,6 +422,7 @@ pub fn run(root: &Path, db: &mut Connection, cmd: Command) -> Result<()> {
         None
     };
     match cmd {
+        Command::Ready { owner, wait } => ready(root, db, &owner, wait)?,
         Command::Threads => dispatch::list(db)?,
         Command::Routes => {
             let (policy, _) = approved(root, db)?;

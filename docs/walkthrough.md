@@ -228,4 +228,4 @@ okhema snapshot "Storage/Staging/menu.sqlite"
 
 ---
 
-← [Architecture](architecture.md) &nbsp; · &nbsp; [All guides](../README.md#guides) &nbsp; · &nbsp; [Host](host.md) →
+← [Architecture](architecture.md) &nbsp; · &nbsp; [All guides](guides.md) &nbsp; · &nbsp; [Host](host.md) →

@@ -655,6 +655,16 @@ print(json.dumps(dict(v=1,id=req["id"],ok=o.returncode==0,result=dict(output=o.s
         &["plugin", "approve", plan["digest"].as_str().unwrap()],
     );
 
+    // Forward only the ledger query. Never open project notes via host adapters.
+    ok(
+        host,
+        &["work", "claim", "old", "me", "book", "--brief", "Cover"],
+    );
+    let page = ok(client, &["reader", "history", "book", "--json"]);
+    let page: Value = serde_json::from_str(&page).unwrap();
+    assert_eq!(page["entries"][0]["id"], "old");
+    assert!(fail(client, &["reader", "view", "book"]).contains("thin client"));
+
     // Blueprint must refuse on host thin client.
     let bp_err = fail(client, &["blueprint", "check", "."]);
     assert!(bp_err.contains("thin client"), "{bp_err}");

@@ -484,6 +484,10 @@ pub fn run(root: &Path, mut db: Connection, action: Action) -> Result<()> {
         | Action::Doctor
         | Action::HandoffRead { .. }
         | Action::Plugin(plugins::Command::Sources) => true,
+        Action::Profile(_)
+        | Action::Reader(reader::Command::View {
+            notes_only: true, ..
+        }) => true,
         Action::Find { .. } => plan.retrieval.is_none(),
         Action::Review(options) => options.readonly(),
         _ => false,

@@ -300,6 +300,8 @@ fn remote_and_guarded_foreground() {
             "--version",
         ],
     );
+    let history = send(token, &["reader", "history", "src", "--json"]);
+    let private_view = send(token, &["reader", "view", "src", "--json"]);
     let remote_snapshot = send(token, &["work", "snapshot", "task", "user"]);
     let remote_list = send(token, &["work", "snapshots", "task"]);
     let remote_recover = send(token, &["work", "recover", "task", "1", "copy"]);
@@ -309,6 +311,10 @@ fn remote_and_guarded_foreground() {
     child.kill().unwrap();
     child.wait().unwrap();
     assert!(!unprivileged.status.success(), "read token granted a write");
+    assert!(history.status.success(), "{history:?}");
+    let jobs: serde_json::Value = serde_json::from_slice(&history.stdout).unwrap();
+    assert_eq!(jobs["entries"][0]["id"], "task");
+    assert!(String::from_utf8_lossy(&private_view.stderr).contains("operate on host"));
     assert!(!denied.status.success() && !remote_run.status.success());
     assert!(String::from_utf8_lossy(&remote_dispatch.stderr).contains("host rejected request"));
     assert!(remote_review.status.success());
@@ -4651,6 +4657,7 @@ fn mcp_serves_read_only_tools() {
             "report",
             "impact",
             "history",
+            "work_history",
             "handoff_read",
             "automation_events",
             "agent_threads",

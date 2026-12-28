@@ -19,6 +19,7 @@ use std::{
 
 #[path = "contracts/suite.rs"]
 mod suite;
+pub(crate) use suite::{before_close, check_closure, retain_required};
 
 #[derive(clap::Subcommand)]
 pub enum Contract {
@@ -33,6 +34,21 @@ pub enum Contract {
         /// New JSON file, never overwritten
         #[arg(long, requires = "apply")]
         receipt: Option<PathBuf>,
+    },
+    /// Require a downstream suite before a local job can close. Paths relative to the workspace
+    Gate {
+        job: String,
+        owner: String,
+        file: String,
+        /// Bind the reviewed gate without starting a reader
+        #[arg(long, conflicts_with = "apply")]
+        arm: Option<String>,
+        /// Bind and run the exact local plan
+        #[arg(long, requires = "receipt")]
+        apply: Option<String>,
+        /// New receipt under the workspace
+        #[arg(long, requires = "apply")]
+        receipt: Option<String>,
     },
     /// Validate a pinned passing receipt against current inputs without running tools
     Attest {
@@ -202,6 +218,22 @@ pub fn run(root: &Path, db: &mut Connection, cmd: Contract) -> Result<()> {
             apply,
             receipt,
         } => suite::run(root, db, &file, apply.as_deref(), receipt.as_deref()),
+        Contract::Gate {
+            job,
+            owner,
+            file,
+            arm,
+            apply,
+            receipt,
+        } => suite::gate(
+            root,
+            db,
+            &job,
+            &owner,
+            &file,
+            arm.or(apply).as_deref(),
+            receipt.as_deref(),
+        ),
         Contract::Attest {
             file,
             receipt,

@@ -2,7 +2,7 @@
 
 # Okhema headless host
 
-Okhema 1.0.0 · schema 13. Run okhema from the workspace or use -C to select it. Local state lives in .okhema/.
+Okhema 1.1.0 · schema 13. Run okhema from the workspace or use -C to select it. Local state lives in .okhema/.
 
 ## Who decides
 
@@ -103,4 +103,4 @@ The CLI also checks live status before `workspace`, `doctor`, `report`, `impact`
 
 ---
 
-← [Walkthrough](walkthrough.md) &nbsp; · &nbsp; [All guides](../README.md#guides) &nbsp; · &nbsp; [Design decisions](decisions.md) →
+← [Walkthrough](walkthrough.md) &nbsp; · &nbsp; [All guides](guides.md) &nbsp; · &nbsp; [Design decisions](decisions.md) →

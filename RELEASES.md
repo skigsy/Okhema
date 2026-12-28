@@ -1,3 +1,15 @@
+# Okhema 1.1.0 · A workspace that remembers the work · schema 13
+
+**Existing workspaces keep their layout.** Solo schema 13 is unchanged from 1.0.0. No layout move or database migration is required. Use a trusted release to review `update-plan` and the instructions in [UPDATE.md](UPDATE.md) before applying a pinned upgrade. Enrolled installations retain their managed host procedure.
+
+- Run `okhema open PATH` to preview a new workspace or reconnect to an existing local one. A fresh read-only MCP process verifies pickup. External clients still need a connection and separate verification.
+- Search earlier handoffs by project and read selected notes together with a timeline and map. Older handoffs now resolve in both supported layouts.
+- Manage an optional, correctable profile. Reflection requires an approved adapter, a scope and a budget. Keep personal data, exported reading copies and separate profile backups private. New inference stays off by default.
+- Compare skill revisions against the same held-out work with a trusted judge. Gate adoption on improvement without regressions. Preserve the original and the receipt to undo it.
+- On Solo, check for newly available work and require a specific downstream test before closing a job. Inspect what a recovery set contains and check it against a separate restore.
+
+**Verification and reversal.** Record the current version and identity. Save the source projects, custom skills, separate private state and recovery set before updating. Afterward check `doctor`, `workspace`, `brief` and a known handoff. Check the permission and withdrawal state before resuming any personal processing. Finish or reconcile outstanding gated jobs with this version. To roll back, stop writers and follow the verified backup procedure in [UPDATE.md](UPDATE.md). Older versions cannot enforce new optional gates or interpret newer personal settings.
+
 # Okhema 1.0.0 · One place to pick up the work · schema 13
 
 New workspaces created with init or guide use layout 2. Open Ikhnos/Handoffs for active notes and done for closed work. Systems contains Skills and the optional Recovery and Routines folders. Keep exports under Deliverables and operating data in Storage. A normal workspace index skips its own Storage tree. A project's Storage subfolder remains searchable.
