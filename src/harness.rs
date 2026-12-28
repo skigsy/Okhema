@@ -246,7 +246,7 @@ pub fn audit(options: Audit) -> Result<()> {
 
 fn hermes_yaml(server: &serde_json::Value) -> String {
     format!(
-        "mcp_servers:\n  okhema:\n    command: {}\n    args: {}\n    tools:\n      include: [\"brief\", \"work_status\", \"work_show\", \"handoff_read\", \"cite\", \"report\", \"impact\", \"history\"]\n",
+        "mcp_servers:\n  okhema:\n    command: {}\n    args: {}\n    tools:\n      include: [\"brief\", \"work_status\", \"work_show\", \"work_history\", \"handoff_read\", \"cite\", \"report\", \"impact\", \"history\"]\n",
         server["command"], server["args"]
     )
 }

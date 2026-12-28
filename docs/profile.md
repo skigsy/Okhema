@@ -30,8 +30,8 @@ Start with the built-in rules, which run offline and use no model. Submit only f
 
 ```sh
 okhema profile configure on-demand
-echo "I prefer concise reports" | okhema profile note Projects/Studio review-a detail --app editor
-echo "Keep my replies concise" | okhema profile note Projects/Studio review-b detail --app editor
+echo "I prefer reports in bullets" | okhema profile note Projects/Studio review-a format --app editor
+echo "Use bullets in my replies" | okhema profile note Projects/Studio review-b format --app editor
 okhema profile review Projects/Studio
 okhema profile show Projects/Studio
 ```

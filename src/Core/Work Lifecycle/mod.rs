@@ -169,7 +169,7 @@ pub enum Work {
 }
 mod aliases;
 pub use aliases::scope;
-use aliases::{ScopeAliases, covers};
+pub(super) use aliases::{ScopeAliases, covers};
 
 /// Existing open claims without an alias event were acquired under the empty policy.
 /// The policy and original paths travel with the ledger, including after a restore.

@@ -193,7 +193,54 @@ struct Filter {
 
 // Scope filters narrow the existing workspace permission. A partial release
 // must not bring a formerly mixed-project handoff into a narrower view.
-fn permits(db: &Connection, id: &str, key: &str) -> Result<bool> {
+// The ledger expands aliases for collision detection. Check every recorded
+// reservation, including those later released, under its original policy.
+// A changed policy must never introduce a new path to old work.
+fn permits(
+    db: &Connection,
+    id: &str,
+    key: &str,
+    aliases: &work::ScopeAliases,
+    policy: &str,
+) -> Result<bool> {
+    let mut aliases_used = false;
+    let mut recorded = db.prepare_cached(
+        "SELECT json_extract(note,'$.policy'),json_extract(note,'$.inputs')
+         FROM events WHERE job=?1 AND action='scope-aliases'",
+    )?;
+    let mut events = recorded.query([id])?;
+    while let Some(event) = events.next()? {
+        aliases_used = true;
+        let same_policy = event.get::<_, String>(0)? == policy;
+        let inputs: Vec<String> = serde_json::from_str(&event.get::<_, String>(1)?)?;
+        if inputs.is_empty() {
+            return Ok(false);
+        }
+        for input in inputs {
+            if scope_key(&input).is_err() {
+                return Ok(false);
+            }
+            if work::covers(key, &input) {
+                continue;
+            }
+            if !same_policy {
+                return Ok(false);
+            }
+            let expanded = aliases.expand(&input)?;
+            let mut equivalent = false;
+            for path in &expanded {
+                // A broad reservation also locks aliases below it. Those
+                // children do not represent the entire original reservation.
+                if work::covers(key, path) && aliases.expand(path)? == expanded {
+                    equivalent = true;
+                    break;
+                }
+            }
+            if !equivalent {
+                return Ok(false);
+            }
+        }
+    }
     let mut q = db.prepare_cached(
         "SELECT path FROM scopes WHERE job=?1
          UNION ALL SELECT substr(note,1,instr(note,' · retained ')-1)
@@ -202,9 +249,7 @@ fn permits(db: &Connection, id: &str, key: &str) -> Result<bool> {
     let mut found = false;
     for path in q.query_map([id], |r| r.get::<_, String>(0))? {
         let path = path?;
-        if !path.split('/').all(visible)
-            || !(path == key || path.strip_prefix(key).is_some_and(|s| s.starts_with('/')))
-        {
+        if scope_key(&path).is_err() || (!aliases_used && !work::covers(key, &path)) {
             return Ok(false);
         }
         found = true;
@@ -230,6 +275,8 @@ fn jobs(db: &Connection, root: &Path, filter: Filter, page: &mut Edition) -> Res
         filter.until,
         filter.full
     ])?;
+    let aliases = work::checked_aliases(db, root)?;
+    let policy = aliases.digest();
     let text = filter.query.unwrap_or_default().to_lowercase();
     let mut skip = filter.offset;
     let mut used = 0;
@@ -244,7 +291,7 @@ fn jobs(db: &Connection, root: &Path, filter: Filter, page: &mut Edition) -> Res
         if !work::valid(&id)
             || !work::file_safe(&id)
             || !(id.to_lowercase().contains(&text) || title.to_lowercase().contains(&text))
-            || !permits(db, &id, &filter.scope)?
+            || !permits(db, &id, &filter.scope, &aliases, &policy)?
         {
             continue;
         }

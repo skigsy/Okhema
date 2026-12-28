@@ -1,9 +1,9 @@
 ![Okhema. Many agents. One workspace.](docs/media/banner.webp)
 
-<a href="https://micahrobertson.com/assets/okhema.mp4">
+<a href="https://github.com/skigsy/Okhema/raw/refs/heads/main/docs/media/okhema.mp4">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/overview.webp">
-    <img src="docs/media/facets.webp" width="100%" alt="Okhema in 51 seconds. See how projects, tools and agents share one workspace. Open the full film in 1080p.">
+    <img src="docs/media/facets.webp" width="100%" alt="Okhema in 51 seconds. See how projects, tools and agents share one workspace. Download the full film in 1080p.">
   </picture>
 </a>
 

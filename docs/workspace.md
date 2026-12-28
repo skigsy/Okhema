@@ -246,12 +246,12 @@ Run `okhema catalog` to browse them. For example, `okhema enable backup` adds `S
 
 Name your apps during setup. `okhema sync-harnesses` previews rule pointers for known clients (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursor/rules/okhema.mdc`, `.github/copilot-instructions.md`) and local MCP snippets for custom apps. Add `--apply` to write local files for manual registration. `okhema doctor` reports drift. Naming an app doesn't connect it or grant access.
 
-`okhema mcp` serves **17 read-only tools** locally over stdio. Work coordination and dispatch are separate opt-ins.
+`okhema mcp` serves **18 read-only tools** locally over stdio. Work coordination and dispatch are separate opt-ins.
 
 <details>
-<summary><strong>MCP tools</strong> · 17 read-only, 9 optional work writes and 2 optional dispatch tools</summary>
+<summary><strong>MCP tools</strong> · 18 read-only, 9 optional work writes and 2 optional dispatch tools</summary>
 
-Read: `brief`, `work_status`, `work_show`, `work_check`, `work_inbox`, `find`, `cite`, `report`, `impact`, `history`, `handoff_read`, `automation_events`, `agent_threads`, `weekly_review`, `blueprint_check`, `blueprint_links`, and `blueprint_audit`. The three Blueprint tools take a workspace folder path and are local only.
+Read: `brief`, `work_status`, `work_show`, `work_history`, `work_check`, `work_inbox`, `find`, `cite`, `report`, `impact`, `history`, `handoff_read`, `automation_events`, `agent_threads`, `weekly_review`, `blueprint_check`, `blueprint_links`, and `blueprint_audit`. The three Blueprint tools take a workspace folder path and are local only.
 
 Only `--allow-work-writes` adds `work_claim`, `work_start`, `work_transfer`, `work_checkpoint`, `work_release`, `work_request`, `work_reply`, `work_done`, and `work_cancel`. Each write requires an owner ID. Running commands and reconciling external actions stay on the host.
 
@@ -288,7 +288,7 @@ Use `okhema COMMAND --help` or `okhema work COMMAND --help` for arguments.
 
 Start with one failure you keep fixing by hand. [Set up Okhema](automation.md) to watch exact files for SHA-256 changes, fire a local notifier hook on failure, or dispatch a pre-approved repair route.
 
-- **Read-only MCP by default:** `okhema mcp` exposes **17 read-only tools** over stdio. Work writes (`--allow-work-writes`, 9 tools) and route dispatch (`--allow-dispatch`, 2 tools) stay off unless you opt in explicitly.
+- **Read-only MCP by default:** `okhema mcp` exposes **18 read-only tools** over stdio. Work writes (`--allow-work-writes`, 9 tools) and route dispatch (`--allow-dispatch`, 2 tools) stay off unless you opt in explicitly.
 - **Host-controlled commands:** A [connected assistant](automation.md#connect-a-remote-assistant) with `--allow-dispatch` can only request a host-approved `(route, event_id)`. It cannot supply a command, change scope, or bypass approval.
 - **SHA-256 policy lock:** Hooks and workers stay completely inactive until you inspect `okhema automation plan` and approve the exact fingerprint with `okhema automation approve FINGERPRINT`.
 - **No silent self-mutation:** The optional **Friday review** reports 7-day repeat failures, new incidents, and evidence gaps without ever rewriting your instructions or approving fixes.

@@ -24,9 +24,15 @@ fn run(dir: &Path, args: &[&str], ok: bool) -> String {
     String::from_utf8(if ok { output.stdout } else { output.stderr }).unwrap()
 }
 fn mcp(dir: &Path, query: Value) -> Value {
-    let mut proc = Command::new(env!("CARGO_BIN_EXE_okhema"))
+    mcp_via(
+        dir,
+        Command::new(env!("CARGO_BIN_EXE_okhema")).arg("mcp"),
+        query,
+    )
+}
+fn mcp_via(dir: &Path, command: &mut Command, query: Value) -> Value {
+    let mut proc = command
         .current_dir(dir)
-        .arg("mcp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -71,6 +77,36 @@ fn find_first_of_six_in_both_layouts() {
             "Ikhnos/Handoffs"
         };
         let w = &tmp.path().join("Studio");
+
+        fs::write(
+            w.join(".okhema/scope-aliases.json"),
+            r#"{"groups":[["Projects/Book","repo/book"]]}"#,
+        )
+        .unwrap();
+        run(w, &["sync-harnesses", "--hermes", "--apply"], true);
+        let yaml = fs::read_to_string(w.join(".okhema/harnesses/hermes/mcp.yaml")).unwrap();
+        let field = |key: &str| -> Value {
+            serde_json::from_str(
+                yaml.lines()
+                    .find_map(|line| line.trim().strip_prefix(key))
+                    .unwrap(),
+            )
+            .unwrap()
+        };
+        assert!(
+            field("include:")
+                .as_array()
+                .unwrap()
+                .contains(&json!("work_history"))
+        );
+        let mut hermes = Command::new(field("command:").as_str().unwrap());
+        hermes.args(
+            field("args:")
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_str().unwrap()),
+        );
         for i in 0..6 {
             completed(
                 w,
@@ -87,8 +123,9 @@ fn find_first_of_six_in_both_layouts() {
                 .unwrap()
                 .contains("change0")
         );
-        let rows = mcp(
-            w,
+        let rows = mcp_via(
+            tmp.path(),
+            &mut hermes,
             json!({"scope":"projects/book","query":"decision change0"}),
         );
         assert_eq!(rows["entries"].as_array().unwrap().len(), 1);
@@ -99,9 +136,69 @@ fn find_first_of_six_in_both_layouts() {
         );
         assert_eq!(rows["entries"][0]["state"], "done");
         assert_eq!(rows["entries"][0]["freshness"], "current");
-        let more = mcp(w, json!({"scope":"projects/book","offset":"5"}));
+        let more = mcp(w, json!({"scope":"repo/book","offset":"5"}));
         assert_eq!(more["entries"][0]["id"], "change0");
         assert!(run(w, &["handoff-read", "change0"], true).contains("Recorded an edit"));
+        let via_alias = run(w, &["reader", "view", "repo/book", "--json"], true);
+        assert!(via_alias.contains("Recorded an edit."));
+        run(
+            w,
+            &[
+                "work",
+                "claim",
+                "mixed",
+                "author",
+                "Projects/Book",
+                "Projects/Elsewhere",
+                "--brief",
+                "Mixed",
+            ],
+            true,
+        );
+        run(
+            w,
+            &[
+                "work",
+                "release",
+                "mixed",
+                "author",
+                "Projects/Elsewhere",
+                "checked",
+            ],
+            true,
+        );
+        for key in ["repo/book", "Projects/Book"] {
+            assert_eq!(
+                mcp(w, json!({"scope":key,"query":"mixed"}))["entries"],
+                json!([])
+            );
+        }
+        run(w, &["work", "cancel", "mixed", "author", "finished"], true);
+        run(
+            w,
+            &[
+                "work", "claim", "broad", "author", "Projects", "--brief", "Broad",
+            ],
+            true,
+        );
+        assert_eq!(
+            mcp(w, json!({"scope":"repo/book","query":"broad"}))["entries"],
+            json!([])
+        );
+        run(w, &["work", "cancel", "broad", "author", "finished"], true);
+        fs::write(
+            w.join(".okhema/scope-aliases.json"),
+            r#"{"groups":[["Projects/Other","repo/book"]]}"#,
+        )
+        .unwrap();
+        assert_eq!(mcp(w, json!({"scope":"repo/book"}))["entries"], json!([]));
+        assert_eq!(
+            mcp(w, json!({"scope":"Projects/Book"}))["entries"]
+                .as_array()
+                .unwrap()
+                .len(),
+            6
+        );
     }
 }
 
