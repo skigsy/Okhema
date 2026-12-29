@@ -4,12 +4,12 @@
 # Run as a script or pipe to sh. All writes stay in the chosen bin directory.
 (
     set -eu
-    version='1.1.0'
+    version='1.2.0'
     fail() { printf 'Okhema: %s\n' "$*" >&2; exit 1; }
 
     if [ "$(uname -s)" = 'Darwin' ] &&
         { [ "$(uname -m)" = 'arm64' ] || [ "$(sysctl -in sysctl.proc_translated 2>/dev/null || true)" = '1' ]; }; then
-        fail 'Okhema 1.1.0 for Apple silicon is pending. Use the verified 1.0.0 installer at https://github.com/skigsy/Okhema/blob/v1.0.0/INSTALL.md'
+        fail 'For Okhema 1.2.0 on Apple silicon, build from source. See https://github.com/skigsy/Okhema/blob/main/INSTALL.md#build-from-source'
     fi
 
     case "$(uname -s)/$(uname -m)" in
@@ -20,14 +20,14 @@
     esac
     case "$target" in
         aarch64-unknown-linux-gnu)
-            archive_sha=2ec33afdf5e58b75f6a7335a3204fdc3aa4bfd5593aa6be821a2e754af363224
-            exe_sha=6562b9e69e8cb9774400660058a77beabf481fb0a767e231be9ee3a1b14ac06f ;;
+            archive_sha=c3576282642110d90f6a42db3afb36fb9ef8994c034843f20abafeab8b59286a
+            exe_sha=cfbd00b4588da8d7b241bced67a42f5a0c32de1f7518be6aa97e7af68a0ec331 ;;
         x86_64-unknown-linux-gnu)
-            archive_sha=e2a269bf02b1b7cb5906a1de44fa18f831fa12d6b40034be96a561a036f16a03
-            exe_sha=20a4781dae81776f3c299d7e552a70cb77509c2d982c3c72ade301f31fba6849 ;;
+            archive_sha=6b8d388484ab882e9c4448f70ee1c7717bcf3201076f746823997c0ddfde81aa
+            exe_sha=04f0ba66c7a9d309ac6e4e65b75ce4b2b303a7216b38fd04065fdb19a92004d7 ;;
         x86_64-apple-darwin)
-            archive_sha=731bbb6d6ae8d7a6c5956f0fca7c563f55964d30a7e7ee48f3c63dcda6ebb57f
-            exe_sha=4c854873ed1dd9428f0dd9f9676a9a8f23be057ac21dcb4fe778f2180da6955f ;;
+            archive_sha=3978a930f313986797cb36b1099cb3dc29dfc842fd3ea7fdd25b60f2ad06b90a
+            exe_sha=3dfbdb0de2d338fbbb2590d955722d810ef51e39449e2aeb8f2d9a636bf1a39f ;;
     esac
 
     digest() {
