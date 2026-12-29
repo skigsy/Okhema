@@ -6,9 +6,9 @@
 
 Choose an app for each project preference. You can see the source, make a correction or withdraw the observation that led to it. **A preference never grants permission to act.** Project rules and current instructions take priority.
 
-**New private Solo workspaces created from this source** default to [automatic pickup](memory.md#automatic-pickup) and immediate offline review of approved examples. Existing workspaces keep their previous settings. The 1.1.0 downloads start with the profile disconnected and reflection off.
+**New private Solo workspaces in Okhema 1.2.0** default to [automatic pickup](memory.md#automatic-pickup) and immediate offline review of approved examples. Existing workspaces keep their previous settings.
 
-Check `okhema profile status` first. On the current source, `automatic_active: true` with `provider: rules` means immediate local review is active. The [agent startup command](ikhnos.md#start-a-private-session) returns applicable confirmed preferences for the exact project and app. Single-topic preview covers general preferences only.
+Check `okhema profile status` first. `automatic_active: true` with `provider: rules` means immediate local review is active. The [agent startup command](ikhnos.md#start-a-private-session) returns applicable confirmed preferences for the exact project and app. Single-topic preview covers general preferences only.
 
 ## Make it yours
 
@@ -82,7 +82,7 @@ Disagreement immediately suspends the pattern. For an explicit correction, repea
 
 | Mode | What happens |
 | --- | --- |
-| `profile configure automatic` | On a build from this source, review each approved note immediately using offline rules. Requires automatic pickup and an unpaused profile. |
+| `profile configure automatic` | Review each approved note immediately using offline rules. Requires automatic pickup and an unpaused profile. |
 | `profile configure off` | Stop new collection and review. Confirmed preferences remain available until paused or forgotten. |
 | `profile configure on-demand` | A manual `profile review SCOPE` processes a batch. |
 | `profile configure scheduled` | An owner timer can call `profile tick` for a daily review. |

@@ -11,7 +11,7 @@
 
 ## Automatic pickup
 
-**New private Solo workspaces built from this source enable automatic pickup and offline review by default.** Opening or updating an existing workspace preserves its settings. The [1.1.0 downloads](https://github.com/skigsy/Okhema/releases/tag/v1.1.0) use [named selections](#let-your-agent-handle-it) and start with reflection off. Check `okhema ikhnos --help` for `start` and `automatic` before using the new commands.
+**New private Solo workspaces in Okhema 1.2.0 enable automatic pickup and offline review by default.** Opening or updating an existing workspace preserves its settings. Check `okhema ikhnos --help` for `start` and `automatic` before using the new commands.
 
 A participating agent in your private owner session runs `okhema ikhnos start SCOPE --app APP` for the exact project and current app. It can find the [project guides](reader.md#project-guides), verify a recent handoff and return confirmed preferences with their exceptions. Only use this with permission to read those sources. Skip shared, delegated or restricted sessions. [Check what the agent receives](ikhnos.md#start-a-private-session).
 
@@ -33,7 +33,7 @@ Close a conversation without losing the thread of the work. Search [earlier jobs
 
 Read your selected notes alongside completed handoffs in a [project timeline](reader.md#open-the-timeline). Follow a correction back to the decision it replaced.
 
-To see where the same idea comes up in other projects, build an offline [memory map](reader.md#memory-map) from the notes you choose. Follow a connection to its exact source or give an agent the same evidence in JSON. The map requires a build from current source.
+To see where the same idea comes up in other projects, build an offline [memory map](reader.md#memory-map) from the notes you choose. Follow a connection to its exact source or give an agent the same evidence in JSON.
 
 ## Verify a handoff
 
@@ -92,7 +92,7 @@ okhema trial memory badge-demo --apply
 
 Separate CLI processes save the first count, record a review note and verify that the old handoff is withheld. The writer corrects the handoff, checkpoints and stops. The trial transfers the job, checks that the former writer can no longer edit through the work protocol and verifies the new reader’s pickup. No AI account is involved.
 
-Open the HTML file named in the output. Current source builds write `badge-demo/Ikhnos.html`. Earlier releases may use a different filename. To check the evidence from a new terminal, start in the same **parent** directory.
+Open the HTML file named in the output. Okhema 1.2.0 writes `badge-demo/Ikhnos.html`. Earlier releases may use a different filename. To check the evidence from a new terminal, start in the same **parent** directory.
 
 ```sh
 okhema -C badge-demo memory pickup Projects/studio --with Projects/materials

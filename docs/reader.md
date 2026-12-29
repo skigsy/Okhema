@@ -8,7 +8,7 @@ A timeline puts decisions, corrections and the original notes together. Follow e
 
 ## Project guides
 
-In a private Solo workspace with [automatic pickup](memory.md#automatic-pickup) enabled, the [agent startup command](ikhnos.md#start-a-private-session) looks for three guides in the specified project folder. It checks `AGENTS.md`, `STATUS.md` and `README.md` without scanning subfolders. This feature requires a build from the current source. The 1.1.0 downloads support the timeline and history below.
+In a private Solo workspace with [automatic pickup](memory.md#automatic-pickup) enabled, the [agent startup command](ikhnos.md#start-a-private-session) looks for three guides in the specified project folder. It checks `AGENTS.md`, `STATUS.md` and `README.md` without scanning subfolders.
 
 You can pick up a decision even when a later note changes the wording. Ask about a topic and Ikhnos points to the original line and nearby or related passages worth checking. Holds and exceptions get priority, with room for a later correction.
 
@@ -25,7 +25,7 @@ Open the source before acting. Check who made the decision, what exceptions rema
 
 Search for a topic, pin a node and follow its connections. Each link explains why it appears. Use the timeline to see what changed and the trail to retrace your steps. Pins and the trail last only for the session.
 
-To make your own map, [build from this source](../INSTALL.md#install-the-command). The 1.1.0 downloads support the timeline and history, but lack `--map`. From the workspace root, choose notes you may read and a new private output path outside sync and indexing. Redirection replaces an existing file.
+To make your own map, [install Okhema 1.2.0 or later](../INSTALL.md#install-the-command). From the workspace root, choose notes you may read and a new private output path outside sync and indexing. Redirection replaces an existing file.
 
 ```sh
 okhema reader view Projects/Book --notes-only --note STATUS.md --also Projects/Studio --map > private-map.html

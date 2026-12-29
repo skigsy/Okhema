@@ -77,7 +77,7 @@ Keep active work in **Projects**. **Systems** holds the skills and routines that
 
 [![An Ikhnos memory map connects ideas across projects and points back to the notes behind them.](docs/media/knowledge-map.svg)](docs/reader.md#memory-map)
 
-**New private Solo workspaces created from this source start with [automatic pickup](docs/memory.md#automatic-pickup) and offline review enabled.** In a private session, your agent can check the latest handoff, find your confirmed preferences and submit individual examples you approve. You decide which suggestions to keep, correct or withdraw. No chat import, timer or model is needed.
+**New private Solo workspaces start with [automatic pickup](docs/memory.md#automatic-pickup) and offline review enabled.** In a private session, your agent can check the latest handoff, find your confirmed preferences and submit individual examples you approve. You decide which suggestions to keep, correct or withdraw. No chat import, timer or model is needed.
 
 Choose `--no-ikhnos` during setup or run `okhema ikhnos automatic off` later. Existing workspaces keep their settings.
 
@@ -121,9 +121,9 @@ Okhema grew out of daily work across multiple machines, with agents sharing proj
 
 Give your agent one request.
 
-> Set up https://github.com/skigsy/Okhema for me. Reuse my existing workspace and settings if I have one. Otherwise, build from this repository and create a private Solo workspace. Verify that a fresh session can pick up the work.
+> Set up https://github.com/skigsy/Okhema for me. Reuse my existing workspace and settings if I have one. Otherwise, install the latest release and create a private Solo workspace. Verify that a fresh session can pick up the work.
 
-[Build from source](INSTALL.md#install-the-command) for the memory map and automatic pickup. The [1.1.0 downloads](INSTALL.md#packaged-downloads) use named selections and leave reflection off by default.
+[Okhema 1.2.0](INSTALL.md#packaged-downloads) includes the offline memory map and automatic pickup. On Apple silicon, [build from source](INSTALL.md#build-from-source).
 
 [Setup guide](INSTALL.md) · [All guides](docs/guides.md)
 

@@ -8,11 +8,11 @@ Trace a decision back to its source, find related wording and learn from verifie
 
 [Map your own notes](reader.md#memory-map) · [Try the badge example](#the-eighth-badge) · [Existing Memory commands](memory.md) · [Review an update](../UPDATE.md)
 
-[Install Okhema](../README.md#install) and check `okhema --version` for `0.5.0-alpha.13` or later. The trial runs locally without a model or AI account. To build from source, use `cargo build --locked` and run `target/debug/okhema` or `okhema.exe` by absolute path.
+[Install Okhema](../README.md#install). Automatic pickup and the cross-project map require version 1.2.0 or later. Check with `okhema --version`. The trial runs locally without a model or AI account. To build from source, use `cargo build --locked` and run `target/debug/okhema` or `okhema.exe` by absolute path.
 
 ## Start a private session
 
-With [automatic pickup](memory.md#automatic-pickup) enabled in a build from this source, a participating agent can resume one project without a named selection. The 1.1.0 downloads use [Basic Memory](#basic-memory) instead. Confirm private owner access to the project and app first. Skip this step in shared, delegated, restricted or uncertain sessions.
+With [automatic pickup](memory.md#automatic-pickup) enabled, a participating agent can resume one project without a named selection. Confirm private owner access to the project and app first. Skip this step in shared, delegated, restricted or uncertain sessions.
 
 ```sh
 okhema ikhnos start SCOPE --app APP
@@ -28,7 +28,7 @@ If the active job has no checkpoint, expect `awaiting_checkpoint`. If the latest
 
 ## Follow an idea across projects
 
-With a build from current source, use the [memory map](reader.md#memory-map) to compare notes you select from several projects. For an agent, `okhema reader view SCOPE --notes-only --note STATUS.md --map --json` returns connections and the sources behind them. Add `--also OTHER_SCOPE` to include the same note from another project. A preference in a note stays separate from the [confirmed profile](profile.md).
+With Okhema 1.2.0 or later, use the [memory map](reader.md#memory-map) to compare notes you select from several projects. For an agent, `okhema reader view SCOPE --notes-only --note STATUS.md --map --json` returns connections and the sources behind them. Add `--also OTHER_SCOPE` to include the same note from another project. A preference in a note stays separate from the [confirmed profile](profile.md).
 
 ## The eighth badge
 
