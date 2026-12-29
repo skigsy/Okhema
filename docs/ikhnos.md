@@ -6,7 +6,7 @@
 
 Trace a decision back to its source, find related wording and learn from verified work. These offline exercises let you inspect the evidence behind each suggestion.
 
-[Open the offline graph](../examples/ikhnos.html) · [Existing Memory commands](memory.md) · [Review an update](../UPDATE.md)
+[Map your own notes](reader.md#memory-map) · [Try the badge example](#the-eighth-badge) · [Existing Memory commands](memory.md) · [Review an update](../UPDATE.md)
 
 [Install Okhema](../README.md#install) and check `okhema --version` for `0.5.0-alpha.13` or later. The trial runs locally without a model or AI account. To build from source, use `cargo build --locked` and run `target/debug/okhema` or `okhema.exe` by absolute path.
 
@@ -25,6 +25,10 @@ Use the exact workspace-relative path under the configured projects folder and t
 - `preferences` contains confirmed values and exceptions for this project and app unless the [profile](profile.md) is paused. An app label cannot authenticate the caller.
 
 If the active job has no checkpoint, expect `awaiting_checkpoint`. If the latest job was cancelled or began before activation, `evidence` is empty. A paused or ambiguous selection, a changed handoff or a later job note can block the read. Never fall back to older instructions or bypass a refusal. Verify the source, restrictions, current ownership and holds before acting. When you own the active job, update the original handoff, checkpoint it and repeat the read.
+
+## Follow an idea across projects
+
+With a build from current source, use the [memory map](reader.md#memory-map) to compare notes you select from several projects. For an agent, `okhema reader view SCOPE --notes-only --note STATUS.md --map --json` returns connections and the sources behind them. Add `--also OTHER_SCOPE` to include the same note from another project. A preference in a note stays separate from the [confirmed profile](profile.md).
 
 ## The eighth badge
 

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ikhnos · Memory map</title>
+<style>
+<!-- STYLE -->
+</style>
+</head>
+<body>
+<header>
+  <span class="wordmark">ikhnos</span><span class="subtitle">Memory map</span>
+  <span class="grow"></span>
+  <button id="show-source" class="link">Sources</button>
+  <button id="theme" class="icon" aria-label="Switch theme" title="Switch theme">◐</button>
+  <button id="help" class="icon" aria-label="Map help" title="Map help (?)">?</button>
+</header>
+<main>
+  <aside id="library" aria-label="Library">
+    <div class="filters">
+      <div class="searchbox">
+        <svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg>
+        <input type="search" id="search" placeholder="Search everything" aria-label="Search everything" autocomplete="off" spellcheck="false">
+        <kbd>/</kbd>
+      </div>
+      <nav id="modes" aria-label="Library views">
+        <button id="browse" aria-pressed="true">Browse</button>
+        <button id="timeline" aria-pressed="false">Timeline</button>
+        <button id="pinned" aria-pressed="false">Pinned</button>
+      </nav>
+      <div class="row">
+        <select id="project" aria-label="Filter by project"><option value="">All projects</option></select>
+        <select id="kind" aria-label="Filter by type"><option value="">All types</option></select>
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="across"> Across projects</label>
+        <button id="clear" class="link" hidden>Reset</button>
+      </div>
+    </div>
+    <div id="counts" role="status"></div>
+    <div id="results"></div>
+    <footer id="snapshot"></footer>
+  </aside>
+  <section id="map" aria-label="Connection map">
+    <div class="bar">
+      <button id="open" aria-controls="library" aria-expanded="false">Browse</button>
+      <button id="back" class="icon" aria-label="Previous selection" title="Previous selection">←</button>
+      <button id="forward" class="icon" aria-label="Next selection" title="Next selection">→</button>
+      <select id="trail" aria-label="Visit a previous selection" title="Navigation trail"></select>
+      <span class="grow"></span>
+      <button id="pin" aria-pressed="false" title="Pin this selection (P)">☆ Pin</button>
+    </div>
+    <div id="canvas" tabindex="0" aria-label="Map. Use plus and minus to zoom, arrow keys to pan, and zero to fit.">
+      <div id="plane"><svg id="lines" aria-hidden="true"></svg><div id="points"></div></div>
+    </div>
+    <div class="bar bottom">
+      <button id="prev" class="icon" aria-label="Previous connections" title="Previous connections">‹</button>
+      <span id="range" role="status"></span>
+      <button id="next" class="icon" aria-label="Next connections" title="Next connections">›</button>
+      <span class="grow"></span>
+      <button id="out" class="icon" aria-label="Zoom out" title="Zoom out">−</button>
+      <button id="fit" title="Fit map (0)">100%</button>
+      <button id="in" class="icon" aria-label="Zoom in" title="Zoom in">+</button>
+    </div>
+  </section>
+  <article id="detail" tabindex="-1" aria-label="Selected record"></article>
+</main>
+<dialog id="source-reader" aria-labelledby="source-title">
+  <div class="row">
+    <h2 id="source-title">Sources</h2><span class="grow"></span>
+    <button id="source-close">Close</button>
+  </div>
+  <select id="documents" aria-label="Selected source"></select>
+  <p class="info" id="revision"></p>
+  <pre id="source-body" tabindex="0"></pre>
+</dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <h2 id="guideTitle">Explore the map</h2>
+  <p>Select a neighbor to follow its connections. Select the center to read its record. Drag open space to move the map. The percentage button restores the full view.</p>
+  <p>Open <b>Sources</b> to read the selected documents. This snapshot contains private text. Rebuild it after edits. Check the current original and permissions before acting.</p>
+  <p>Search covers records, sources and relationship notes. Filters narrow the library list. The map always shows the selected record’s connections.</p>
+  <p><b>Across projects</b> finds records connected to at least two projects. <b>Timeline</b> lists dated records, newest first. A file date records an edit. It may differ from the date of a decision. Pins and the trail clear when you reload.</p>
+  <p><kbd>/</kbd> Search &nbsp; <kbd>P</kbd> Pin &nbsp; <kbd>?</kbd> Help &nbsp; <kbd>Esc</kbd> Close</p>
+  <p><kbd>+</kbd> <kbd>−</kbd> Zoom &nbsp; <kbd>0</kbd> Fit &nbsp; <kbd>←</kbd> <kbd>→</kbd> Pan on map</p>
+  <button id="close">Close</button>
+</dialog>
+<noscript>This local map needs JavaScript to display the embedded records.</noscript>
+<script type="application/json" id="data"><!-- DATA --></script>
+<script>
+<!-- SCRIPT -->
+</script>
+</body>
+</html>

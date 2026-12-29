@@ -107,6 +107,10 @@ fn a_new_process_finds_the_duplicate_and_keeps_the_hold_after_withdrawal() {
 fn standalone_graphs_match_the_shared_viewer_and_their_own_notes() {
     let shell = include_str!("../assets/ikhnos/graph.html")
         .replace(
+            "<!-- WORDMARK -->",
+            include_str!("../assets/ikhnos/map/ikhnos.svg").trim_end(),
+        )
+        .replace(
             "<!-- STYLE -->",
             include_str!("../assets/ikhnos/graph.css").trim_end(),
         )

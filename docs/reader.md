@@ -19,6 +19,28 @@ Each entry in `project_guides` identifies the file and its SHA-256. The returned
 
 Open the source before acting. Check who made the decision, what exceptions remain and whether the file still matches. The result contains pointers only. Missing guides are skipped. Unsafe or linked paths block the read.
 
+## Memory map
+
+**Find an idea across projects and jump to the lines that connect them.** On GitHub, use **Download raw file** on the [sample memory map](../examples/memory-map.html) and open it locally. It contains only fictional records.
+
+Search for a topic, pin a node and follow its connections. Each link explains why it appears. Use the timeline to see what changed and the trail to retrace your steps. Pins and the trail last only for the session.
+
+To make your own map, [build from this source](../INSTALL.md#install-the-command). The 1.1.0 downloads support the timeline and history, but lack `--map`. From the workspace root, choose notes you may read and a new private output path outside sync and indexing. Redirection replaces an existing file.
+
+```sh
+okhema reader view Projects/Book --notes-only --note STATUS.md --also Projects/Studio --map > private-map.html
+```
+
+This reads `STATUS.md` in each project. Repeat `--also` to add projects and `--note` to add the same relative paths in every project. Combining projects requires both `--notes-only` and `--map`. For a single project, add `--map` to the [timeline selection](#open-the-timeline) to include the current page of completed handoffs and any notes you name.
+
+The map picks up lines labeled `Decision:`, `Goal:`, `Idea:`, `Person:`, `Preference:`, `Tool:`, `Exception:`, `Hold:` and `Correction:`. Repeated wording can also connect sources. Check the original lines to see whether the same words mean the same thing.
+
+`--map` writes one self-contained HTML file to standard output. It includes the selected text and runs locally without a model or server. Keep it private. Rerun the command to refresh it. The [plain HTML timeline](#open-the-timeline) remains available with `--html`.
+
+A map accepts up to eight projects with 32 notes and eight MiB in total. It surfaces up to 24 labeled passages per source, giving review items such as holds and corrections priority. The Sources panel keeps the complete readable text. Unavailable handoffs do not contribute text or links. Check the plain timeline for missing evidence.
+
+For an agent, use `--map --json` with the same selection. The graph includes nodes, edges, reasons and source references. Each source includes a revision digest. Follow edges by matching their `from` and `to` IDs within this snapshot. Use `next_offset` for additional pages of handoffs. Check the cited revision and any later corrections. The result always carries `action_authorized: false`.
+
 ## Open the timeline
 
 In a build from current source, **Review first** gathers holds, exceptions and records with missing evidence. **Decisions and changes** keeps a decision beside its written reason and effective date. Follow a correction in either direction or select a quoted line to read it in context. Each section appears only when there’s something to show.
@@ -31,7 +53,7 @@ okhema reader view Projects/Book --note Outline.md --note Notes/Revision.md --ht
 okhema reader view Projects/Book --note Outline.md --note Notes/Revision.md --json
 ```
 
-Choose a new private output path outside shared folders, sync and indexing. Redirection replaces an existing file. Open the HTML locally in a browser. It contains the selected text, with no external requests, active scripts, embedded media or automatic updates. If access changes, remove old copies according to your retention policy and regenerate a permitted view. Never publish the export.
+Choose a new private output path outside shared folders, sync and indexing. Redirection replaces an existing file. Open the timeline locally in a browser. The `--html` page contains the selected text, with no external requests, active scripts, embedded media or automatic updates. If access changes, remove old copies according to your retention policy and regenerate a permitted view. Never publish the export.
 
 - In Solo, the timeline includes completed handoffs within the scope. Add ordinary Markdown notes one at a time with `--note` relative to the project. No folder scan, private Memory selection or model is required.
 - Use `--notes-only` with at least one note to leave job history out. On an enrolled workspace this is the only available reading mode. Its existing access and host checks still apply.
@@ -48,7 +70,7 @@ Reason: The approved edition uses the revised sequence.
 Effective: 2026-12-01
 ```
 
-The map recognizes `Corrects:`, `Supersedes:`, `Depends on:` and `Source:`. Other simple relative Markdown links appear as references. A direct job reference such as `Source: job:proof` resolves to a verified handoff in this view. A link never adds a file to your selection. The original text may itself name files that are not selected. Read the source before sharing.
+The reader recognizes `Corrects:`, `Supersedes:`, `Depends on:` and `Source:`. Other simple relative Markdown links appear as references. A direct job reference such as `Source: job:proof` resolves to a verified handoff in this view. A link never adds a file to your selection. The original text may itself name files that are not selected. Read the source before sharing.
 
 A correction points back to the earlier record. Both texts remain visible. The reader marks explicit labels, including dates, decisions, proposals and attributions. It does not infer authority, resolve contradictions automatically or issue instructions. Check current holds and permissions before acting.
 

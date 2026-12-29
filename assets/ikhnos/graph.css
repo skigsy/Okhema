@@ -61,8 +61,8 @@ header svg, aside svg, #camera svg {
   width: 18px; height: 18px; fill: none; stroke: currentColor;
   stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
 }
-#symbol {flex: none; width: 25px; height: 25px; color: var(--accent)}
-#brand {font: 600 25px/1 var(--serif); letter-spacing: -.04em; color: var(--ink)}
+#brand {display: flex; flex: none; color: var(--muted)}
+#brand svg {width: 106px; height: 33px; stroke: none}
 #place {min-width: 0; flex: 1; margin-left: 13px; border-left: 1px solid var(--rule); padding-left: 18px}
 #location, #scope, #hint {display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
 #location {color: var(--ink); font-size: 14px; font-weight: 600; line-height: 1.35}
@@ -291,8 +291,7 @@ pre {padding: 12px; background: var(--canvas); border: 1px solid var(--rule); bo
 @media (max-width: 719px), (max-height: 500px) {
   :root {--head: 54px; --foot: 46px}
   #hint, #filter kbd, #browse svg {display: none}
-  #brand {font-size: 21px}
-  #symbol {width: 21px; height: 21px}
+  #brand svg {width: 84px; height: 26px}
   #filter {padding: 0}
   #mapBar {padding: 0 8px 0 14px; gap: 4px}
   #camera {gap: 0}
@@ -311,7 +310,7 @@ pre {padding: 12px; background: var(--canvas); border: 1px solid var(--rule); bo
 @media (max-width: 719px) and (orientation: landscape) {
   body.split {--side: min(288px, 46%)}
   body.split header {padding: 0 5px; gap: 2px}
-  body.split #brand, body.split #symbol, body.split #scope {display: none}
+  body.split #brand, body.split #scope {display: none}
   body.split #place {border: none; padding-left: 0}
   body.split #settings {right: auto; left: 5px}
 }
@@ -332,7 +331,7 @@ pre {padding: 12px; background: var(--canvas); border: 1px solid var(--rule); bo
 }
 @media (max-width: 510px) {
   header {padding: 0 6px; gap: 1px}
-  #symbol, #scope {display: none}
+  #scope {display: none}
   #place {margin-left: 8px; padding-left: 8px}
   #location {font-size: 12px}
 }
@@ -340,7 +339,7 @@ pre {padding: 12px; background: var(--canvas); border: 1px solid var(--rule); bo
   #place {margin-left: 3px; padding-left: 4px; border: 0}
   #back:not([hidden]) ~ #brand {display: none}
   #reset {padding: 0 4px}
-  #brand {font-size: 19px}
+  #brand svg {width: 72px; height: 23px}
   #mapCount {font-size: 11px}
 }
 @media (max-width: 359px) {

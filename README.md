@@ -27,6 +27,7 @@ The name comes from [ὄχημα](https://atlas.perseus.tufts.edu/dictionaries/e
 | [Find finished work](docs/workspace.md#find-finished-work) | Give final exports a home of their own, away from drafts, archives and caches. |
 | [Work offline](docs/architecture.md#work-offline) | Run the core and local search without an AI account or a background service. |
 | **Memory & preferences** | *Carry decisions and personal preferences forward.* |
+| [Map ideas across projects](docs/reader.md#memory-map) | See where an idea comes up again and follow each connection back to the original line. |
 | [See decisions in context](docs/memory.md#see-decisions-in-context) | Read selected notes and handoffs on a timeline with links to sources and corrections. |
 | [Find earlier decisions](docs/memory.md#find-earlier-decisions) | Find earlier jobs by project, date or title and follow changes in ownership. |
 | [Choose what apps learn](docs/memory.md#choose-what-apps-learn) | Preview a project preference for an approved app. Add exceptions or withdraw it. |
@@ -72,11 +73,11 @@ Keep active work in **Projects**. **Systems** holds the skills and routines that
 
 ## [Memory you can read and correct](docs/memory.md)
 
-**Pick up a project without replaying the conversation.** In a private session, your agent can find the project guides, check the latest handoff and see the preferences you confirmed for that app. Follow corrections back to their sources on a [local timeline](docs/reader.md).
+**See how an idea travels across projects.** Explore the decisions, people and goals in your selected notes on an offline [memory map](docs/reader.md#memory-map). Follow a connection to the original words and see what changed on the timeline.
 
-[![Selected observations can lead to suggestions for a private profile. You choose what to keep.](docs/media/reflection.svg)](docs/memory.md)
+[![An Ikhnos memory map connects ideas across projects and points back to the notes behind them.](docs/media/knowledge-map.svg)](docs/reader.md#memory-map)
 
-**New private Solo workspaces created from this source start with [automatic pickup](docs/memory.md#automatic-pickup) and offline review enabled.** Your agent can submit individual examples you approve. You decide which suggestions to keep, correct or withdraw. No chat import, timer or model is needed.
+**New private Solo workspaces created from this source start with [automatic pickup](docs/memory.md#automatic-pickup) and offline review enabled.** In a private session, your agent can check the latest handoff, find your confirmed preferences and submit individual examples you approve. You decide which suggestions to keep, correct or withdraw. No chat import, timer or model is needed.
 
 Choose `--no-ikhnos` during setup or run `okhema ikhnos automatic off` later. Existing workspaces keep their settings.
 
@@ -122,7 +123,7 @@ Give your agent one request.
 
 > Set up https://github.com/skigsy/Okhema for me. Reuse my existing workspace and settings if I have one. Otherwise, build from this repository and create a private Solo workspace. Verify that a fresh session can pick up the work.
 
-[Build from source](INSTALL.md#install-the-command) for automatic pickup. The [1.1.0 downloads](INSTALL.md#packaged-downloads) use named selections and leave reflection off by default.
+[Build from source](INSTALL.md#install-the-command) for the memory map and automatic pickup. The [1.1.0 downloads](INSTALL.md#packaged-downloads) use named selections and leave reflection off by default.
 
 [Setup guide](INSTALL.md) · [All guides](docs/guides.md)
 

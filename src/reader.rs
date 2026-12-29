@@ -42,10 +42,17 @@ pub enum Command {
         /// Write a self-contained, private reading copy to standard output
         #[arg(long)]
         html: bool,
+        /// Write an offline memory map, or return its nodes and edges with --json
+        #[arg(long)]
+        map: bool,
+        /// Select the same notes from another project in a notes-only map (repeatable)
+        #[arg(long, requires_all = ["map", "notes_only"])]
+        also: Vec<String>,
     },
 }
 
 use std::{collections::BTreeMap, io::Read};
+mod graph;
 mod related;
 mod render;
 
@@ -617,6 +624,7 @@ fn edition(db: &Connection, root: &Path, command: Command) -> Result<(Edition, b
             offset,
             html,
             json,
+            ..
         } => {
             page.scope = scope;
             if !notes_only {
@@ -655,8 +663,118 @@ fn edition(db: &Connection, root: &Path, command: Command) -> Result<(Edition, b
     Ok((page, json, html))
 }
 
+// Map input goes through edition(), including scope, permissions, digest and note
+// checks. Additional projects are always explicit notes-only selections.
+fn map_pages(root: &Path, db: &Connection, command: &Command) -> Result<Vec<Edition>> {
+    let Command::View {
+        scope,
+        notes,
+        notes_only,
+        offset,
+        focus,
+        also,
+        ..
+    } = command
+    else {
+        unreachable!("only a reader view has a map")
+    };
+    ensure!(also.len() < 8, "choose up to eight projects");
+    ensure!(
+        also.is_empty() || *notes_only,
+        "use --notes-only to combine projects"
+    );
+    ensure!(
+        notes.len() * (1 + also.len()) <= 32,
+        "choose at most 32 notes in total"
+    );
+    let mut pages = Vec::new();
+    let mut seen = std::collections::BTreeSet::new();
+    let mut bytes = 0;
+    for project in std::iter::once(scope).chain(also) {
+        ensure!(seen.insert(scope_key(project)?), "select each project once");
+        let (page, _, _) = edition(
+            db,
+            root,
+            Command::View {
+                scope: project.clone(),
+                notes: notes.clone(),
+                offset: *offset,
+                notes_only: *notes_only,
+                focus: focus.clone(),
+                html: false,
+                json: false,
+                map: false,
+                also: vec![],
+            },
+        )?;
+        for entry in &page.entries {
+            if entry.owner.is_none() {
+                bytes += entry.body.as_ref().map_or(0, String::len);
+            }
+        }
+        ensure!(
+            bytes <= 8 * LIMIT,
+            "select up to eight MiB of notes in total"
+        );
+        pages.push(page);
+    }
+    Ok(pages)
+}
+
+fn map_html(pages: &[Edition], mut model: serde_json::Value) -> Result<String> {
+    // Keep the verified text in this snapshot only. A withheld entry has no
+    // body and cannot be opened. Preserve indices across omitted entries.
+    model["sources"] = pages
+        .iter()
+        .flat_map(|p| &p.entries)
+        .map(|e| {
+            if e.body.is_some() {
+                serde_json::json!({"source":e.source,"revision":e.revision,"body":e.body})
+            } else {
+                serde_json::Value::Null
+            }
+        })
+        .collect::<Vec<_>>()
+        .into();
+    // The JSON element is raw text in HTML. Escape '<' even in titles and
+    // filenames, and insert the serialized data last to keep it inert.
+    let data = serde_json::to_string(&model)?.replace('<', "\\u003c");
+    Ok(include_str!("../assets/ikhnos/map/index.html")
+        .replace(
+            "<span class=\"wordmark\">ikhnos</span>",
+            concat!(
+                "<span class=\"wordmark\">",
+                include_str!("../assets/ikhnos/map/ikhnos.svg"),
+                "</span>"
+            ),
+        )
+        .replace(
+            "<!-- STYLE -->",
+            include_str!("../assets/ikhnos/map/view.css"),
+        )
+        .replace(
+            "<!-- SCRIPT -->",
+            include_str!("../assets/ikhnos/map/view.js"),
+        )
+        .replace("<!-- DATA -->", &data))
+}
+
 pub fn run(root: &Path, db: &Connection, command: Command) -> Result<()> {
     let tx = db.unchecked_transaction()?;
+    if let Command::View {
+        map: true, json, ..
+    } = &command
+    {
+        let pages = map_pages(root, &tx, &command)?;
+        tx.commit()?;
+        let model = graph::build(&pages);
+        if *json {
+            println!("{}", serde_json::to_string(&model)?);
+        } else {
+            println!("{}", map_html(&pages, model)?);
+        }
+        return Ok(());
+    }
     let (page, json, html) = edition(&tx, root, command)?;
     tx.commit()?;
     if json {

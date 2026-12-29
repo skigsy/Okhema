@@ -31,7 +31,9 @@ Close a conversation without losing the thread of the work. Search [earlier jobs
 
 ## See decisions in context
 
-Read your selected notes alongside completed handoffs in a [project timeline](reader.md#open-the-timeline). Follow a correction back to the decision it replaced. Explore those connections in a private offline page or give an agent the same records and relationships as structured data.
+Read your selected notes alongside completed handoffs in a [project timeline](reader.md#open-the-timeline). Follow a correction back to the decision it replaced.
+
+To see where the same idea comes up in other projects, build an offline [memory map](reader.md#memory-map) from the notes you choose. Follow a connection to its exact source or give an agent the same evidence in JSON. The map requires a build from current source.
 
 ## Verify a handoff
 

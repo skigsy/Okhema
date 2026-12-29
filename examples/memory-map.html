@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ikhnos · Memory map</title>
+<style>
+/* Copyright (C) 2026 Micah Robertson · SPDX-License-Identifier: MIT */
+:root{
+  color-scheme:light;
+  --ink:#203035;--muted:#55696a;--paper:#fffefa;--wash:#f5f6f2;--grid:#dae2dc;
+  --line:#d9e1dc;--path:#95b3ac;--teal:#07695f;--mint:#e0efea;
+  --gold:#965e0c;--blue:#4d638f;--rose:#994f48;--shadow:#18353112;
+  font:14px/1.5 "Segoe UI",system-ui,sans-serif;
+}
+:root.dark{
+  color-scheme:dark;
+  --ink:#e5ece9;--muted:#a1b5b4;--paper:#1b2528;--wash:#151e21;--grid:#253338;
+  --line:#334346;--path:#537673;--teal:#76d7c6;--mint:#203e3e;
+  --gold:#eac27c;--blue:#a5b9e9;--rose:#f5a897;--shadow:#0003;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink)}
+button,input,select,dialog{font:inherit;color:inherit}
+button,input,select{min-width:0;background:transparent;border:0;border-radius:7px}
+button,select,a,label,input[type=checkbox]{cursor:pointer}
+button,a{touch-action:manipulation}
+button{padding:6px 10px;font-weight:550;line-height:1.4}
+button:hover:not(:disabled),select:hover{background:var(--mint);color:var(--teal)}
+button:disabled{opacity:.35;cursor:default}
+a,.link{color:var(--teal);font-weight:600;text-decoration:none}
+a:hover{text-decoration:underline}
+:focus-visible,.searchbox:focus-within{outline:2px solid var(--teal);outline-offset:1px}
+.icon{width:34px;height:34px;padding:0;font:20px/1 "Segoe UI Symbol",sans-serif}
+.grow{flex:1}
+header,.row,.bar,.searchbox,nav,label,.meta,.item,.item>div,.rel-head,.rel-title{display:flex;align-items:center}
+header{height:62px;padding:0 20px;border-bottom:1px solid var(--line);gap:14px}
+.wordmark{display:flex;align-items:center;flex:none;color:#858888}
+.wordmark svg{height:36px;width:auto;display:block}
+.dark .wordmark{color:#9fa6a6}
+header a{font-size:13px}
+.subtitle{border-left:1px solid var(--line);padding-left:14px;color:var(--muted)}
+main{display:grid;grid-template-columns:clamp(245px,20vw,305px) minmax(0,1fr) clamp(305px,25vw,415px);position:relative;height:calc(100dvh - 62px)}
+aside,#map{display:flex;flex-direction:column;min-height:0}
+aside{border-right:1px solid var(--line);background:var(--paper)}
+.filters{padding:18px 15px 0}
+.searchbox{gap:7px;border-radius:9px;border:1px solid var(--line);padding:8px 10px;background:var(--wash);color:var(--muted)}
+#search{flex:1;outline:0;color:var(--ink);padding:0}
+#search::placeholder{color:var(--muted)}
+kbd{background:var(--paper);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font:12px monospace}
+nav{margin:14px 0;border-bottom:1px solid var(--line)}
+nav button{flex:1;border-bottom:2px solid transparent;border-radius:0;padding:8px 2px;color:var(--muted);font-size:13px}
+nav [aria-pressed=true]{color:var(--teal);border-bottom-color:var(--teal)}
+.row{justify-content:space-between;gap:7px;font-size:13px;min-height:39px}
+.row select{flex:1 1 50%;border:1px solid var(--line);padding:6px}
+option{background:var(--paper);color:var(--ink)}
+label{gap:7px}
+input[type=checkbox]{accent-color:var(--teal);margin:0;width:15px;height:15px}
+#counts,footer{color:var(--muted);padding:9px 16px;font-size:12px}
+footer{border-top:1px solid var(--line)}
+#results,article{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--path) transparent;overscroll-behavior:contain}
+#results{padding:0 8px 12px;flex:1}
+#results p{margin:10px;color:var(--muted)}
+.group,.meta,.type,.rel-head{font-weight:650;font-size:11px;letter-spacing:1px;text-transform:uppercase}
+.group{color:var(--muted);padding:12px 9px 6px}
+.item{width:100%;gap:10px;text-align:left;padding:9px 10px}
+.item>div{align-items:flex-start;flex:1;flex-direction:column;min-width:0}
+.item[aria-current],#pin[aria-pressed=true]{color:var(--teal);background:var(--mint)}
+.item small,.rel small{font-size:12px;font-weight:400;color:var(--muted)}
+.item span,.item small,.name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;max-width:100%}
+.item small{-webkit-line-clamp:1}
+[data-kind]{--tone:var(--teal)}
+:is([data-kind=idea],[data-kind=decision],[data-kind=goal]){--tone:var(--gold)}
+:is([data-kind=topic],[data-kind=tool],[data-kind=person],[data-kind=note]){--tone:var(--blue)}
+:is([data-kind=preference],[data-kind=exception],[data-kind=observation]){--tone:var(--rose)}
+.dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--tone)}
+#map{background:var(--wash);min-width:0}
+.bar{gap:4px;padding:10px 14px;min-height:54px}
+#trail{font-weight:600;padding:6px;max-width:55%;text-overflow:ellipsis}
+#open,#pin,#fit{border:1px solid var(--line);background:var(--paper);white-space:nowrap}
+#open{display:none;color:var(--teal)}
+#canvas{flex:1;position:relative;overflow:hidden;isolation:isolate;cursor:grab;touch-action:none;
+  background-image:radial-gradient(var(--grid) .95px,transparent 1px);background-size:17px 17px;
+  mask-image:linear-gradient(transparent,#000 4%,#000 96%,transparent)}
+#canvas:focus-visible{outline-offset:-4px}
+#canvas:active{cursor:grabbing}
+#plane,#lines{position:absolute;inset:0;width:100%;height:100%;user-select:none}
+#lines{overflow:visible;fill:none;stroke:var(--path);stroke-width:1.5}
+#lines .active{stroke:var(--teal);stroke-width:2.5}
+.point{position:absolute;transform:translate(-50%,-50%);padding:10px 7px;border:1px solid var(--line);
+  background:var(--paper);box-shadow:0 3px 12px var(--shadow);border-radius:14px;line-height:1.32}
+.point:before{content:"";position:absolute;left:50%;top:0;transform:translate(-50%,-50%);width:9px;height:9px;
+  border-radius:50%;background:var(--tone);border:3px solid var(--paper);box-shadow:0 0 0 1px var(--line)}
+.point:is(:hover,:focus-visible),.point.current{border-color:var(--tone)}
+.point.current{background:var(--mint);box-shadow:0 0 0 6px var(--paper),0 0 0 7px var(--line),0 8px 20px var(--shadow)}
+.current:before{width:14px;height:14px}
+.type{display:block;color:var(--tone);font-size:10px;margin:2px 0 4px}
+.current .name{font:600 18px/1.2 Georgia,serif}
+.bottom{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+#fit{min-width:60px;padding:6px}
+article{border-left:1px solid var(--line);padding:25px clamp(18px,1.65vw,30px);overflow-wrap:anywhere}
+.meta{gap:8px;color:var(--tone);flex-wrap:wrap}
+h1,h2{font:500 29px/1.14 Georgia,serif;letter-spacing:-.5px;margin:14px 0}
+article p{white-space:pre-wrap;line-height:1.65}
+.info{font-size:13px;color:var(--muted)}
+.source{padding:11px 12px;background:var(--wash);border-radius:0 8px 8px 0;border-left:2px solid var(--path);font-size:13px}
+.source b{display:block;font-size:12px;margin-bottom:2px;color:var(--muted)}
+.rel-head{justify-content:space-between;gap:8px;margin-top:24px;padding:16px 0 9px;border-top:1px solid var(--line)}
+.rel{display:block;text-align:left;width:100%;font-weight:400;padding:12px 8px;border-bottom:1px solid var(--line)}
+.rel-title{font-weight:600;gap:8px}
+.rel small{display:block;color:var(--tone);font-size:13px;margin:4px 0}
+.rel p{margin:0;line-height:1.5;font-size:13px}
+dialog{background:var(--paper);border:1px solid var(--line);border-radius:16px;max-width:min(92vw,465px);padding:24px}
+dialog::backdrop{background:#101c2077}
+dialog button{background:var(--mint);color:var(--teal)}
+@media(max-width:1100px){
+  main{grid-template-columns:minmax(0,1fr) 315px}
+  #open{display:block}
+  aside{display:none;position:absolute;inset:54px auto 0 0;width:min(340px,100%);z-index:5;box-shadow:5px 5px 14px var(--shadow)}
+  main.show aside{display:flex}
+}
+@media(max-width:800px){
+  header{gap:9px;padding:0 10px;height:54px}
+  .wordmark svg{height:29px}
+.subtitle{display:none}
+  main{display:block;height:auto}
+  #map{height:clamp(445px,65dvh,630px)}
+  .bar{padding:7px 8px;gap:2px;font-size:13px}
+  article{border:0;border-top:1px solid var(--line);padding:23px 20px 60px}
+  aside{height:calc(100dvh - 108px);bottom:auto}
+  main.show{height:calc(100dvh - 54px);overflow:hidden}
+  #search{font-size:16px}
+  #canvas:not(.zoomed){touch-action:pan-y pinch-zoom}
+  .point{font-size:13px}
+  .current .name{font-size:16px}
+}
+@media(max-width:420px){
+  header{gap:5px}
+  .wordmark svg{height:24px}
+  .icon{width:30px}
+  header a{font-size:12px}
+  #pin,#open{padding:6px}
+  #trail{width:27%}
+  .bottom{font-size:12px}
+}
+@media(min-width:801px) and (max-height:480px){main{height:455px}}
+#source-reader{width:min(92vw,900px);max-width:none;color:var(--ink);padding:20px}
+#source-reader h2{margin:0;font:26px Georgia,serif}
+#documents{width:100%;margin:15px 0 0}
+#revision{overflow-wrap:anywhere;font:12px/1.5 ui-monospace,monospace}
+#source-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.68;max-height:54dvh;overflow:auto;background:var(--wash);padding:16px;margin:0;border-radius:8px}
+#source-body mark{color:var(--ink);background:var(--mint);box-shadow:0 0 0 2px var(--teal);border-radius:2px}
+#show-source{padding:8px}
+
+</style>
+</head>
+<body>
+<header>
+  <span class="wordmark"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ikhnos" viewBox="0 0 865 267"><g fill="currentColor" transform="translate(38 0) skewX(-11)"><path transform="translate(0 0)" fill-rule="evenodd" d="M0 180C16 150 31 134 50 134C68 134 71 147 66 168L54 219C48 247 63 254 99 201L104 205C82 241 64 253 47 253C29 253 21 241 26 220L39 166C45 138 30 146 6 183ZM47 104C47 94 55 85 66 85C76 85 82 92 81 101C80 111 72 119 62 119C52 119 46 113 47 104Z"/><path transform="translate(80 0)" fill-rule="evenodd" d="M0 253L14 177C19 145 22 94 55 54C85 18 124 31 119 67C113 103 78 132 46 153L38 188C68 142 90 128 111 135C139 146 109 186 67 191C108 192 87 248 112 237C123 231 132 218 146 199L152 204C130 240 115 253 94 253C57 253 82 196 49 196L34 207L28 249ZM48 187C76 187 109 147 94 144C85 141 62 163 48 187ZM49 142C78 121 112 83 111 58C109 25 71 47 49 142Z"/><path transform="translate(215 0)" fill-rule="evenodd" d="M0 253L14 177C24 128 38 48 68 22C92 1 115 17 103 49C90 86 65 120 45 149L40 179C58 150 76 134 95 134C114 134 118 148 113 168L102 219C96 247 110 254 146 201L151 205C129 241 111 253 94 253C76 253 69 241 74 220L86 165C92 133 58 154 38 204L28 249ZM48 135C72 102 96 55 96 33C96 10 76 15 48 135Z"/><path transform="translate(340 0)" fill-rule="evenodd" d="M0 180C15 151 31 134 49 134C68 134 72 147 68 166L66 177C82 150 99 134 118 134C137 134 141 148 136 168L125 219C119 247 133 254 169 201L174 205C152 241 134 253 117 253C99 253 92 241 97 220L109 165C115 133 81 154 61 204L51 249L22 253L40 166C46 138 30 146 6 183Z"/><path transform="translate(498 0)" fill-rule="evenodd" d="M6 207C6 164 37 134 77 134C105 134 119 149 119 179C119 215 89 253 49 253C19 253 6 236 6 207ZM34 220C34 239 42 247 53 247C79 247 96 201 96 170C96 152 91 141 79 141C54 141 34 190 34 220Z"/><path transform="translate(498 0)" fill-rule="evenodd" d="M93 158C96 180 124 180 153 151L157 157C127 190 89 190 84 166Z"/><path transform="translate(613 0)" d="M29 159C54 135 62 125 64 109C70 104 83 104 88 108C79 125 75 140 83 158C93 180 106 197 97 218C121 208 137 176 165 179C186 181 206 203 232 178C207 209 188 197 166 191C141 185 119 219 90 229C78 246 57 253 36 253C12 253 -2 242 0 225C1 214 10 206 19 208C26 210 31 216 27 225C24 232 17 232 15 235C18 249 63 251 69 218C75 195 59 178 62 139L35 166Z"/></g></svg>
+</span><span class="subtitle">Memory map</span>
+  <span class="grow"></span>
+  <button id="show-source" class="link">Sources</button>
+  <button id="theme" class="icon" aria-label="Switch theme" title="Switch theme">◐</button>
+  <button id="help" class="icon" aria-label="Map help" title="Map help (?)">?</button>
+</header>
+<main>
+  <aside id="library" aria-label="Library">
+    <div class="filters">
+      <div class="searchbox">
+        <svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg>
+        <input type="search" id="search" placeholder="Search everything" aria-label="Search everything" autocomplete="off" spellcheck="false">
+        <kbd>/</kbd>
+      </div>
+      <nav id="modes" aria-label="Library views">
+        <button id="browse" aria-pressed="true">Browse</button>
+        <button id="timeline" aria-pressed="false">Timeline</button>
+        <button id="pinned" aria-pressed="false">Pinned</button>
+      </nav>
+      <div class="row">
+        <select id="project" aria-label="Filter by project"><option value="">All projects</option></select>
+        <select id="kind" aria-label="Filter by type"><option value="">All types</option></select>
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="across"> Across projects</label>
+        <button id="clear" class="link" hidden>Reset</button>
+      </div>
+    </div>
+    <div id="counts" role="status"></div>
+    <div id="results"></div>
+    <footer id="snapshot"></footer>
+  </aside>
+  <section id="map" aria-label="Connection map">
+    <div class="bar">
+      <button id="open" aria-controls="library" aria-expanded="false">Browse</button>
+      <button id="back" class="icon" aria-label="Previous selection" title="Previous selection">←</button>
+      <button id="forward" class="icon" aria-label="Next selection" title="Next selection">→</button>
+      <select id="trail" aria-label="Visit a previous selection" title="Navigation trail"></select>
+      <span class="grow"></span>
+      <button id="pin" aria-pressed="false" title="Pin this selection (P)">☆ Pin</button>
+    </div>
+    <div id="canvas" tabindex="0" aria-label="Map. Use plus and minus to zoom, arrow keys to pan, and zero to fit.">
+      <div id="plane"><svg id="lines" aria-hidden="true"></svg><div id="points"></div></div>
+    </div>
+    <div class="bar bottom">
+      <button id="prev" class="icon" aria-label="Previous connections" title="Previous connections">‹</button>
+      <span id="range" role="status"></span>
+      <button id="next" class="icon" aria-label="Next connections" title="Next connections">›</button>
+      <span class="grow"></span>
+      <button id="out" class="icon" aria-label="Zoom out" title="Zoom out">−</button>
+      <button id="fit" title="Fit map (0)">100%</button>
+      <button id="in" class="icon" aria-label="Zoom in" title="Zoom in">+</button>
+    </div>
+  </section>
+  <article id="detail" tabindex="-1" aria-label="Selected record"></article>
+</main>
+<dialog id="source-reader" aria-labelledby="source-title">
+  <div class="row">
+    <h2 id="source-title">Sources</h2><span class="grow"></span>
+    <button id="source-close">Close</button>
+  </div>
+  <select id="documents" aria-label="Selected source"></select>
+  <p class="info" id="revision"></p>
+  <pre id="source-body" tabindex="0"></pre>
+</dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <h2 id="guideTitle">Explore the map</h2>
+  <p>Select a neighbor to follow its connections. Select the center to read its record. Drag open space to move the map. The percentage button restores the full view.</p>
+  <p>Open <b>Sources</b> to read the selected documents. This snapshot contains private text. Rebuild it after edits. Check the current original and permissions before acting.</p>
+  <p>Search covers records, sources and relationship notes. Filters narrow the library list. The map always shows the selected record’s connections.</p>
+  <p><b>Across projects</b> finds records connected to at least two projects. <b>Timeline</b> lists dated records, newest first. A file date records an edit. It may differ from the date of a decision. Pins and the trail clear when you reload.</p>
+  <p><kbd>/</kbd> Search &nbsp; <kbd>P</kbd> Pin &nbsp; <kbd>?</kbd> Help &nbsp; <kbd>Esc</kbd> Close</p>
+  <p><kbd>+</kbd> <kbd>−</kbd> Zoom &nbsp; <kbd>0</kbd> Fit &nbsp; <kbd>←</kbd> <kbd>→</kbd> Pan on map</p>
+  <button id="close">Close</button>
+</dialog>
+<noscript>This local map needs JavaScript to display the embedded records.</noscript>
+<script type="application/json" id="data">{"action_authorized":false,"edges":[{"from":"source-0","kind":"belongs to","to":"project-p0","why":"Included in this project selection."},{"from":"note-0-2","kind":"recorded in","to":"source-0","why":"Line 2 is labeled “Goal”."},{"from":"note-0-2","kind":"belongs to","to":"project-p0","why":"Its source is in this project selection."},{"from":"note-0-3","kind":"recorded in","to":"source-0","why":"Line 3 is labeled “Person”."},{"from":"note-0-3","kind":"belongs to","to":"project-p0","why":"Its source is in this project selection."},{"from":"note-0-4","kind":"recorded in","to":"source-0","why":"Line 4 is labeled “Decision”."},{"from":"note-0-4","kind":"belongs to","to":"project-p0","why":"Its source is in this project selection."},{"from":"note-0-5","kind":"recorded in","to":"source-0","why":"Line 5 is labeled “Reason”."},{"from":"note-0-5","kind":"belongs to","to":"project-p0","why":"Its source is in this project selection."},{"from":"note-0-6","kind":"recorded in","to":"source-0","why":"Line 6 is labeled “Tool”."},{"from":"note-0-6","kind":"belongs to","to":"project-p0","why":"Its source is in this project selection."},{"from":"note-0-7","kind":"recorded in","to":"source-0","why":"Line 7 is labeled “Preference”."},{"from":"note-0-7","kind":"belongs to","to":"project-p0","why":"Its source is in this project selection."},{"from":"note-0-8","kind":"recorded in","to":"source-0","why":"Line 8 is labeled “Idea”."},{"from":"note-0-8","kind":"belongs to","to":"project-p0","why":"Its source is in this project selection."},{"from":"source-1","kind":"belongs to","to":"project-p1","why":"Included in this project selection."},{"from":"note-1-2","kind":"recorded in","to":"source-1","why":"Line 2 is labeled “Goal”."},{"from":"note-1-2","kind":"belongs to","to":"project-p1","why":"Its source is in this project selection."},{"from":"note-1-3","kind":"recorded in","to":"source-1","why":"Line 3 is labeled “Idea”."},{"from":"note-1-3","kind":"belongs to","to":"project-p1","why":"Its source is in this project selection."},{"from":"note-1-4","kind":"recorded in","to":"source-1","why":"Line 4 is labeled “Tool”."},{"from":"note-1-4","kind":"belongs to","to":"project-p1","why":"Its source is in this project selection."},{"from":"note-1-5","kind":"recorded in","to":"source-1","why":"Line 5 is labeled “Hold”."},{"from":"note-1-5","kind":"belongs to","to":"project-p1","why":"Its source is in this project selection."},{"from":"note-1-6","kind":"recorded in","to":"source-1","why":"Line 6 is labeled “Decision”."},{"from":"note-1-6","kind":"belongs to","to":"project-p1","why":"Its source is in this project selection."},{"from":"source-2","kind":"belongs to","to":"project-p2","why":"Included in this project selection."},{"from":"note-2-2","kind":"recorded in","to":"source-2","why":"Line 2 is labeled “Goal”."},{"from":"note-2-2","kind":"belongs to","to":"project-p2","why":"Its source is in this project selection."},{"from":"note-2-3","kind":"recorded in","to":"source-2","why":"Line 3 is labeled “Preference”."},{"from":"note-2-3","kind":"belongs to","to":"project-p2","why":"Its source is in this project selection."},{"from":"note-2-4","kind":"recorded in","to":"source-2","why":"Line 4 is labeled “Idea”."},{"from":"note-2-4","kind":"belongs to","to":"project-p2","why":"Its source is in this project selection."},{"from":"note-2-5","kind":"recorded in","to":"source-2","why":"Line 5 is labeled “Decision”."},{"from":"note-2-5","kind":"belongs to","to":"project-p2","why":"Its source is in this project selection."},{"from":"note-2-6","kind":"recorded in","to":"source-2","why":"Line 6 is labeled “Correction”."},{"from":"note-2-6","kind":"belongs to","to":"project-p2","why":"Its source is in this project selection."},{"from":"note-1-4","kind":"mentions","to":"note-0-6","why":"Line 4 mentions “field recorder” (case-insensitive)."},{"from":"source-0","kind":"mentions","to":"concept-1","why":"Line 2 mentions “coastline” (case-insensitive)."},{"from":"source-1","kind":"mentions","to":"concept-1","why":"Line 2 mentions “coastline” (case-insensitive)."},{"from":"source-2","kind":"mentions","to":"concept-1","why":"Line 6 mentions “coastline” (case-insensitive)."},{"from":"source-0","kind":"mentions","to":"concept-2","why":"Line 1 mentions “field” (case-insensitive)."},{"from":"source-1","kind":"mentions","to":"concept-2","why":"Line 4 mentions “field” (case-insensitive)."},{"from":"source-0","kind":"mentions","to":"concept-3","why":"Line 7 mentions “photograph” (case-insensitive)."},{"from":"source-2","kind":"mentions","to":"concept-3","why":"Line 3 mentions “photograph” (case-insensitive)."},{"from":"source-0","kind":"mentions","to":"concept-4","why":"Line 6 mentions “recorder” (case-insensitive)."},{"from":"source-1","kind":"mentions","to":"concept-4","why":"Line 4 mentions “recorder” (case-insensitive)."},{"from":"source-1","kind":"mentions","to":"concept-5","why":"Line 6 mentions “season” (case-insensitive)."},{"from":"source-2","kind":"mentions","to":"concept-5","why":"Line 3 mentions “season” (case-insensitive)."},{"from":"source-0","kind":"mentions","to":"concept-6","why":"Line 7 mentions “sound” (case-insensitive)."},{"from":"source-1","kind":"mentions","to":"concept-6","why":"Line 3 mentions “sound” (case-insensitive)."},{"from":"source-0","kind":"mentions","to":"concept-7","why":"Line 4 mentions “viewpoints” (case-insensitive)."},{"from":"source-1","kind":"mentions","to":"concept-7","why":"Line 3 mentions “viewpoints” (case-insensitive)."}],"generated":"2025-04-17 12:00:00","next_offset":{},"nodes":[{"date":"","id":"project-p0","kind":"project","project":"p0","source":"","status":"project","text":"Selected project scope","title":"Projects/Fieldwork"},{"date":"2025-04-08","entry":0,"id":"source-0","kind":"source","project":"p0","revision":"4a90a2b2aa6fdf93dfb7267b07878ab9e2f7627d7c196feea5402f6b9caebe59","source":"Projects/Fieldwork/STATUS.md","status":"selected","text":"Selected Markdown note","title":"Coastal field notes"},{"date":"2025-04-08","entry":0,"id":"note-0-2","kind":"goal","line":2,"project":"p0","revision":"4a90a2b2aa6fdf93dfb7267b07878ab9e2f7627d7c196feea5402f6b9caebe59","source":"Projects/Fieldwork/STATUS.md","status":"Recorded","text":"Goal: Document the coastline through the seasons","title":"Document the coastline through the seasons"},{"date":"2025-04-08","entry":0,"id":"note-0-3","kind":"person","line":3,"project":"p0","revision":"4a90a2b2aa6fdf93dfb7267b07878ab9e2f7627d7c196feea5402f6b9caebe59","source":"Projects/Fieldwork/STATUS.md","status":"Recorded","text":"Person: River Chen","title":"River Chen"},{"date":"2025-04-08","entry":0,"id":"note-0-4","kind":"decision","line":4,"project":"p0","revision":"4a90a2b2aa6fdf93dfb7267b07878ab9e2f7627d7c196feea5402f6b9caebe59","source":"Projects/Fieldwork/STATUS.md","status":"Recorded","text":"Decision: Return to the same three viewpoints","title":"Return to the same three viewpoints"},{"date":"2025-04-08","entry":0,"id":"note-0-5","kind":"reason","line":5,"project":"p0","revision":"4a90a2b2aa6fdf93dfb7267b07878ab9e2f7627d7c196feea5402f6b9caebe59","source":"Projects/Fieldwork/STATUS.md","status":"Recorded","text":"Reason: A steady frame makes seasonal changes visible.","title":"A steady frame makes seasonal changes visible."},{"date":"2025-04-08","entry":0,"id":"note-0-6","kind":"tool","line":6,"project":"p0","revision":"4a90a2b2aa6fdf93dfb7267b07878ab9e2f7627d7c196feea5402f6b9caebe59","source":"Projects/Fieldwork/STATUS.md","status":"Recorded","text":"Tool: Field recorder","title":"Field recorder"},{"date":"2025-04-08","entry":0,"id":"note-0-7","kind":"preference","line":7,"project":"p0","revision":"4a90a2b2aa6fdf93dfb7267b07878ab9e2f7627d7c196feea5402f6b9caebe59","source":"Projects/Fieldwork/STATUS.md","status":"Recorded","text":"Preference: Keep the original sound with each photograph","title":"Keep the original sound with each photograph"},{"date":"2025-04-08","entry":0,"id":"note-0-8","kind":"idea","line":8,"project":"p0","revision":"4a90a2b2aa6fdf93dfb7267b07878ab9e2f7627d7c196feea5402f6b9caebe59","source":"Projects/Fieldwork/STATUS.md","status":"Recorded","text":"Idea: Pair the wide view with a close study of the tide","title":"Pair the wide view with a close study of the tide"},{"date":"","id":"project-p1","kind":"project","project":"p1","source":"","status":"project","text":"Selected project scope","title":"Projects/Exhibition"},{"date":"2025-04-12","entry":1,"id":"source-1","kind":"source","project":"p1","revision":"7858c2b682b4f65bfe7e2ef81bafb54b1d5ef3aa7c8cbb53beba803edb4ad187","source":"Projects/Exhibition/STATUS.md","status":"selected","text":"Selected Markdown note","title":"The tide room"},{"date":"2025-04-12","entry":1,"id":"note-1-2","kind":"goal","line":2,"project":"p1","revision":"7858c2b682b4f65bfe7e2ef81bafb54b1d5ef3aa7c8cbb53beba803edb4ad187","source":"Projects/Exhibition/STATUS.md","status":"Recorded","text":"Goal: Recreate the coastline indoors","title":"Recreate the coastline indoors"},{"date":"2025-04-12","entry":1,"id":"note-1-3","kind":"idea","line":3,"project":"p1","revision":"7858c2b682b4f65bfe7e2ef81bafb54b1d5ef3aa7c8cbb53beba803edb4ad187","source":"Projects/Exhibition/STATUS.md","status":"Recorded","text":"Idea: Let the sound guide visitors between viewpoints","title":"Let the sound guide visitors between viewpoints"},{"date":"2025-04-12","entry":1,"id":"note-1-4","kind":"tool","line":4,"project":"p1","revision":"7858c2b682b4f65bfe7e2ef81bafb54b1d5ef3aa7c8cbb53beba803edb4ad187","source":"Projects/Exhibition/STATUS.md","status":"Recorded","text":"Tool: Field recorder","title":"Field recorder"},{"date":"2025-04-12","entry":1,"id":"note-1-5","kind":"hold","line":5,"project":"p1","revision":"7858c2b682b4f65bfe7e2ef81bafb54b1d5ef3aa7c8cbb53beba803edb4ad187","source":"Projects/Exhibition/STATUS.md","status":"Review first","text":"Hold: Wait for permission before using recordings of voices","title":"Wait for permission before using recordings of voices"},{"date":"2025-04-12","entry":1,"id":"note-1-6","kind":"decision","line":6,"project":"p1","revision":"7858c2b682b4f65bfe7e2ef81bafb54b1d5ef3aa7c8cbb53beba803edb4ad187","source":"Projects/Exhibition/STATUS.md","status":"Recorded","text":"Decision: Arrange the photographs by season","title":"Arrange the photographs by season"},{"date":"","id":"project-p2","kind":"project","project":"p2","source":"","status":"project","text":"Selected project scope","title":"Projects/Journal"},{"date":"2025-04-16","entry":2,"id":"source-2","kind":"source","project":"p2","revision":"a2f18b3463fd4c0078dff8de17ba03d8cc3f01754a7c55bf0e26a19c78d929ee","source":"Projects/Journal/STATUS.md","status":"selected","text":"Selected Markdown note","title":"A year at the waterline"},{"date":"2025-04-16","entry":2,"id":"note-2-2","kind":"goal","line":2,"project":"p2","revision":"a2f18b3463fd4c0078dff8de17ba03d8cc3f01754a7c55bf0e26a19c78d929ee","source":"Projects/Journal/STATUS.md","status":"Recorded","text":"Goal: Publish a photographic journal","title":"Publish a photographic journal"},{"date":"2025-04-16","entry":2,"id":"note-2-3","kind":"preference","line":3,"project":"p2","revision":"a2f18b3463fd4c0078dff8de17ba03d8cc3f01754a7c55bf0e26a19c78d929ee","source":"Projects/Journal/STATUS.md","status":"Recorded","text":"Preference: Put the season and location beside each photograph","title":"Put the season and location beside each photograph"},{"date":"2025-04-16","entry":2,"id":"note-2-4","kind":"idea","line":4,"project":"p2","revision":"a2f18b3463fd4c0078dff8de17ba03d8cc3f01754a7c55bf0e26a19c78d929ee","source":"Projects/Journal/STATUS.md","status":"Recorded","text":"Idea: Trace the tide across facing pages","title":"Trace the tide across facing pages"},{"date":"2025-04-16","entry":2,"id":"note-2-5","kind":"decision","line":5,"project":"p2","revision":"a2f18b3463fd4c0078dff8de17ba03d8cc3f01754a7c55bf0e26a19c78d929ee","source":"Projects/Journal/STATUS.md","status":"Recorded","text":"Decision: Use one photograph per page","title":"Use one photograph per page"},{"date":"2025-04-16","entry":2,"id":"note-2-6","kind":"correction","line":6,"project":"p2","revision":"a2f18b3463fd4c0078dff8de17ba03d8cc3f01754a7c55bf0e26a19c78d929ee","source":"Projects/Journal/STATUS.md","status":"Review first","text":"Correction: Keep the opening spread for the full coastline","title":"Keep the opening spread for the full coastline"},{"date":"","id":"concept-1","kind":"concept","project":"","source":"","status":"Repeated wording","text":"This word appears in 3 selected sources.","title":"coastline"},{"date":"","id":"concept-2","kind":"concept","project":"","source":"","status":"Repeated wording","text":"This word appears in 2 selected sources.","title":"field"},{"date":"","id":"concept-3","kind":"concept","project":"","source":"","status":"Repeated wording","text":"This word appears in 2 selected sources.","title":"photograph"},{"date":"","id":"concept-4","kind":"concept","project":"","source":"","status":"Repeated wording","text":"This word appears in 2 selected sources.","title":"recorder"},{"date":"","id":"concept-5","kind":"concept","project":"","source":"","status":"Repeated wording","text":"This word appears in 2 selected sources.","title":"season"},{"date":"","id":"concept-6","kind":"concept","project":"","source":"","status":"Repeated wording","text":"This word appears in 2 selected sources.","title":"sound"},{"date":"","id":"concept-7","kind":"concept","project":"","source":"","status":"Repeated wording","text":"This word appears in 2 selected sources.","title":"viewpoints"}],"notice":"Private reading copy. Check current holds and the full source before acting. History grants no permission. This map shows a limited selection of labels and links. Repeated wording is a reading lead only.","sources":[{"body":"# Coastal field notes\nGoal: Document the coastline through the seasons\nPerson: River Chen\nDecision: Return to the same three viewpoints\nReason: A steady frame makes seasonal changes visible.\nTool: Field recorder\nPreference: Keep the original sound with each photograph\nIdea: Pair the wide view with a close study of the tide","revision":"4a90a2b2aa6fdf93dfb7267b07878ab9e2f7627d7c196feea5402f6b9caebe59","source":"Projects/Fieldwork/STATUS.md"},{"body":"# The tide room\nGoal: Recreate the coastline indoors\nIdea: Let the sound guide visitors between viewpoints\nTool: Field recorder\nHold: Wait for permission before using recordings of voices\nDecision: Arrange the photographs by season","revision":"7858c2b682b4f65bfe7e2ef81bafb54b1d5ef3aa7c8cbb53beba803edb4ad187","source":"Projects/Exhibition/STATUS.md"},{"body":"# A year at the waterline\nGoal: Publish a photographic journal\nPreference: Put the season and location beside each photograph\nIdea: Trace the tide across facing pages\nDecision: Use one photograph per page\nCorrection: Keep the opening spread for the full coastline","revision":"a2f18b3463fd4c0078dff8de17ba03d8cc3f01754a7c55bf0e26a19c78d929ee","source":"Projects/Journal/STATUS.md"}]}</script>
+<script>
+// Copyright (C) 2026 Micah Robertson
+// SPDX-License-Identifier: MIT
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const main = document.querySelector('main');
+  const {nodes, edges, generated, sources, next_offset} = JSON.parse($('data').textContent);
+  const byId = new Map(nodes.map(n => [n.id,n]));
+  const pins = new Set(), visits = [];
+  const narrow = matchMedia('(max-width:1100px)');
+  const mobile = matchMedia('(max-width:800px)');
+  const theme = matchMedia('(prefers-color-scheme:dark)');
+  const plain = word => (word || '').replace(/[-_]+/g,' ');
+  const alpha = (a,b) => a.title.localeCompare(b.title);
+  const recent = (a,b) => (b.date || '').localeCompare(a.date || '') || alpha(a,b);
+  const isProject = n => n.kind === 'project';
+  const code = n => n.project || (isProject(n) ? n.id.slice(8) : '');
+  const join = (...values) => values.filter(Boolean).join(' · ');
+  const format = (date, options = {year:'numeric',month:'short',day:'numeric'}) =>
+    date ? new Date(date.slice(0,10) + 'T12:00:00').toLocaleDateString('en-US',options) : '';
+  const projects = nodes.filter(isProject);
+  // Prefer the project name on the canvas. Keep the exact path searchable.
+  const names = new Map();
+  for (const p of projects) {
+    const name = p.title.split(/[\\/]/).pop();
+    names.set(name,(names.get(name)||0)+1);
+  }
+  for (const p of projects) {
+    const name = p.title.split(/[\\/]/).pop();
+    p.source = p.title;
+    if (name && names.get(name) === 1) p.title = name;
+  }
+  projects.sort(alpha);
+  const projectNames = new Map(projects.map(p => [code(p),p.title]));
+  const projectName = p => projectNames.get(p) || p;
+  let current, mode = 'browse', cursor = -1, page = 0, size = 0;
+  let zoom = 1, x = 0, y = 0, drag = null;
+
+  function el(tag, className, text) {
+    const e = document.createElement(tag);
+    if (className) e.className = className;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function jumpButton(n, style) {
+    const b = el('button',style);
+    b.dataset.kind = n.kind;
+    b.dataset.node = n.id;
+    b.title = n.title;
+    b.onclick = event => {
+      visit(n);
+      if (!event.detail) $('detail').focus({preventScroll:!mobile.matches});
+    };
+    return b;
+  }
+  function setTheme(dark) {
+    document.documentElement.classList.toggle('dark',dark);
+    $('theme').title = dark ? 'Use light theme' : 'Use dark theme';
+    $('theme').setAttribute('aria-label',$('theme').title);
+  }
+  setTheme(theme.matches);
+  $('theme').onclick = () => setTheme(!document.documentElement.classList.contains('dark'));
+  if (!nodes.length) {
+    $('detail').append(el('h1','','No records in this snapshot'));
+    return;
+  }
+
+  // Index each relationship in both directions, retaining the original direction and evidence.
+  for (const n of nodes) {
+    n.links = new Map();
+    n.scope = new Set([code(n)].filter(Boolean));
+  }
+  function connect(a,b,edge) {
+    if (!a.links.has(b)) a.links.set(b,[]);
+    a.links.get(b).push(edge);
+    if (code(b)) a.scope.add(code(b));
+  }
+  for (const edge of edges) {
+    const a = byId.get(edge.from), b = byId.get(edge.to);
+    if (a && b && a !== b) {
+      connect(a,b,edge);
+      connect(b,a,edge);
+    }
+  }
+  for (const n of nodes) {
+    const notes = [...n.links.values()].flat().map(e => join(plain(e.kind), e.why));
+    n.searchable = [n.title,n.text,n.date,n.status,n.id,n.kind,n.source,...n.scope,
+      ...Array.from(n.scope,projectName),...notes].join(' ').toLowerCase();
+    n.neighbors = [...n.links.keys()].sort((a,b) =>
+      Number(b.scope.size > 1) - Number(a.scope.size > 1) || recent(a,b));
+    // Lead with a mix of decisions, ideas and related projects even in a large workspace.
+    if (isProject(n)) {
+      const byType = new Map();
+      for (const other of n.neighbors) {
+        if (!byType.has(other.kind)) byType.set(other.kind, []);
+        byType.get(other.kind).push(other);
+      }
+      const layered = [];
+      const kinds = [...new Set(['decision','project','goal','preference','idea','observation',...byType.keys()])];
+      while (layered.length < n.neighbors.length) {
+        for (const k of kinds) if (byType.get(k)?.length) layered.push(byType.get(k).shift());
+      }
+      n.neighbors = layered;
+    }
+  }
+
+  for (const n of projects) $('project').add(new Option(n.title,code(n)));
+  for (const kind of [...new Set(nodes.map(n => n.kind))].sort()) {
+    $('kind').add(new Option(kind[0].toUpperCase()+plain(kind.slice(1)),kind));
+  }
+  $('snapshot').textContent = join('Fictional example',format(generated),Object.keys(next_offset || {}).length && 'More history available via --offset');
+  const initial = nodes.find(isProject) || nodes[0];
+
+  function list() {
+    const query = $('search').value.trim().toLowerCase();
+    const words = query.split(/\s+/);
+    const kind = $('kind').value, project = $('project').value, across = $('across').checked;
+    const rows = nodes.filter(n =>
+      (mode !== 'pinned' || pins.has(n)) && (mode !== 'timeline' || n.date) &&
+      (!kind || kind === n.kind) && (!project || n.scope.has(project)) &&
+      (!across || n.scope.size > 1) && words.every(w => n.searchable.includes(w)));
+    const rank = n => Number(n.title.toLowerCase().includes(query)) +
+      (project && code(n) === project ? (isProject(n) ? 4 : 2) : 0);
+    rows.sort((a,b) => mode === 'timeline' ? recent(a,b) :
+      rank(b)-rank(a) || (across && b.scope.size-a.scope.size) ||
+      Number(isProject(b))-Number(isProject(a)) || (isProject(a) ? alpha(a,b) : recent(a,b)));
+    $('pinned').title = pins.size + ' pinned this session';
+    $('clear').hidden = !(kind || project || across || query || mode !== 'browse');
+    $('counts').textContent = rows.length + (rows.length === 1 ? ' result' : ' results') +
+      (mode === 'pinned' ? ' · This session' : '');
+    const frag = document.createDocumentFragment();
+    if (!rows.length) frag.append(el('p','',mode === 'pinned' && !pins.size ?
+      'Use ☆ Pin on a record to save it here for this session.' : 'No matches. Try another word or reset the filters.'));
+    let previous = '';
+    for (const n of rows) {
+      const group = mode === 'timeline' ? format(n.date,{month:'long',year:'numeric'}) :
+        (!query && !across && !kind && mode === 'browse') ? (isProject(n) ? 'Projects' : 'Records') : '';
+      if (group && previous !== group) frag.append(el('div','group',group));
+      previous = group;
+      const item = jumpButton(n,'item');
+      if (n === current) item.setAttribute('aria-current','true');
+      const summary = el('div');
+      const label = across ? Array.from(n.scope,projectName).join(', ') :
+        join(isProject(n) ? '' : plain(n.kind), !isProject(n) && projectName(code(n)), format(n.date),
+          isProject(n) && (n.links.size + (n.links.size === 1 ? ' connection' : ' connections')));
+      summary.append(el('span','',(pins.has(n) ? '★ ' : '') + n.title),el('small','',label));
+      item.title = join(n.title,label);
+      item.append(el('i','dot'),summary);
+      frag.append(item);
+    }
+    $('results').replaceChildren(frag);
+    $('results').scrollTop = 0;
+    const matches = $('results').querySelectorAll('.item');
+    matches.forEach((item,i) => { item.tabIndex = i ? -1 : 0; });
+  }
+  function changeMode(next) {
+    mode = next;
+    for (const button of $('modes').children) button.setAttribute('aria-pressed',button.id === next);
+    list();
+  }
+  for (const button of $('modes').children) button.onclick = () => changeMode(button.id);
+  for (const id of ['search','kind','project','across']) $(id).oninput = list;
+  $('clear').onclick = () => {
+    $('search').value = $('project').value = $('kind').value = '';
+    $('across').checked = false;
+    changeMode('browse');
+  };
+  function drawer(open) {
+    main.classList.toggle('show',open && narrow.matches);
+    $('open').setAttribute('aria-expanded',main.classList.contains('show'));
+    $('open').textContent = main.classList.contains('show') ? 'Close' : 'Browse';
+    if (open) {
+      if (mobile.matches) window.scrollTo(0,0);
+      $('search').focus();
+      $('search').select();
+    }
+  }
+  $('open').onclick = () => drawer(!main.classList.contains('show'));
+  narrow.onchange = () => drawer(false);
+  document.addEventListener('click',e => {
+    if (!e.target.closest('#open,#library')) drawer(false);
+  });
+
+  function showPin() {
+    $('pin').setAttribute('aria-pressed',pins.has(current));
+    $('pin').textContent = pins.has(current) ? '★ Pinned' : '☆ Pin';
+    $('pin').title = pins.has(current) ? 'Unpin (P)' : 'Pin this selection (P)';
+  }
+  $('pin').onclick = () => {
+    if (pins.has(current)) pins.delete(current);
+    else pins.add(current);
+    showPin();
+    const scroll = $('results').scrollTop;
+    list();
+    $('results').scrollTop = scroll;
+  };
+
+  // All source text is inert. The reader never follows a path or URL in a note.
+  const picker = $('documents'), modal = $('source-reader');
+  sources.forEach((s,i) => {
+    if (s.body != null) picker.add(new Option(s.source,i));
+  });
+  $('show-source').disabled = !picker.options.length;
+  function read(index,line) {
+    if (sources[index]?.body == null) index = Number(picker.value);
+    const record = sources[index];
+    if (record?.body == null) return;
+    picker.value = String(index);
+    $('revision').textContent = join(record.source, line && 'Line '+line, record.revision && 'SHA-256 '+record.revision);
+    const pre = $('source-body');
+    pre.replaceChildren();
+    if (!modal.open) modal.showModal();
+    if (line > 0) {
+      let start = 0;
+      for (let i=1; i<line; i++) {
+        const next = record.body.indexOf('\n',start);
+        if (next === -1) break;
+        start = next+1;
+      }
+      const end = record.body.indexOf('\n',start);
+      const stop = end === -1 ? record.body.length : end;
+      const mark = el('mark','',record.body.slice(start,stop));
+      pre.append(record.body.slice(0,start),mark,record.body.slice(stop));
+      mark.scrollIntoView({block:'center'});
+    } else {
+      pre.textContent = record.body;
+      pre.scrollTop = 0;
+    }
+  }
+  picker.onchange = () => read(Number(picker.value));
+  $('source-close').onclick = () => modal.close();
+  $('show-source').onclick = () => read(current.entry,current.line);
+
+  function details(n) {
+    const box = $('detail');
+    box.dataset.kind = n.kind;
+    box.replaceChildren(el('div','meta',join(n.kind,format(n.date))),el('h1','',n.title));
+    const context = !isProject(n) && code(n) ? projectName(code(n)) : '';
+    const status = plain(n.status);
+    const info = join(context, status === 'project' ? '' : status);
+    if (info) box.append(el('div','info',info));
+    if (!code(n) && n.scope.size) {
+      box.append(el('div','info',Array.from(n.scope,projectName).join(' · ')));
+    }
+    if (!isProject(n) && n.text && n.text !== n.title && !n.text.endsWith(': '+n.title)) box.append(el('p','',n.text));
+    if (n.source) {
+      const source = el('p','source');
+      source.append(el('b','',isProject(n) ? 'Project folder' : 'Source'),n.source, n.line ? ' · Line '+n.line : '');
+      box.append(source);
+    }
+    if (sources[n.entry]?.body != null) {
+      const link = el('button','link','Read in context ↗');
+      link.onclick = () => read(n.entry,n.line);
+      box.append(link);
+    }
+    box.append(el('div','rel-head','Connections · '+n.links.size));
+    if (!n.links.size) box.append(el('p','info','No connections recorded.'));
+    for (const other of n.neighbors) {
+      const b = jumpButton(other,'rel');
+      const heading = el('span','rel-title');
+      heading.append(el('i','dot'),other.title);
+      b.append(heading);
+      if (!isProject(other) && code(other) && code(other) !== code(n)) b.append(el('span','info',projectName(code(other))));
+      for (const edge of n.links.get(other)) {
+        if (edge.kind === 'belongs to' && isProject(n)) {
+          b.append(el('small','',plain(other.kind) + (other.line ? ' · Line '+other.line : '')));
+          continue;
+        }
+        const direction = edge.from === n.id ? '→ ' : '← ';
+        const label = el('small','',direction + plain(edge.kind));
+        label.title = byId.get(edge.from).title + ' → ' + byId.get(edge.to).title;
+        b.append(label);
+        if (edge.why) b.append(el('p','',edge.why));
+      }
+      box.append(b);
+    }
+    box.scrollTop = 0;
+  }
+
+  // Keep a bounded number of labeled neighbors readable at every width.
+  function slots(count,compact) {
+    const ends = [[23,17],[77,83],[77,17],[23,83]];
+    if (count === 1) return [[50,17]];
+    if (count === 2) return compact ? [[50,17],[50,83]] : [[17,50],[83,50]];
+    if (count === 3) return [[50,17],[23,83],[77,83]];
+    if (compact || count === 4) return ends;
+    const sides = [[17,50],[83,50]];
+    if (count === 5) return [[50,14],...sides,[23,84],[77,84]];
+    if (count === 6) return [...ends,...sides];
+    const upper = [[17,20],[50,13],[83,20]];
+    return count === 7 ? [...upper,...sides,[23,84],[77,84]] :
+      [...upper,...sides,[17,80],[50,87],[83,80]];
+  }
+  function layout() {
+    const w = $('canvas').clientWidth, h = $('canvas').clientHeight;
+    const compact = w < 510 || h < 415;
+    const count = current.neighbors.length;
+    size = compact ? 4 : 8;
+    page = Math.min(page,Math.max(0,Math.ceil(count/size)-1));
+    const start = page*size;
+    const shown = current.neighbors.slice(start,start+size);
+    $('prev').disabled = !start;
+    $('next').disabled = start+size >= count;
+    $('range').textContent = count ? (start+1)+'–'+(start+shown.length)+' of '+count : 'No links';
+    const pos = slots(shown.length,compact);
+    $('points').replaceChildren();
+    $('lines').replaceChildren();
+    [current,...shown].forEach((n,i) => {
+      const [px,py] = i ? pos[i-1] : [50,50];
+      const b = jumpButton(n,'point'+(i ? '' : ' current'));
+      b.style.left = px+'%';
+      b.style.top = py+'%';
+      b.style.width = Math.min(i ? 180 : 205,w*(compact ? .42 : .285))+'px';
+      b.append(el('span','type',n.kind),el('span','name',n.title));
+      if (!i) {
+        b.title = 'Read '+n.title;
+        b.onclick = () => {
+          $('detail').focus({preventScroll:true});
+          $('detail').scrollTop = 0;
+          if (mobile.matches) $('detail').scrollIntoView({block:'start'});
+        };
+      } else {
+        const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+        const dx = w*px/100, dy = h*py/100;
+        path.setAttribute('d','M '+w/2+' '+h/2+' Q '+(w*.5+dx)*.5+' '+(h*.33+dy*.34)+' '+dx+' '+dy);
+        $('lines').append(path);
+        const reason = current.links.get(n).map(e => join(plain(e.kind),e.why)).join('\n');
+        b.title = n.title+'\n'+reason;
+        b.setAttribute('aria-description',reason);
+        b.onmouseenter = b.onfocus = () => path.classList.add('active');
+        b.onmouseleave = b.onblur = () => path.classList.remove('active');
+      }
+      $('points').append(b);
+    });
+  }
+  const clamp = (v,bound) => Math.max(-bound,Math.min(bound,v));
+  function transform() {
+    x = clamp(x,$('canvas').clientWidth * zoom*.48);
+    y = clamp(y,$('canvas').clientHeight * zoom*.48);
+    $('plane').style.transform = 'translate('+x+'px,'+y+'px) scale('+zoom+')';
+    $('canvas').classList.toggle('zoomed',zoom > 1);
+    $('fit').textContent = Math.round(zoom*100)+'%';
+    $('in').disabled = zoom >= 2.5;
+    $('out').disabled = zoom <= .75;
+  }
+  function fit() {
+    zoom = 1;
+    x = y = 0;
+    transform();
+  }
+  $('fit').onclick = fit;
+  $('in').onclick = () => { zoom += .25; transform(); };
+  $('out').onclick = () => { zoom -= .25; transform(); };
+  $('canvas').onpointerdown = e => {
+    if (e.target.closest('button') || e.button !== 0 || drag) return;
+    drag = {id:e.pointerId,x:e.clientX-x,y:e.clientY-y};
+    $('canvas').setPointerCapture(e.pointerId);
+  };
+  $('canvas').onpointermove = e => {
+    if (drag && drag.id === e.pointerId) {
+      x = e.clientX-drag.x;
+      y = e.clientY-drag.y;
+      transform();
+    }
+  };
+  $('canvas').onlostpointercapture = () => { drag = null; };
+  function turn(amount) {
+    page += amount;
+    layout();
+    fit();
+  }
+  $('prev').onclick = () => turn(-1);
+  $('next').onclick = () => turn(1);
+
+  function visit(n,index) {
+    drawer(false);
+    if (index === undefined) {
+      if (n !== current) {
+        visits.splice(++cursor);
+        visits.push(n);
+      }
+    } else cursor = index;
+    current = n;
+    document.title = n.title + ' · ikhnos';
+    if (location.hash.slice(1) !== n.id) {
+      if (index === undefined && visits.length === 1) location.replace('#'+n.id);
+      else location.hash = n.id;
+    }
+    $('trail').replaceChildren(...visits.map((v,i) => new Option((i+1)+' · '+v.title,i)));
+    $('trail').value = cursor;
+    $('back').disabled = cursor <= 0;
+    $('forward').disabled = cursor >= visits.length-1;
+    for (const b of $('results').children) {
+      if (b.dataset.node === n.id) b.setAttribute('aria-current','true');
+      else b.removeAttribute('aria-current');
+    }
+    showPin();
+    details(n);
+    page = 0;
+    layout();
+    fit();
+    if (mobile.matches) window.scrollTo(0,0);
+  }
+  function go(index) { visit(visits[index],index); }
+  $('back').onclick = () => go(cursor-1);
+  $('forward').onclick = () => go(cursor+1);
+  $('trail').onchange = () => go(Number($('trail').value));
+  window.onhashchange = () => {
+    const n = byId.get(location.hash.slice(1)) || initial;
+    if (n === current) return;
+    if (n === visits[cursor-1]) go(cursor-1);
+    else if (n === visits[cursor+1]) go(cursor+1);
+    else visit(n);
+  };
+  $('help').onclick = () => $('guide').showModal();
+  $('close').onclick = () => $('guide').close();
+  document.addEventListener('keydown',e => {
+    if ($('source-reader').open || $('guide').open || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
+    if (e.key === 'Escape') {
+      drawer(false);
+      if (narrow.matches) $('open').focus();
+      else $('canvas').focus();
+      return;
+    }
+    if ((e.target === $('search') || e.target.matches('.item')) && ['ArrowUp','ArrowDown'].includes(e.key)) {
+      e.preventDefault();
+      const items = [...$('results').querySelectorAll('.item')];
+      const index = items.indexOf(e.target);
+      const next = index + (e.key === 'ArrowUp' ? -1 : 1);
+      if (next < 0) $('search').focus();
+      else if (items[next]) {
+        items.forEach((item,i) => { item.tabIndex = i === next ? 0 : -1; });
+        items[next].focus();
+      }
+      return;
+    }
+    if (e.target === $('search') && e.key === 'Enter') {
+      $('results').querySelector('button')?.click();
+      return;
+    }
+    if (e.target.matches('input,select')) return;
+    const shortcuts = {'/':() => drawer(true),'?':() => $('help').click(),
+      p:() => $('pin').click(),'+':() => $('in').click(),'-':() => $('out').click(),'0':fit};
+    if (Object.hasOwn(shortcuts,e.key)) {
+      e.preventDefault();
+      shortcuts[e.key]();
+    } else if (e.target === $('canvas') && e.key.startsWith('Arrow')) {
+      e.preventDefault();
+      x += e.key === 'ArrowLeft' ? 40 : e.key === 'ArrowRight' ? -40 : 0;
+      y += e.key === 'ArrowUp' ? 40 : e.key === 'ArrowDown' ? -40 : 0;
+      transform();
+    }
+  });
+  list();
+  visit(byId.get(location.hash.slice(1)) || initial);
+  new ResizeObserver(() => { layout(); fit(); }).observe($('canvas'));
+})();
+
+</script>
+</body>
+</html>
