@@ -106,7 +106,8 @@ if (!$published) {
             throw 'The installed graph differs from the reviewed offline example'
         }
     }
-    Write-Host 'Verified the installed Ikhnos and Memory graphs.'
+    & "$PSScriptRoot/memory-map.ps1" -Binary $Executable -Check
+    Write-Host 'Verified the installed Ikhnos, Memory and cross-project graphs.'
 }
 $basic = & $Executable -C $desk memory pickup $scope
 $proof = $basic | ConvertFrom-Json

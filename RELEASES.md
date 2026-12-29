@@ -1,3 +1,15 @@
+# Okhema 1.2.0 · Follow the thread across projects · schema 13
+
+**See where a decision came from and where it matters now.** Open selected notes in one offline map with `okhema reader view` and `--map`. Search, pin a topic, follow a connection to its source or trace changes on the timeline. Add `--json` for the same relationships in an agent. Keep exported maps private. They contain the selected text.
+
+- Start a private session with `okhema ikhnos start`. A participating agent can pick up recent work, find relevant lines in project guides and see confirmed preferences alongside corrections and exceptions.
+- Keep a preference specific to an activity. Review suggestions before accepting them. Earlier decisions and their supporting passages remain available for comparison.
+- New private Solo workspaces start with automatic pickup and local rules for reviewing approved examples. Choose `--no-ikhnos` during creation to opt out. No model, background service or chat import is required.
+
+**Updating from 1.1.0.** Solo schema 13 is unchanged. No database migration or folder move is required. Existing workspaces keep their settings. Review [UPDATE.md](UPDATE.md) and preview `update-plan` before applying any change. Keep the trusted executable, instructions, private profile and a verified checkpoint together. Enrolled installations keep their managed update procedure.
+
+**Verify and roll back.** Match the executable digest and source revision to the release record. Check `release`, `doctor`, `ikhnos automatic status` and `profile status`. Open a known note with `reader view` and verify a source line. To reverse an update, stop writers, preserve newer work and use the previous executable with its matching restored state in a separate location.
+
 # Okhema 1.1.0 · A workspace that remembers the work · schema 13
 
 **Existing workspaces keep their layout.** Solo schema 13 is unchanged from 1.0.0. No layout move or database migration is required. Use a trusted release to review `update-plan` and the instructions in [UPDATE.md](UPDATE.md) before applying a pinned upgrade. Enrolled installations retain their managed host procedure.

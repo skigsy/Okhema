@@ -22,7 +22,7 @@ To check a local archive, use PowerShell 7 on its native host.
 
 The test uses a new temporary directory. It checks rejection of a damaged archive, install into a path with spaces, a repeat without a download, refusal to replace an existing file, the installed runtime digest and the offline illustration demo. No existing projects or user PATH values are changed.
 
-Before publishing, run **Review native packages** on the candidate branch. Check the workflow revision and all five package results. On that exact commit, run **Verify one-command install** with the package run ID. It checks the completed run and host artifact, then stages the candidate hashes in a temporary installer. Compare the hashes independently with the package logs. The public installer remains unchanged.
+Before publishing, run **Review native packages** on the candidate branch. Check the workflow revision and all four package results. On that exact commit, run **Verify one-command install** with the package run ID. It checks the completed run and host artifact, then stages the candidate hashes in a temporary installer. Compare the hashes independently with the package logs. The public installer remains unchanged.
 
 To rehearse a trusted native build locally before updating the installer, use the same checkout that produced the archive.
 
@@ -30,6 +30,6 @@ To rehearse a trusted native build locally before updating the installer, use th
 ./scripts/test-install.ps1 -Archive <file> -StageCommit <full-build-commit> -StageSha256 <verified-archive-sha256>
 ```
 
-Okhema 1.1.0 ships four native packages while GitHub's Apple silicon runner is unavailable. The 1.1.0 installer directs those users to the verified 1.0.0 installer. For this release, the installer workflow accepts only the reviewed four archives from the same run with a cancelled Apple silicon job. Restore all five installer checks when the native Apple silicon package is available.
+Okhema 1.2.0 ships on Windows x64, Linux x64 and ARM64, and Intel Mac. Both workflows require the same four successful packages from one run. Apple silicon users can build from source. Add a native Apple silicon package only after checking the archive, installer and recovery on that platform.
 
 After updating pins on a later commit, test the same package run ID again. This time the workflow requires the checked-in installer to accept the archive. After publication, leave the input empty to test the public commands on fresh runners. Check each platform and the files people can download before announcing a release.

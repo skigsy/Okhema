@@ -42,20 +42,13 @@ jobs:
             throw 'Expected a completed native package run in this repository'
           }
           if ($run.status -ne 'completed') { throw 'Package run is still active' }
-          if ($run.conclusion -ne 'success') {
-            # The 1.1.0 exception applies only to these reviewed archives.
-            if ($env:RUN_ID -ne '52381069090' -or $sha -cne '29d9423ded06155344d78d7b1d50c7587bd230fe' -or $run.conclusion -ne 'failure') {
-              throw 'Expected successful packaging'
+          if ($run.conclusion -ne 'success') { throw 'Expected successful packaging' }
+          $jobs = (gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:RUN_ID/jobs" | ConvertFrom-Json).jobs
+          if ($LASTEXITCODE -or $jobs.Count -ne 4) { throw 'Unexpected package job set' }
+          foreach ($hostLabel in 'windows-latest','ubuntu-24.04','ubuntu-24.04-arm','macos-26-intel') {
+            if (@($jobs | Where-Object { $_.name -eq "archive ($hostLabel)" -and $_.conclusion -eq 'success' }).Count -ne 1) {
+              throw "Missing successful $hostLabel package job"
             }
-            $jobs = (gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:RUN_ID/jobs" | ConvertFrom-Json).jobs
-            if ($LASTEXITCODE -or $jobs.Count -ne 5) { throw 'Unexpected package job set' }
-            foreach ($hostLabel in 'windows-latest','ubuntu-24.04','ubuntu-24.04-arm','macos-26-intel') {
-              if (@($jobs | Where-Object { $_.name -eq "archive ($hostLabel)" -and $_.conclusion -eq 'success' }).Count -ne 1) {
-                throw "Missing successful $hostLabel package job"
-              }
-            }
-            $missing = @($jobs | Where-Object { $_.name -eq 'archive (macos-15)' -and $_.conclusion -eq 'cancelled' -and $_.steps.Count -eq 0 })
-            if ($missing.Count -ne 1) { throw 'Expected an unallocated Apple silicon runner' }
           }
           gh run download $env:RUN_ID --name "okhema-$env:PLATFORM-$sha" --dir "$env:RUNNER_TEMP/incoming"
           if ($LASTEXITCODE) { throw 'Cannot download package' }
