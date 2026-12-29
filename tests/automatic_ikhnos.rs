@@ -62,6 +62,60 @@ fn checkpoint(w: &Path, job: &str, scope: &str) {
 }
 
 #[test]
+fn automatic_topic_can_point_to_a_later_amendment_without_copying_the_guide() {
+    let temp = tempfile::tempdir().unwrap();
+    run(temp.path(), &["init", "desk", "--apply"], true);
+    let root = temp.path().join("desk");
+    let project = root.join("Projects/shop");
+    fs::create_dir(&project).unwrap();
+    let status = project.join("STATUS.md");
+    fs::write(
+        &status,
+        "# Delivery\nPackaging for a satellite delivery needs approval.\nThe forklift needs oil.\nCorrection: put satellite packaging on hold pending review. [Proof](check.md)\nAsk about packaging for birthday gifts.",
+    )
+    .unwrap();
+    let args = [
+        START,
+        &["--topic", "What changed about satellite packaging?"],
+    ]
+    .concat();
+    let pickup = json(&root, &args);
+    let guide = &pickup["project_guides"][0];
+    assert!(guide["match_line"].is_null());
+    assert_eq!(guide["review_lines"], serde_json::json!([4, 2]));
+    assert!(!pickup.to_string().contains("pending review"));
+    assert_eq!(pickup["action_authorized"], false);
+
+    fs::write(status, "The new inventory list is ready.").unwrap();
+    let updated = json(&root, &args);
+    let current = &updated["project_guides"][0];
+    assert_ne!(current["sha256"], guide["sha256"]);
+    assert!(current["review_lines"].as_array().unwrap().is_empty());
+    run(&root, &["ikhnos", "automatic", "off"], true);
+    assert!(json(&root, &args).get("project_guides").is_none());
+}
+
+#[test]
+fn automatic_topic_separates_literal_history_from_live_review_lines() {
+    let temp = tempfile::tempdir().unwrap();
+    run(temp.path(), &["init", "desk", "--apply"], true);
+    let root = temp.path().join("desk");
+    let project = root.join("Projects/shop");
+    fs::create_dir(&project).unwrap();
+    fs::write(
+        project.join("STATUS.md"),
+        "## Superseded\nBadge printing approved.\n### Examples\nHold: badge printing archived.\n## Badge printing\nBadge printing needs review.\nHold: this requires a signature.\nCorrection: badge printing moved to Thursday.\nHold: server upgrades are blocked.",
+    )
+    .unwrap();
+    let pickup = json(&root, &[START, &["--topic", "badge printing"]].concat());
+    let guide = &pickup["project_guides"][0];
+    assert_eq!(guide["match_line"], 2);
+    assert_eq!(guide["review_lines"], serde_json::json!([7, 8, 6, 5]));
+    assert!(!pickup.to_string().contains("signature"));
+    assert_eq!(pickup["action_authorized"], false);
+}
+
+#[test]
 fn automatic_start_reuses_exact_evidence_and_never_falls_back_on_conflict() {
     let temp = tempfile::tempdir().unwrap();
     let dir = temp.path();

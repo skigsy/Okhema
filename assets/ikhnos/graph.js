@@ -3,16 +3,67 @@ const $ = id => document.getElementById(id);
 const graph = $("graph"), reader = $("reader"), settings = $("settings"), menu = $("menu");
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const value = id => Number($(id).value);
+const light = matchMedia("(prefers-color-scheme: light)");
+let theme;
+function updateTheme() {
+  const active = theme || (light.matches ? "light" : "dark");
+  document.documentElement.dataset.theme = active;
+  const label = active === "light" ? "Use dark theme" : "Use light theme";
+  $("theme").title = label;
+  $("theme").setAttribute("aria-label", label);
+}
+$("theme").onclick = () => {
+  theme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  updateTheme();
+};
+light.addEventListener("change", updateTheme);
+updateTheme();
+
+// Editorial captions for the two fictional examples. Only the articles'
+// declared links establish adjacency. Captions never make a note available.
+const roles = {earlier:"history", review:"history", hold:"hold", limit:"hold", blocked:"hold"};
+const captions = {
+  "order/count": "The count confirms how many badges are ready.",
+  "order/water": "The water test explains the choice of marker.",
+  "order/hold": "Printing still requires a signed proof.",
+  "order/draft": "The handoff records the IDs on the draft.",
+  "order/check": "The ID check compares the draft with the order.",
+  "order/review": "The reviewer asked for a recount before printing.",
+  "count/earlier": "The confirmed total replaces the earlier count.",
+  "count/expected": "The confirmed count sets the length of the ID list.",
+  "earlier/review": "The reviewer questioned the earlier count.",
+  "expected/draft": "Compare the required IDs with those on the draft.",
+  "draft/check": "The draft supplies the IDs for the check.",
+  "water/wax": "Wax pencil stayed legible after the test.",
+  "water/paper": "The paper labels smeared during the test.",
+  "water/wording": "The test records what happened to the labels.",
+  "paper/wording": "The original wording names the material.",
+  "wording/order": "The handoff describes the same water test.",
+  "manual/order": "The draft needs a manual check.",
+  "blocked/limit": "The printing restriction still applies while pickup is withheld."
+};
+function reason(a, b) {
+  const [from, to] = a.links.includes(b.id) ? [a, b] : [b, a];
+  if (["check", "manual"].includes(from.id) && ["dawn", "noon", "dusk"].includes(to.id)) {
+    return from.id === "check" ? "This verified order supports the ID check." : "This earlier order remains available for review.";
+  }
+  return captions[from.id + "/" + to.id] || (from === a ? "This note links to the record." : "This record links back to the note.");
+}
+const quantity = (n, noun) => n + " " + noun + (n === 1 ? "" : "s");
 const notes = [...reader.querySelectorAll("article")].map(article => {
   const button = document.createElement("button");
   button.className = "node";
   button.dataset.id = article.id;
   button.append(document.createElement("span"));
   const name = article.querySelector("h1").textContent;
+  const source = article.querySelector("small")?.textContent || "";
+  const kind = roles[article.id] || (article.querySelector(":scope > pre") && !source.includes(" · Line") ? "record" : "note");
+  button.dataset.kind = kind;
+  button.setAttribute("aria-keyshortcuts", "Shift+F10");
   button.firstChild.textContent = name;
   graph.append(button);
   const note = {
-    id: article.id, name, article, button,
+    id: article.id, name, article, button, kind, source,
     pos: article.dataset.pos.split(" ").map(Number),
     links: article.dataset.links.split(" ").filter(Boolean)
   };
@@ -27,7 +78,7 @@ const notes = [...reader.querySelectorAll("article")].map(article => {
   button.onfocus = () => {
     if (!button.matches(":focus-visible")) return;
     const bounds = button.firstChild.getBoundingClientRect();
-    if (bounds.left < 0 || bounds.right > frame.w || bounds.top < 42 || bounds.bottom > frame.h) {
+    if (bounds.left < 0 || bounds.right > frame.w || bounds.top < frame.top || bounds.bottom > frame.top + frame.h) {
       panX = -note.x * zoom;
       panY = -note.y * zoom;
       draw();
@@ -48,6 +99,10 @@ const matches = (n, text) => n.name.toLowerCase().includes(text.toLowerCase().tr
 
 function highlight(selected) {
   if (!selected && nodes.includes(current)) selected = current;
+  const detail = selected && current && adjacent(current, selected) ? reason(current, selected) :
+    selected ? selected.name + " · " + quantity(selected.degree, "visible link") : "Select a note to follow its links.";
+  $("hint").textContent = detail;
+  $("hint").title = detail;
   for (const n of nodes) {
     const near = selected && adjacent(n, selected);
     if (n === current) n.button.setAttribute("aria-current", "true");
@@ -68,10 +123,14 @@ function highlight(selected) {
 const frame = {spanX:1, spanY:1};
 function draw(chooseSides = false) {
   if (graph.hidden) return;
+  frame.top = graph.getBoundingClientRect().top;
   frame.w = graph.clientWidth;
   frame.h = graph.clientHeight;
   frame.sx = frame.w < innerWidth ? clamp((frame.w - 88) / frame.spanX, .15, 1) : 1;
-  frame.sy = frame.h < innerHeight ? clamp((frame.h - 108) / frame.spanY, .15, 1) : 1;
+  frame.sy = frame.h + frame.top + $("mapBar").offsetHeight < innerHeight - 1 ?
+    clamp((frame.h - 74) / frame.spanY, .15, 1) : 1;
+  const percentage = Math.round(zoom * 100) + "%";
+  if ($("scale").textContent !== percentage) $("scale").textContent = percentage;
   const scale = Math.sqrt(zoom);
   const radius = value("size") / 100 * scale;
   const stroke = 1.2 * value("thickness") / 100 * scale;
@@ -142,7 +201,8 @@ function layout() {
   resetSprings();
   const portrait = innerHeight > innerWidth;
   const w = Math.max(216, Math.min(innerWidth - 145, innerWidth * .79, 1150));
-  const h = Math.max(180, Math.min(innerHeight - 145, innerHeight * .76, 850));
+  const height = innerHeight - graph.getBoundingClientRect().top - $("mapBar").offsetHeight;
+  const h = Math.max(100, Math.min(height - 75, height * .84, 850));
   const scale = Math.min(w, h * 1.25) / 4.4;
   const center = value("center") * .00025, repel = value("repel") * .00021;
   const pull = value("pull") * .00055, length = scale * value("distance") / 100;
@@ -197,7 +257,7 @@ function layout() {
         }
       }
       if (innerWidth > 200) a.x = clamp(a.x, -innerWidth/2 + a.width/2 + 9, innerWidth/2 - a.width/2 - 9);
-      a.y = clamp(a.y, -innerHeight/2 + 53, innerHeight/2 - 44);
+      a.y = clamp(a.y, -height/2 + 32, height/2 - 32);
     }
   }
   frame.spanX = 2 * Math.max(1, ...nodes.map(n => Math.abs(n.x)));
@@ -239,7 +299,7 @@ function placeLabels(chooseSides) {
       let clear;
       n.side = sides.find(side => {
         const box = labelBox(n, side), {x,y,w,h} = box;
-        if (x-w < 6 || x+w > frame.w-6 || y-h < 42 || y+h > frame.h-4) return false;
+        if (x-w < 6 || x+w > frame.w-6 || y-h < 4 || y+h > frame.h-4) return false;
         if (coversDot(n, box, 0)) return false;
         clear ??= side;
         return !nodes.some(b => b !== n && overlaps(box, b.box)) &&
@@ -263,7 +323,7 @@ function prioritizeLabels() {
   const priority = n => n === active ? Infinity : n.degree;
   for (const n of [...nodes].sort((a,b) => priority(b) - priority(a))) {
     const outside = n.box.x - n.box.w < 0 || n.box.x + n.box.w > frame.w ||
-      n.box.y - n.box.h < 34 || n.box.y + n.box.h > frame.h;
+      n.box.y - n.box.h < 0 || n.box.y + n.box.h > frame.h;
     const crowded = (n !== active && shown.some(box => overlaps(n.box, box))) ||
       ((n !== active || n === current) && (coversDot(n, n.box, 0) || outside));
     n.button.classList.toggle("crowded", crowded);
@@ -293,9 +353,12 @@ function rebuild() {
     n.degree = linked.length;
     n.button.classList.toggle("hub", n.degree >= 4);
     n.padding = n.degree >= 4 ? 9 : 6;
-    n.button.setAttribute("aria-label", [n.name, ...linked.map(b => b.name)].join(", "));
+    n.button.setAttribute("aria-label", [n.name, n.kind, quantity(linked.length, "visible link"), ...linked.map(b => b.name)].join(", "));
     for (const other of nodes.filter(b => n.links.includes(b.id))) {
       const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      const kinds = [n.kind, other.kind];
+      if (kinds.includes("history")) line.setAttribute("class", "history");
+      else if (kinds.includes("hold")) line.setAttribute("class", "hold");
       const trace = document.createElementNS(line.namespaceURI, "path");
       trace.setAttribute("class", "trace");
       trace.setAttribute("pathLength", "1");
@@ -310,6 +373,8 @@ function rebuild() {
   }
   timePulses();
   $("empty").hidden = nodes.length > 0;
+  $("mapCount").textContent = quantity(nodes.length, "note") + " · " + quantity(edges.length, "link");
+  for (const label of $("key").children) label.hidden = !nodes.some(n => n.kind === label.dataset.kind);
   layout();
   highlight(null);
 }
@@ -384,7 +449,7 @@ function showPane(browse = false) {
   $("expand").setAttribute("aria-label", title);
   document.body.classList.toggle("split", !expanded);
   document.body.classList.toggle("expanded", expanded);
-  document.querySelector("header").hidden = graph.hidden = expanded;
+  document.querySelector("header").hidden = $("mapBar").hidden = graph.hidden = expanded;
   if (expanded) {
     resetSprings();
     cancelAnimationFrame(slideFrame);
@@ -411,12 +476,32 @@ function overview() {
   $("list").replaceChildren();
   $("linked").replaceChildren();
   document.body.classList.remove("split", "expanded");
-  document.querySelector("header").hidden = graph.hidden = false;
+  document.querySelector("header").hidden = $("mapBar").hidden = graph.hidden = false;
+  $("theme").hidden = $("filter").hidden = false;
   $("browse").hidden = $("gear").hidden = false;
   $("browse").setAttribute("aria-expanded", "false");
   $("back").hidden = !root;
   $("depthRow").hidden = !root;
-  $("location").textContent = root ? root.name : "";
+  $("location").textContent = root ? root.name : notes.find(available)?.name || "Notes";
+  $("scope").textContent = root ? "Local graph" : ({
+    corrected:"Correction preview", withdrawn:"Evidence withdrawn",
+    paused:"Materials paused", changed:"Original changed", review:"Pending review"
+  })[state] || "Offline example";
+}
+
+function noteRow(n, detail, prefix) {
+  const row = document.createElement("button");
+  row.dataset.note = n.id;
+  row.dataset.kind = n.kind;
+  const title = document.createElement("strong"), caption = document.createElement("span");
+  title.textContent = n.name;
+  caption.textContent = detail;
+  caption.id = prefix + "-" + n.id;
+  row.setAttribute("aria-label", n.name);
+  row.setAttribute("aria-describedby", caption.id);
+  row.append(title, caption);
+  row.onclick = () => openNote(n);
+  return row;
 }
 function renderList() {
   const list = $("list");
@@ -424,13 +509,11 @@ function renderList() {
   const items = notes.filter(n => available(n) && matches(n, $("find").value));
   items.sort((a,b) => a.name.localeCompare(b.name));
   for (const n of items) {
-    const row = document.createElement("button");
-    row.textContent = n.name;
-    row.dataset.note = n.id;
+    const row = noteRow(n, n.source || quantity(neighbors(n).length, "linked note"), "item");
     if (n === current) row.setAttribute("aria-current", "true");
-    row.onclick = () => openNote(n);
     list.append(row);
   }
+  $("available").textContent = quantity(items.length, "available note");
   $("noNotes").hidden = !!items.length;
 }
 function browseNotes() {
@@ -495,17 +578,16 @@ function openNote(n, fromHistory = false) {
   current = n;
   showPane();
   lightLinks(n);
+  const related = neighbors(n);
+  $("context").hidden = false;
+  $("context").dataset.kind = n.kind;
+  $("context").textContent = n.kind + " · " + quantity(related.length, "linked note");
   $("restriction").hidden = n.id === "hold" || n.id === "limit";
   for (const note of notes) note.article.hidden = note !== n;
   for (const e of n.article.querySelectorAll("[data-states]")) e.hidden = !eligible(e);
   for (const d of n.article.querySelectorAll("details")) d.open = false;
   $("linked").replaceChildren();
-  for (const other of neighbors(n)) {
-    const link = document.createElement("button");
-    link.textContent = other.name;
-    link.onclick = () => openNote(other);
-    $("linked").append(link);
-  }
+  for (const other of related) $("linked").append(noteRow(other, reason(n, other), "related"));
   $("related").hidden = !$("linked").childElementCount;
   reader.scrollTop = 0;
   const heading = n.article.querySelector("h1");
@@ -578,7 +660,7 @@ $("add").onclick = () => {
   query.placeholder = "Search notes";
   query.setAttribute("aria-label", "Group search");
   color.type = "color";
-  color.value = "#a88af9";
+  color.value = "#42b39a";
   color.setAttribute("aria-label", "Group color");
   remove.title = "Remove group";
   remove.textContent = "×";
@@ -587,7 +669,23 @@ $("add").onclick = () => {
   $("groups").append(row);
   query.focus();
 };
-$("gear").onclick = () => panel(settings.hidden);
+$("gear").onclick = event => {
+  panel(settings.hidden);
+  if (!settings.hidden && !event.detail) $("defaults").focus({preventScroll:true});
+};
+function searchGraph() {
+  panel(true);
+  $("search").closest("details").open = true;
+  $("search").focus();
+}
+$("filter").onclick = searchGraph;
+$("search").onkeydown = event => {
+  if (event.key === "Enter" && nodes.length) {
+    event.preventDefault();
+    panel(false);
+    nodes[0].button.focus({preventScroll:true});
+  }
+};
 $("defaults").onclick = () => {
   for (const input of settings.querySelectorAll("input")) {
     input.value = input.defaultValue;
@@ -598,7 +696,10 @@ $("defaults").onclick = () => {
   home();
   rebuild();
 };
-$("fit").onclick = () => {home(); layout(); panel(false);};
+$("fit").onclick = () => {home(); layout(); panel(false); $("gear").focus({preventScroll:true});};
+$("fitView").onclick = () => {home(); layout();};
+$("in").onclick = () => magnify(zoom * 1.25, frame.w/2, frame.h/2);
+$("out").onclick = () => magnify(zoom * .8, frame.w/2, frame.h/2);
 settings.oninput = ({target}) => {
   if (target.closest("#groups")) colors();
   else if (["search","orphans","depth"].includes(target.id)) {home(); rebuild();}
@@ -626,7 +727,7 @@ graph.oncontextmenu = event => {
   if (!n) return;
   event.preventDefault();
   cancelDrag();
-  showMenu(n, event.clientX || n.cx, event.clientY || n.cy);
+  showMenu(n, event.clientX || n.cx, event.clientY || n.cy + frame.top);
 };
 document.addEventListener("pointerdown", event => {
   if (!event.target.closest("#settings,#gear,#menu")) panel(false);
@@ -668,7 +769,7 @@ function magnify(scale, x, y, moveX = 0, moveY = 0) {
 graph.addEventListener("wheel", event => {
   event.preventDefault();
   const delta = event.deltaY * (event.deltaMode === 1 ? 16 : 1);
-  magnify(zoom * Math.exp(-delta * .0017), event.clientX, event.clientY);
+  magnify(zoom * Math.exp(-delta * .0017), event.clientX, event.clientY - frame.top);
 }, {passive:false});
 const pointers = new Map();
 let drag;
@@ -853,7 +954,7 @@ graph.onpointermove = event => {
     const start = pinch();
     pointers.set(event.pointerId,{x,y});
     const end = pinch();
-    magnify(zoom * end.distance / Math.max(start.distance, 1), end.x, end.y, end.x - start.x, end.y - start.y);
+    magnify(zoom * end.distance / Math.max(start.distance, 1), end.x, end.y - frame.top, end.x - start.x, end.y - start.y);
     return;
   }
   if (!drag.moved && Math.hypot(x - drag.x, y - drag.y) < 5) return;
@@ -908,6 +1009,11 @@ document.addEventListener("keydown", event => {
     return;
   }
   if (expanded || event.ctrlKey || event.metaKey || event.altKey || event.target.matches("input")) return;
+  if (key === "F10" && event.shiftKey && graph.contains(event.target)) {
+    const n = nodeAt(event.target);
+    if (n) {event.preventDefault(); showMenu(n, n.cx, n.cy + frame.top);}
+    return;
+  }
   const direction = {ArrowUp:[0,1],ArrowDown:[0,-1],ArrowLeft:[1,0],ArrowRight:[-1,0]}[key];
   if (direction) {
     if (dock.contains(event.target)) return;
@@ -916,11 +1022,8 @@ document.addEventListener("keydown", event => {
   } else if (["+", "=", "-"].includes(key)) {
     magnify(zoom * (key === "-" ? .8 : 1.25),frame.w/2,frame.h/2);
   } else if (key === "0") {home(); layout();}
-  else if (key === "/") {
-    panel(true);
-    $("search").closest("details").open = true;
-    $("search").focus();
-  } else return;
+  else if (key === "/") searchGraph();
+  else return;
   event.preventDefault();
 });
 window.addEventListener("resize", () => {

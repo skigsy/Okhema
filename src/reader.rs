@@ -46,6 +46,7 @@ pub enum Command {
 }
 
 use std::{collections::BTreeMap, io::Read};
+mod related;
 mod render;
 
 const PAGE: usize = 30;
@@ -196,7 +197,17 @@ pub(crate) fn project_guides(
                 .position(|text| text.to_lowercase().contains(&query))
                 .map(|i| i + 1)
         });
-        guides.push(serde_json::json!({"source":source,"sha256":digest,"match_line":line}));
+        // Related passages are review pointers into this exact revision. Keep
+        // the original literal match separate, and never copy guide text out.
+        let review = topic
+            .map(|q| related::leads(&body, q, line))
+            .unwrap_or_default();
+        guides.push(serde_json::json!({
+            "source": source,
+            "sha256": digest,
+            "match_line": line,
+            "review_lines": review,
+        }));
     }
     Ok(guides)
 }

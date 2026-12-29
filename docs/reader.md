@@ -10,9 +10,18 @@ A timeline puts decisions, corrections and the original notes together. Follow e
 
 In a private Solo workspace with [automatic pickup](memory.md#automatic-pickup) enabled, the [agent startup command](ikhnos.md#start-a-private-session) looks for three guides in the specified project folder. It checks `AGENTS.md`, `STATUS.md` and `README.md` without scanning subfolders. This feature requires a build from the current source. The 1.1.0 downloads support the timeline and history below.
 
-Each available guide appears in `project_guides` with its path and SHA-256. With `--topic`, `match_line` points to the first line containing that phrase, ignoring case. Open the original to read the full instructions. Missing guides are skipped. An unsafe or linked path blocks the read. To read other notes together, select them explicitly in the timeline.
+You can pick up a decision even when a later note changes the wording. Ask about a topic and Ikhnos points to the original line and nearby or related passages worth checking. Holds and exceptions get priority, with room for a later correction.
+
+Each entry in `project_guides` identifies the file and its SHA-256. The returned line numbers refer to that exact revision.
+
+- `match_line` is the first case-insensitive occurrence of the phrase, including literal text in examples or markup.
+- `review_lines` contains up to four additional leads. It can connect a heading to a dated update, preserve identifiers and keep measurements together. Weak matches can return an empty list.
+
+Open the source before acting. Check who made the decision, what exceptions remain and whether the file still matches. The result contains pointers only. Missing guides are skipped. Unsafe or linked paths block the read.
 
 ## Open the timeline
+
+In a build from current source, **Review first** gathers holds, exceptions and records with missing evidence. **Decisions and changes** keeps a decision beside its written reason and effective date. Follow a correction in either direction or select a quoted line to read it in context. Each section appears only when there’s something to show.
 
 From an initialized workspace, substitute the scope and note names that you have permission to read. Use the actual spelling of the folders on disk.
 
