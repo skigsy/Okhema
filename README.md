@@ -125,7 +125,7 @@ Give your agent one request.
 
 > Set up https://github.com/skigsy/Okhema for me. Reuse my existing workspace and settings if I have one. Otherwise, install the latest release and create a private Solo workspace. Verify that a fresh session can pick up the work.
 
-[Okhema 1.2.0](INSTALL.md#packaged-downloads) includes the offline memory map and automatic pickup. On Apple silicon, [build from source](INSTALL.md#build-from-source).
+[Okhema 1.3.0](INSTALL.md#packaged-downloads) adds decision trails and recurring choices to the offline map. On Apple silicon, [build from source](INSTALL.md#build-from-source).
 
 [Setup guide](INSTALL.md) · [All guides](docs/guides.md)
 
