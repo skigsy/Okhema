@@ -253,7 +253,8 @@ pub(super) fn start(db: &mut Connection, root: &Path, args: Start) -> Result<()>
         &scope,
         args.topic.as_deref(),
         args.journal.as_deref(),
-        suggest.then_some(today.as_str()),
+        &today,
+        suggest,
     )?;
     tx.commit()?;
     println!(

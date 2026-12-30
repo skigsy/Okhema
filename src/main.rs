@@ -16,6 +16,7 @@ mod automation;
 mod blueprint;
 #[path = "Core/Evidence/contracts.rs"]
 mod contracts;
+mod direction;
 #[path = "Core/Work Lifecycle/dispatch.rs"]
 mod dispatch;
 #[path = "Core/Work Lifecycle/effects.rs"]

@@ -54,7 +54,9 @@ pub enum Command {
 use std::{collections::BTreeMap, io::Read};
 mod decisions;
 pub(crate) use decisions::handoff_trails;
+mod focus;
 mod graph;
+mod guidance;
 mod related;
 mod render;
 
@@ -87,6 +89,8 @@ struct Entry {
     revisions: Vec<Revision>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     landmarks: Vec<Landmark>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    direction: Option<serde_json::Value>,
 }
 
 #[derive(Serialize)]
@@ -187,7 +191,8 @@ pub(crate) fn project_guides(
     scope: &str,
     topic: Option<&str>,
     journal: Option<&str>,
-    pattern_date: Option<&str>,
+    today: &str,
+    suggest: bool,
 ) -> Result<(Vec<serde_json::Value>, Vec<serde_json::Value>)> {
     let mut guides = Vec::new();
     let mut evidence = Vec::new();
@@ -221,14 +226,23 @@ pub(crate) fn project_guides(
         } else {
             serde_json::json!({"review_lines":[]})
         };
+        if let Some(direction) = focus::analyze(today, &body) {
+            guide["direction"] = focus::pointers(&direction);
+        }
+        if let Some(advice) = guidance::guidance(scope, &body, &source) {
+            // Keep even explicit reminders inside the guide. The agent must
+            // check this revision, including the directive, before reading it.
+            guide["local_guidance"] = serde_json::json!({
+                "line":advice["line"], "guide_sha256":advice["guide_sha256"],
+                "action_authorized":false
+            });
+        }
         guide["source"] = source.into();
         guide["sha256"] = digest.into();
         guide["match_line"] = line.into();
         guides.push(guide);
     }
-    let patterns = if let Some(today) = pattern_date
-        && topic.is_some()
-    {
+    let patterns = if suggest && topic.is_some() {
         decisions::recurring(today, scope, &guides, &evidence)
     } else {
         vec![]
@@ -418,6 +432,7 @@ fn jobs(db: &Connection, root: &Path, filter: Filter, page: &mut Edition) -> Res
             body,
             revisions,
             landmarks: vec![],
+            direction: None,
             freshness,
             owner: Some(row.get(2)?),
             state: row.get(3)?,
@@ -477,6 +492,7 @@ fn add_notes(db: &Connection, root: &Path, page: &mut Edition, notes: Vec<String
             body: Some(body),
             revisions: vec![],
             landmarks: vec![],
+            direction: None,
         });
     }
     Ok(())
@@ -672,6 +688,9 @@ fn edition(db: &Connection, root: &Path, command: Command) -> Result<(Edition, b
             ensure!(focus.as_deref() != Some(""), "give a nonempty phrase");
             for entry in &mut page.entries {
                 mark(entry, focus.as_deref());
+                if let Some(body) = &entry.body {
+                    entry.direction = focus::analyze(&page.generated_utc[..10], body);
+                }
             }
             connect_entries(&mut page);
             (json, html)

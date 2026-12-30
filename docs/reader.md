@@ -19,6 +19,26 @@ Each entry in `project_guides` identifies the file and its SHA-256. The returned
 
 Open the source before acting. Check who made the decision, what exceptions remain and whether the file still matches. The result contains pointers only. Missing guides are skipped. Unsafe or linked paths block the read.
 
+## Current priorities
+
+**Start with what still applies.** In the offline map, choose **Decisions**. The timeline also has a **Priorities and follow-ups** section with links to the original text. Each source stands on its own. Two projects can have different goals, and a newer file cannot silently override another.
+
+Write `Goal:`, `Priority:` or `Owner direction:` on its own line. Keep the statement short and explicit. An optional leading date or dated heading uses UTC `YYYY-MM-DD`. The reader checks written dates, never file order alone.
+
+- To replace an earlier line in the same note, write `Correction: replaces L2 with …` using its actual one-based line number and the replacement wording. `Withdrawn: L2` retires it. Keep references up to date when editing.
+- `Follow-up:`, `Next:` and unchecked boxes flag possible open work. Use `Completed: L2` or a matching checked item to record completion. No task is assigned.
+- Competing goals, future dates, unclear references and exceptions can require review. The reader limits each source to 64 direction records and 512 bytes per line. Check incomplete readings against the original.
+
+The selected source's `direction` in `reader view --json` groups `current`, `earlier`, `review` and `follow_ups`. Automatic startup includes only line references under each guide's `direction`. An empty result says nothing about material outside the selection.
+
+## Project reminders
+
+**Keep a project-specific check close to its instructions.** Ask your agent to add a short reviewed reminder to the project's `AGENTS.md`. Private Solo startup points to line one only while the exact project path and the rest of the guide still match. Review the new instructions before renewing a stale reminder.
+
+For the agent, place `Local guidance [PROJECT / SHA256]: REMINDER` on the first line. Use the exact project path supplied to `ikhnos start`. Hash the remaining UTF-8 guide after converting CRLF to LF, including its final newline if present. Use lowercase hexadecimal. Keep the reminder under 241 characters, starting with a letter. Use letters, digits, spaces, commas, hyphens and an optional final period. Keep the rest of the guide nonempty and omit duplicate markers.
+
+The inner hash excludes the reminder itself. Verify the whole file against `project_guides[].sha256` before following `local_guidance.line`. A digest checks consistency. It cannot establish who approved a change. The reminder grants no access.
+
 ## Decision trails
 
 **Open Decisions in the [offline map](#memory-map) to see what changed and why.** Select a record to read its explanation, follow an earlier choice or jump to a cited line. A written date comes from the note. A source date comes from the file or handoff. Check the full passage before deciding what still applies.
@@ -49,6 +69,12 @@ Parsing recognizes explicit English phrases. A note can supply up to 64 records 
 Repeated text alone counts once. Reversed choices, qualifications or an unresolved correction can suppress suggestions. Only explicitly selected project notes contribute patterns in a map. Handoffs and repeated keywords alone cannot establish a preference.
 
 A private topic lookup checks only the current project. With automatic review active, `observed_patterns` points to matching evidence without returning guide text. Pausing the profile or having an existing confirmed preference for the project and app suppresses those suggestions. Reading a pattern never writes to the [profile](profile.md), grants permission or changes an app setting.
+
+## Choices in context
+
+**Sometimes a preference depends on the project.** Select notes across projects in the map, then open **Decisions** and look under **Across notes**. Directly reversed tradeoffs appear together. Shared subject headings can connect different decisions even when the choices have little in common. Open both sources to see the conditions behind them.
+
+In the map JSON, a pattern's `comparison` distinguishes `contrast` and `recurring_subject`. These suggestions use active decisions and preferences from separate projects. They never settle a conflict or write to the profile.
 
 ## Memory map
 

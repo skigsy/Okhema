@@ -85,6 +85,7 @@ fn scan<'a>(
     entry: usize,
     index: &mut Index,
     rows: &BTreeMap<usize, &'a Value>,
+    direction: &BTreeMap<usize, (&str, &'a Value)>,
 ) -> Vec<Note<'a>> {
     let mut notes = Vec::new();
     let mut review = VecDeque::new();
@@ -125,6 +126,13 @@ fn scan<'a>(
         // The analyzer recognizes dated records and explicit references. Keep
         // ordinary labels (including long lines) in the existing map as well.
         let (label, priority) = match label {
+            _ if direction.contains_key(&line) => {
+                let (status, row) = direction[&line];
+                (
+                    row["kind"].as_str().unwrap_or("direction"),
+                    status == "Review first",
+                )
+            }
             "Hold" | "Blocked" | "Restriction" | "Withdrawn" | "Exception" | "Correction" => {
                 (label, true)
             }
@@ -318,6 +326,7 @@ fn patterns(
     let mut suggestions = Vec::new();
     for (i, pattern) in crate::patterns::patterns(today, &input)
         .into_iter()
+        .chain(crate::patterns::comparisons(today, &input))
         .take(TOPICS)
         .enumerate()
     {
@@ -339,11 +348,25 @@ fn patterns(
                 ));
             }
         }
+        let (title, explanation) = match pattern["kind"].as_str() {
+            Some("contrast") => (
+                &pattern["label"],
+                "The projects favor different options. Compare their constraints before carrying a preference across.",
+            ),
+            Some("recurring_subject") => (
+                &pattern["label"],
+                "This subject comes up in multiple projects. Check what each one decided.",
+            ),
+            _ => (
+                &pattern["text"],
+                "These notes describe similar choices. Check the examples before treating this as a preference. It grants no permission.",
+            ),
+        };
         suggestions.push(json!({
-            "id":id, "kind":"pattern", "title":pattern["text"], "status":"Unconfirmed",
+            "id":id, "kind":"pattern", "comparison":pattern["kind"], "title":title, "status":"Unconfirmed",
             "project":"", "date":"", "source":"", "confirmed":false, "action_authorized":false,
             "evidence":pattern["evidence"],
-            "text":"These notes describe similar choices. Check the examples before treating this as a preference. It grants no permission."
+            "text":explanation
         }));
     }
     nodes.extend(suggestions);
@@ -392,7 +415,10 @@ pub(super) fn build(pages: &[Edition]) -> Value {
                 .iter()
                 .filter_map(|r| Some((r["line"].as_u64()? as usize, r)))
                 .collect();
-            let notes = scan(body, project, entry, &mut index, &rows);
+            let direction = focus::rows(record)
+                .map(|(status, line, row)| (line, (status, row)))
+                .collect();
+            let notes = scan(body, project, entry, &mut index, &rows, &direction);
             for note in &notes {
                 let line = note.line;
                 let note_id = format!("note-{entry}-{line}");
@@ -421,6 +447,25 @@ pub(super) fn build(pages: &[Edition]) -> Value {
                 if let Some(row) = rows.get(&line) {
                     node["insight"] = (*row).clone();
                     trail(entry, row, &notes, &mut edges);
+                }
+                if let Some((status, row)) = direction.get(&line) {
+                    node["direction"] = (*row).clone();
+                    node["status"] = json!(status);
+                    if let Some(prior) = row["prior"].as_u64()
+                        && notes.iter().any(|n| n.line as u64 == prior)
+                        && !edges.iter().rev().take(8).any(|e| {
+                            e["from"] == note_id && e["to"] == format!("note-{entry}-{prior}")
+                        })
+                    {
+                        edges.push(edge(
+                            &note_id,
+                            &format!("note-{entry}-{prior}"),
+                            "refers to",
+                            &format!(
+                                "Line {line} refers to the earlier direction on line {prior}."
+                            ),
+                        ));
+                    }
                 }
                 nodes.push(node);
                 let why = format!(

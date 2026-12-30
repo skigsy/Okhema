@@ -62,6 +62,78 @@ fn checkpoint(w: &Path, job: &str, scope: &str) {
 }
 
 #[test]
+fn current_plan_and_reviewed_guidance_are_scoped_pointers() {
+    let temp = tempfile::tempdir().unwrap();
+    run(temp.path(), &["init", "desk", "--apply"], true);
+    let root = temp.path().join("desk");
+    let project = root.join("Projects/shop");
+    fs::create_dir(&project).unwrap();
+    let file = project.join("AGENTS.md");
+    let directive = "Local guidance [Projects/shop / 6f4a9b37f07eb69338cabe07e5570b00dc569ba33e4b5c8aa8fe76779d1ed3f2]: Check batch size.";
+    fs::write(
+        &file,
+        format!("{directive}\r\n# Tea\r\nRead the packing holds.\r\n"),
+    )
+    .unwrap();
+    fs::write(project.join("STATUS.md"), "Goal: Pack chamomile.\nCorrection: replaces L1 with pack peppermint.\nFollow-up: Inspect the cartons.\n").unwrap();
+    let result = json(&root, START);
+    let guides = &result["project_guides"];
+    assert_eq!(guides[0]["local_guidance"]["line"], 1);
+    let plan = &guides[1]["direction"];
+    assert_eq!(plan["current"][0]["prior"], 1);
+    assert_eq!(plan["earlier"][0]["changed_by"], 2);
+    assert_eq!(plan["follow_ups"][0]["line"], 3);
+    for word in [
+        "peppermint",
+        "chamomile",
+        "cartons",
+        "batch size",
+        "packing holds",
+    ] {
+        assert!(!result.to_string().contains(word));
+    }
+    fs::write(file, format!("{directive}\n# Tea\nChanged.\n")).unwrap();
+    assert!(
+        json(&root, START)["project_guides"][0]
+            .get("local_guidance")
+            .is_none()
+    );
+    let view = [
+        "reader",
+        "view",
+        "Projects/shop",
+        "--notes-only",
+        "--note",
+        "STATUS.md",
+    ];
+    let html = run(&root, &[&view[..], &["--html"]].concat(), true);
+    assert!(
+        html.contains("Priorities and follow-ups")
+            && html.contains("href=\"#p-0-2\"")
+            && html.contains("id=\"p-0-2\"")
+    );
+    let map = json(&root, &[&view[..], &["--map", "--json"]].concat());
+    let nodes = map["nodes"].as_array().unwrap();
+    assert!(
+        nodes
+            .iter()
+            .any(|n| n["status"] == "Current in this source" && n["direction"]["prior"] == 1)
+    );
+    assert!(
+        nodes
+            .iter()
+            .any(|n| n["status"] == "Possible follow-up" && n["line"] == 3)
+    );
+    assert!(
+        map["edges"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|e| e["from"] == "note-0-2" && e["to"] == "note-0-1")
+    );
+}
+
+#[test]
 fn automatic_topic_can_point_to_a_later_amendment_without_copying_the_guide() {
     let temp = tempfile::tempdir().unwrap();
     run(temp.path(), &["init", "desk", "--apply"], true);

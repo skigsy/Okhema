@@ -229,7 +229,9 @@ fn label(name: &str) -> Option<&'static str> {
     Some(match name.to_ascii_lowercase().as_str() {
         "decision" => "decision",
         "preference" => "preference",
-        "goal" => "goal",
+        "goal" | "current goal" => "goal",
+        "priority" | "current priority" => "priority",
+        "owner direction" | "current direction" => "direction",
         "observation" => "observation",
         "correction" => "correction",
         "withdrawn" | "withdrawal" => "withdrawn",
@@ -421,7 +423,16 @@ pub(crate) fn analyze(body: &str) -> Vec<Value> {
         if matches!(kind, "correction" | "exception" | "withdrawn" | "hold") {
             if let Some(n) = reference(kind, value)
                 && let Some(target) = rows.iter_mut().find(|r| {
-                    r.line == n && matches!(r.kind, "decision" | "preference" | "correction")
+                    r.line == n
+                        && matches!(
+                            r.kind,
+                            "decision"
+                                | "preference"
+                                | "correction"
+                                | "goal"
+                                | "priority"
+                                | "direction"
+                        )
                 })
             {
                 target.active = false;

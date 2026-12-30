@@ -41,6 +41,9 @@ pub(super) fn text(page: &Edition) -> String {
             )
             .unwrap();
         }
+        for (status, line, _) in focus::rows(e) {
+            writeln!(out, "  {status} · line {line}").unwrap();
+        }
         for point in &e.landmarks {
             writeln!(out, "  {} · line {}", point.kind, point.line).unwrap();
         }
@@ -292,6 +295,9 @@ fn body_html(out: &mut String, page: &Edition, i: usize, body: &str) {
             links.insert(n, if change(link) { "Change" } else { "Connection" });
         }
     }
+    for (status, line, _) in focus::rows(e) {
+        links.entry(line).or_insert(status);
+    }
     out.push_str("<pre>");
     for (n, line) in body.lines().enumerate() {
         let number = n + 1;
@@ -400,8 +406,21 @@ pub(super) fn html(page: &Edition) -> String {
         )
         .unwrap();
     }
+    let mut direction = String::new();
+    for (i, entry) in page.entries.iter().enumerate() {
+        for (status, line, row) in focus::rows(entry) {
+            let text = escape(row["text"].as_str().unwrap_or_default());
+            writeln!(direction, r##"<div class="row"><a href="#p-{i}-{line}">{status} · {} · Line {line}</a><p class="quote">{text}</p></div>"##,escape(title(entry))).unwrap();
+        }
+    }
     let sections = [
         ("review", "Review first", &guide.review, ""),
+        (
+            "direction",
+            "Priorities and follow-ups",
+            &direction,
+            "Read each source separately. A possible follow-up is a lead to check, never a task assignment.",
+        ),
         (
             "decisions",
             "Decisions and changes",
@@ -493,6 +512,7 @@ mod tests {
                 revisions: Vec::new(),
                 body: source.map(str::to_owned),
                 landmarks: Vec::new(),
+                direction: None,
             };
             mark(&mut e, Some("change"));
             page.entries.push(e);

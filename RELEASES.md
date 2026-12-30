@@ -1,3 +1,15 @@
+# Okhema 1.4.0 · Keep the current plan in sight · schema 13
+
+**See what still applies.** Ikhnos separates current priorities from earlier plans, disputed changes and possible follow-ups. Open Decisions on the offline map or follow the links in the timeline to check the original lines.
+
+- Compare different choices across projects and find subjects that keep coming up in your selected notes. Each comparison links to its evidence and leaves confirmed preferences alone.
+- Private Solo pickup points to a project's written priorities, changes and open questions. An optional workflow reminder retires when the rest of its guide changes. [Learn how the reader works](docs/reader.md#current-priorities).
+- The reader uses explicit labels and references. Check for changes in other sources. A reading suggestion never grants permission or creates a task.
+
+**Updating from 1.3.0.** Schema 13 and the workspace layout stay the same. No migration, model or new dependency is needed. Existing settings and exclusions carry forward. Read [UPDATE.md](UPDATE.md) and preview the updated instructions with `update-plan`. Managed workspaces keep their own update process.
+
+**Verify and roll back.** Check the source revision and executable SHA-256 against the release receipt. Run `release`, `doctor` and `ikhnos automatic status`. Follow a changed priority to both lines in a private reading copy. For rollback, stop writers, preserve newer work and verify the previous executable with its matching backup in a separate folder. Rebuild offline copies from approved sources.
+
 # Okhema 1.3.0 · Remember why you chose it · schema 13
 
 **Follow a decision back to the reason behind it.** Open Decisions in the offline Ikhnos map. Read the original choice, its purpose and any reported outcome. Follow a correction back to the line it replaced. Inspect the same evidence in `reader view --map --json`.

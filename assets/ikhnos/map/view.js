@@ -15,8 +15,12 @@
   const recent = (a,b) => (b.date || '').localeCompare(a.date || '') || alpha(a,b);
   const isProject = n => n.kind === 'project';
   const isPattern = n => n.kind === 'pattern';
-  const isDecision = n => isPattern(n) || n.insight || n.status === 'Review first';
-  const writtenDate = n => n.insight?.date || n.date;
+  const headline = n => n.comparison === 'contrast' ? 'Different choices' :
+    n.comparison === 'recurring_subject' ? 'Shared subject' : isPattern(n) ? 'Possible pattern' : plain(n.kind);
+  const isDecision = n => isPattern(n) || n.direction || n.insight || n.status === 'Review first';
+  const section = n => n.status === 'Review first' ? 0 : n.status === 'Current in this source' ? 1 :
+    n.status === 'Possible follow-up' ? 2 : isPattern(n) ? 3 : n.status === 'Earlier in this source' ? 5 : 4;
+  const writtenDate = n => n.direction?.date || n.insight?.date || n.date;
   const code = n => n.project || (isProject(n) ? n.id.slice(8) : '');
   const join = (...values) => values.filter(Boolean).join(' · ');
   const format = (date, options = {year:'numeric',month:'short',day:'numeric'}) =>
@@ -128,8 +132,7 @@
     const rank = n => Number(n.title.toLowerCase().includes(query)) +
       (project && code(n) === project ? (isProject(n) ? 4 : 2) : 0);
     rows.sort((a,b) => mode === 'decisions' ?
-      Number(isPattern(b))-Number(isPattern(a)) ||
-      Number(b.status === 'Review first')-Number(a.status === 'Review first') ||
+      section(a) - section(b) ||
       writtenDate(b).localeCompare(writtenDate(a)) || (b.line||0)-(a.line||0) || alpha(a,b) :
       mode === 'timeline' ? recent(a,b) :
       rank(b)-rank(a) || (across && b.scope.size-a.scope.size) ||
@@ -144,8 +147,8 @@
     let previous = '';
     for (const n of rows) {
       const group = mode === 'timeline' ? format(n.date,{month:'long',year:'numeric'}) :
-        mode === 'decisions' ? (isPattern(n) ? 'Possible patterns' :
-          n.status === 'Review first' ? 'Review first' : 'Choices and context') :
+        mode === 'decisions' ? ['Review first','Current in each source','Possible follow-ups',
+          'Across notes','Choices and context','Earlier in each source'][section(n)] :
         (!query && !across && !kind && mode === 'browse') ? (isProject(n) ? 'Projects' : 'Records') : '';
       if (group && previous !== group) frag.append(el('div','group',group));
       previous = group;
@@ -263,6 +266,10 @@
       return;
     }
     const row = n.insight;
+    if (n.direction?.prior && n.direction.prior !== row?.prior)
+      box.append(passage(n.entry,n.direction.prior,'Earlier line'));
+    if (n.direction?.changed_by)
+      box.append(passage(n.entry,n.direction.changed_by,'Later update'));
     if (!row) return;
     if (row.heading) box.append(el('div','info',row.heading));
     if (row.prior) {
@@ -294,9 +301,9 @@
   function details(n) {
     const box = $('detail');
     box.dataset.kind = n.kind;
-    const date = n.insight?.date ? 'Written '+format(n.insight.date) :
+    const date = n.direction?.date || n.insight?.date ? 'Written '+format(writtenDate(n)) :
       n.date ? 'Source date '+format(n.date) : '';
-    box.replaceChildren(el('div','meta',join(isPattern(n) ? 'Possible pattern' : n.kind,date)),el('h1','',n.title));
+    box.replaceChildren(el('div','meta',join(headline(n),date)),el('h1','',n.title));
     const context = !isProject(n) && code(n) ? projectName(code(n)) : '';
     const status = n.insight?.active === false && ['decision','preference'].includes(n.kind)
       ? 'Review in context' : plain(n.status);
@@ -375,7 +382,7 @@
       b.style.left = px+'%';
       b.style.top = py+'%';
       b.style.width = Math.min(i ? 180 : 205,w*(compact ? .42 : .285))+'px';
-      b.append(el('span','type',isPattern(n) ? 'Possible pattern' : n.kind),el('span','name',n.title));
+      b.append(el('span','type',headline(n)),el('span','name',n.title));
       if (!i) {
         b.title = 'Read '+n.title;
         b.onclick = () => {
