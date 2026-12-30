@@ -55,6 +55,7 @@ use std::{collections::BTreeMap, io::Read};
 mod decisions;
 pub(crate) use decisions::handoff_trails;
 mod focus;
+pub(crate) use focus::matched_topics;
 mod graph;
 mod guidance;
 mod related;
@@ -228,6 +229,10 @@ pub(crate) fn project_guides(
         };
         if let Some(direction) = focus::analyze(today, &body) {
             guide["direction"] = focus::pointers(&direction);
+            if let Some(query) = topic {
+                guide["direction"]["matching_lines"] =
+                    serde_json::json!(focus::relevant(&direction, query));
+            }
         }
         if let Some(advice) = guidance::guidance(scope, &body, &source) {
             // Keep even explicit reminders inside the guide. The agent must

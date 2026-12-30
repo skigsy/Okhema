@@ -10,7 +10,7 @@ Choose an app for each project preference. You can see the source, make a correc
 
 **New private Solo workspaces in Okhema 1.2.0 and later** default to [automatic pickup](memory.md#automatic-pickup) and immediate offline review of approved examples. Existing workspaces keep their previous settings.
 
-Check `okhema profile status` first. `automatic_active: true` with `provider: rules` means immediate local review is active. The [agent startup command](ikhnos.md#start-a-private-session) returns applicable confirmed preferences for the exact project and app. Single-topic preview covers general preferences only.
+Check `okhema profile status` first. `automatic_active: true` with `provider: rules` means immediate local review is active. The [agent startup command](ikhnos.md#start-a-private-session) returns applicable confirmed preferences for the exact project and app. Use `--topic` at startup to highlight matching topics while retaining each applicable exception. Use `--skip-preferences` to omit profile advice for one request. Single-topic preview covers general preferences only.
 
 ## Make it yours
 

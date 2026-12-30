@@ -1,3 +1,13 @@
+# Okhema 1.5.0 · Follow the thread · schema 13
+
+**Keep your place in the map.** The browser and the map now share one navigation trail. Reload restores the selected record and reading view. Long labels have more room, short screens keep the results reachable, and resizing preserves zoom. Smaller groups on wide screens show how records connect. Pins remain local to the open page.
+
+**Find the guidance that fits the task.** Private startup highlights matching topics among the preferences already approved for the project, app and activity. It points to relevant lines among current goals and corrections. Exceptions stay attached. Use `--skip-preferences` to leave current profile advice and observed patterns out of a request. [See the reader guide](docs/ikhnos.md#start-a-private-session).
+
+**Updating from 1.4.0.** Schema 13 is unchanged. No data migration, new dependency or model is required. Keep your existing permissions and opt-outs. Read [UPDATE.md](UPDATE.md) and preview changes with `update-plan`. Rebuild offline maps from approved sources to get the new controls. Managed workspaces follow their own deployment procedure.
+
+**Verify and roll back.** Compare the executable SHA-256 and source revision with the package receipt. Run `release`, `doctor` and `ikhnos automatic status`. Check a saved preference and a source link. To roll back, stop writers, preserve newer work and verify 1.4.0 with its matching backup in a separate folder. Recheck exclusions and withdrawals before resuming.
+
 # Okhema 1.4.0 · Keep the current plan in sight · schema 13
 
 **See what still applies.** Ikhnos separates current priorities from earlier plans, disputed changes and possible follow-ups. Open Decisions on the offline map or follow the links in the timeline to check the original lines.

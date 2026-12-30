@@ -471,10 +471,14 @@ pub(crate) fn preferences(
     app: &str,
     context: Option<&str>,
     condition: Option<&str>,
+    skip: bool,
 ) -> Result<(Vec<Value>, bool)> {
     identifier(app)?;
     for name in context.into_iter().chain(condition) {
         identifier(name)?;
+    }
+    if skip {
+        return Ok((vec![], false));
     }
     let Some(mut store) = Store::open(root, false)? else {
         return Ok((vec![], true));

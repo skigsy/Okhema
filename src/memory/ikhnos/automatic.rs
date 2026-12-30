@@ -29,6 +29,9 @@ pub struct Start {
     /// Actual condition. Omit when unknown to withhold advice with exceptions.
     #[arg(long, requires = "context")]
     condition: Option<String>,
+    /// Withhold today's profile and observed patterns, for example when reviewing older work
+    #[arg(long)]
+    skip_preferences: bool,
     /// Look for this subject within the same project
     #[arg(long)]
     topic: Option<String>,
@@ -246,7 +249,10 @@ pub(super) fn start(db: &mut Connection, root: &Path, args: Start) -> Result<()>
         &args.app,
         args.context.as_deref(),
         args.condition.as_deref(),
+        args.skip_preferences,
     )?;
+    let matched_topics =
+        reader::matched_topics(&preferences, args.topic.as_deref().unwrap_or_default());
     let today: String = tx.query_row("SELECT date('now')", [], |row| row.get(0))?;
     let (guides, observed) = reader::project_guides(
         root,
@@ -261,7 +267,7 @@ pub(super) fn start(db: &mut Connection, root: &Path, args: Start) -> Result<()>
         "{}",
         json!({"enabled":true, "scope":scope, "project_guides":guides, "evidence":evidence,
         "observed_patterns":observed,
-        "preferences":preferences, "action_authorized":false})
+        "matched_topics":matched_topics,"preferences":preferences, "action_authorized":false})
     );
     Ok(())
 }

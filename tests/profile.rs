@@ -742,3 +742,46 @@ fn main(){
     assert_eq!(final_status["spent_micros"], 10);
     assert!(final_status["pending"].is_null());
 }
+
+#[test]
+fn mixed_topics_focus_only_applicable_rules() {
+    let w = Owner::create(&["init", "desk", "--apply"]);
+    for (topic, app) in [
+        ("tone", "desk"),
+        ("memory", "desk"),
+        ("architecture", "desk"),
+        ("updates", "mobile"),
+    ] {
+        w.call(
+            &[
+                "set",
+                "Projects/work",
+                topic,
+                "--app",
+                app,
+                "--except",
+                "When the owner asks",
+            ],
+            "Check the source",
+            true,
+        );
+    }
+    let args = [
+        START,
+        &["--topic", "brain graph and modular design progress"],
+    ]
+    .concat();
+    let result = w.read(&args);
+    assert_eq!(
+        result["matched_topics"],
+        serde_json::json!(["memory", "architecture"])
+    );
+    assert_eq!(result["preferences"].as_array().unwrap().len(), 3);
+    assert_eq!(result["preferences"][1]["except"], "When the owner asks");
+    assert_eq!(w.read(START)["matched_topics"], serde_json::json!([]));
+    let hidden = w.read(&[&args[..], &["--skip-preferences"]].concat());
+    assert_eq!(hidden["preferences"], serde_json::json!([]));
+    assert_eq!(hidden["matched_topics"], serde_json::json!([]));
+    w.get(&["pause"]);
+    assert_eq!(w.read(&args)["matched_topics"], serde_json::json!([]));
+}

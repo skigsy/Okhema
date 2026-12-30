@@ -169,8 +169,11 @@
     const matches = $('results').querySelectorAll('.item');
     matches.forEach((item,i) => { item.tabIndex = i ? -1 : 0; });
   }
+  const session = crypto.randomUUID();
+  const state = () => ({map:session, cursor, mode});
   function changeMode(next) {
     mode = next;
+    if (current) history.replaceState(state(),'');
     for (const button of $('modes').children) button.setAttribute('aria-pressed',button.id === next);
     list();
   }
@@ -303,7 +306,7 @@
     box.dataset.kind = n.kind;
     const date = n.direction?.date || n.insight?.date ? 'Written '+format(writtenDate(n)) :
       n.date ? 'Source date '+format(n.date) : '';
-    box.replaceChildren(el('div','meta',join(headline(n),date)),el('h1','',n.title));
+    box.replaceChildren(el('div','meta',join(headline(n),date)),el('h1',n.title.length>86?'long':'',n.title));
     const context = !isProject(n) && code(n) ? projectName(code(n)) : '';
     const status = n.insight?.active === false && ['decision','preference'].includes(n.kind)
       ? 'Review in context' : plain(n.status);
@@ -366,7 +369,9 @@
     const w = $('canvas').clientWidth, h = $('canvas').clientHeight;
     const compact = w < 510 || h < 415;
     const count = current.neighbors.length;
+    const previousStart = page*size;
     size = compact ? 4 : 8;
+    page = Math.floor(previousStart/size);
     page = Math.min(page,Math.max(0,Math.ceil(count/size)-1));
     const start = page*size;
     const shown = current.neighbors.slice(start,start+size);
@@ -381,7 +386,7 @@
       const b = jumpButton(n,'point'+(i ? '' : ' current'));
       b.style.left = px+'%';
       b.style.top = py+'%';
-      b.style.width = Math.min(i ? 180 : 205,w*(compact ? .42 : .285))+'px';
+      b.style.width = Math.min(i ? 185 : 242,w*(compact ? (i ? .43 : .59) : (shown.length<=4 && shown.length!==2 ? .37 : .285)))+'px';
       b.append(el('span','type',headline(n)),el('span','name',n.title));
       if (!i) {
         b.title = 'Read '+n.title;
@@ -395,6 +400,27 @@
         const dx = w*px/100, dy = h*py/100;
         path.setAttribute('d','M '+w/2+' '+h/2+' Q '+(w*.5+dx)*.5+' '+(h*.33+dy*.34)+' '+dx+' '+dy);
         $('lines').append(path);
+        const edge = current.links.get(n)[0];
+        const reverse = edge.from !== current.id;
+        const label = {
+          'belongs to':reverse ? 'Contains' : 'Part of',
+          'recorded in':reverse ? 'Records' : 'Source',
+          'refers to':reverse ? 'Referenced by' : 'Refers to',
+          mentions:reverse ? 'Mentioned by' : 'Mentions',
+          corrects:reverse ? 'Corrected by' : 'Corrects',
+          withdraws:reverse ? 'Withdrawn by' : 'Withdraws',
+          'exception to':reverse ? 'Has exception' : 'Exception to',
+          holds:reverse ? 'Held by' : 'Holds',
+          references:reverse ? 'Referenced by' : 'References',
+          example:'Evidence'
+        }[edge.kind] || (reverse ? '← ' : '→ ')+plain(edge.kind);
+        if (label.length<=16 && w>=560 && h>=535 && shown.length<=4 && shown.length!==2) {
+          const tag=el('span','edge-label',label);
+          tag.style.left=(20+px*.6)+'%';
+          tag.style.top=(23.84+py*.5232)+'%';
+          tag.setAttribute('aria-hidden','true');
+          $('points').append(tag);
+        }
         const reason = current.links.get(n).map(e => join(plain(e.kind),e.why)).join('\n');
         b.title = n.title+'\n'+reason;
         b.setAttribute('aria-description',reason);
@@ -453,9 +479,9 @@
     } else cursor = index;
     current = n;
     document.title = n.title + ' · ikhnos';
-    if (location.hash.slice(1) !== n.id) {
-      if (index === undefined && visits.length === 1) location.replace('#'+n.id);
-      else location.hash = n.id;
+    if (index === undefined) {
+      const write = visits.length === 1 || location.hash.slice(1) === n.id ? 'replaceState' : 'pushState';
+      history[write](state(),'', '#'+n.id);
     }
     $('trail').replaceChildren(...visits.map((v,i) => new Option((i+1)+' · '+v.title,i)));
     $('trail').value = cursor;
@@ -472,16 +498,23 @@
     fit();
     if (mobile.matches) window.scrollTo(0,0);
   }
-  function go(index) { visit(visits[index],index); }
+  function go(index) {
+    if (visits[index] && index !== cursor) history.go(index-cursor);
+  }
   $('back').onclick = () => go(cursor-1);
   $('forward').onclick = () => go(cursor+1);
   $('trail').onchange = () => go(Number($('trail').value));
-  window.onhashchange = () => {
+  window.onpopstate = event => {
+    const entry = event.state;
     const n = byId.get(location.hash.slice(1)) || initial;
-    if (n === current) return;
-    if (n === visits[cursor-1]) go(cursor-1);
-    else if (n === visits[cursor+1]) go(cursor+1);
-    else visit(n);
+    if (entry?.map === session && visits[entry.cursor] === n) {
+      visit(n,entry.cursor);
+    } else {
+      visits.length = 0;
+      current = null;
+      cursor = -1;
+      visit(n);
+    }
   };
   $('help').onclick = () => $('guide').showModal();
   $('close').onclick = () => $('guide').close();
@@ -522,7 +555,13 @@
       transform();
     }
   });
-  list();
+  const restored = history.state?.mode;
+  changeMode(['decisions','timeline','browse'].includes(restored) ? restored : 'browse');
   visit(byId.get(location.hash.slice(1)) || initial);
-  new ResizeObserver(() => { layout(); fit(); }).observe($('canvas'));
+  new ResizeObserver(() => {
+    const active = document.activeElement.closest('.point')?.dataset.node;
+    layout();
+    transform();
+    if (active) [...$('points').children].find(b=>b.dataset.node===active)?.focus({preventScroll:true});
+  }).observe($('canvas'));
 })();

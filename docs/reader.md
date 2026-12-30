@@ -19,6 +19,12 @@ Each entry in `project_guides` identifies the file and its SHA-256. The returned
 
 Open the source before acting. Check who made the decision, what exceptions remain and whether the file still matches. The result contains pointers only. Missing guides are skipped. Unsafe or linked paths block the read.
 
+## Reading the map
+
+Choose **Decisions** to compare current choices with earlier ones. Follow a connection to inspect its source. On wide screens, smaller groups have labels on the lines. For denser groups, the details pane explains each connection.
+
+The map and browser arrows follow the same trail. Reload keeps the selected record and view. Pins and the trail last for the open page, so reloading Pinned returns to Browse. Resizing keeps your zoom level. Press **0** to fit the map again.
+
 ## Current priorities
 
 **Start with what still applies.** In the offline map, choose **Decisions**. The timeline also has a **Priorities and follow-ups** section with links to the original text. Each source stands on its own. Two projects can have different goals, and a newer file cannot silently override another.

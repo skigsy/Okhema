@@ -55,3 +55,82 @@ pub(super) fn rows(e: &Entry) -> impl Iterator<Item = (&'static str, usize, &Val
         })
     })
 }
+
+// Group related words only for navigation. Conditions and permissions still
+// come from the profile store. Keep source prose inside the reader.
+fn terms(text: &str) -> std::collections::BTreeSet<String> {
+    text.split(|c: char| !c.is_alphanumeric())
+        .filter(|word| word.len() >= 3)
+        .map(str::to_lowercase)
+        .filter(|w| {
+            !matches!(
+                w.as_str(),
+                "the"
+                    | "for"
+                    | "and"
+                    | "with"
+                    | "this"
+                    | "how"
+                    | "what"
+                    | "from"
+                    | "our"
+                    | "about"
+                    | "goal"
+                    | "current"
+                    | "priority"
+                    | "decision"
+            )
+        })
+        .map(|w| match w.as_str() {
+            "graph" | "graphs" | "brain" | "recall" | "ikhnos" | "reflection" | "memories" => {
+                "memory".into()
+            }
+            "modular" | "complexity" | "simplify" => "architecture".into(),
+            "status" | "progress" | "checkpoint" | "verdict" | "update" => "updates".into(),
+            "readme" | "showcase" | "promo" | "film" | "video" => "presentation".into(),
+            "formatting" | "layout" => "format".into(),
+            "voice" => "tone".into(),
+            "explain" | "summary" | "summarize" | "report" => "detail".into(),
+            "onboarding" | "setup" | "installation" => "install".into(),
+            "latency" | "speed" | "fast" => "performance".into(),
+            _ => w,
+        })
+        .collect()
+}
+
+pub(crate) fn matched_topics(preferences: &[Value], query: &str) -> Vec<String> {
+    let words = terms(query);
+    preferences
+        .iter()
+        .filter_map(|p| p["topic"].as_str())
+        .filter(|name| {
+            let parts = terms(name);
+            (!parts.is_empty() && parts.is_subset(&words)) || query.eq_ignore_ascii_case(name)
+        })
+        .map(str::to_owned)
+        .collect()
+}
+
+pub(super) fn relevant(report: &Value, query: &str) -> Vec<u64> {
+    let words = terms(query);
+    let mut hits: Vec<_> = report["current"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|row| {
+            let overlap = terms(row["text"].as_str()?).intersection(&words).count();
+            let line = row["line"].as_u64()?;
+            (overlap > 0).then_some((std::cmp::Reverse(overlap), line))
+        })
+        .collect();
+    hits.sort_unstable();
+    hits.into_iter().take(4).map(|(_, line)| line).collect()
+}
+
+#[test]
+fn rank_only_current_lines() {
+    let report = json!({"current":[{"text":"Review graph","line":5},{"text":"Memory architecture","line":3}],
+        "earlier":[{"text":"Memory architecture","line":1}]});
+    assert_eq!(relevant(&report, "modular brain"), [3, 5]);
+    assert!(relevant(&report, "unrelated").is_empty());
+}
