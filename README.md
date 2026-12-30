@@ -13,6 +13,20 @@
 
 The name comes from [ὄχημα](https://atlas.perseus.tufts.edu/dictionaries/entry/urn%3Acite2%3Ascaife-viewer%3Adictionaries.v1%3Alsj-n76213/), Ancient Greek for *vehicle*. The Neoplatonists wrote of a *vehicle of the soul*. Okhema carries your way of working from one generation of tools to the next.
 
+## [When you change your mind](docs/reader.md#current-priorities)
+
+Five lines in an ordinary project note tell the next agent what changed and what still needs a decision.
+
+```markdown
+Owner direction: Keep hourly SQLite snapshots.
+Correction: replaces L1 with Switch to daily snapshots after lock contention.
+Reason: Hourly runs overlapped long builds.
+Goal: Run read-only checks offline.
+Goal: Sync checks to a hosted dashboard.
+```
+
+**Daily snapshots replace hourly ones.** Ikhnos links the change to its reason and keeps the original in view. Both goals stay open for review. The next agent can follow the exact lines in the same version of the note.
+
 <a id="features"></a>
 
 | Feature | What it does |

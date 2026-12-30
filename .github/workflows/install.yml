@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-24.04, ubuntu-24.04-arm, macos-26-intel]
+        os: [windows-latest, ubuntu-24.04, ubuntu-24.04-arm, macos-26, macos-26-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -44,8 +44,8 @@ jobs:
           if ($run.status -ne 'completed') { throw 'Package run is still active' }
           if ($run.conclusion -ne 'success') { throw 'Expected successful packaging' }
           $jobs = (gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:RUN_ID/jobs" | ConvertFrom-Json).jobs
-          if ($LASTEXITCODE -or $jobs.Count -ne 4) { throw 'Unexpected package job set' }
-          foreach ($hostLabel in 'windows-latest','ubuntu-24.04','ubuntu-24.04-arm','macos-26-intel') {
+          if ($LASTEXITCODE -or $jobs.Count -ne 5) { throw 'Unexpected package job set' }
+          foreach ($hostLabel in 'windows-latest','ubuntu-24.04','ubuntu-24.04-arm','macos-26','macos-26-intel') {
             if (@($jobs | Where-Object { $_.name -eq "archive ($hostLabel)" -and $_.conclusion -eq 'success' }).Count -ne 1) {
               throw "Missing successful $hostLabel package job"
             }
@@ -54,6 +54,9 @@ jobs:
           if ($LASTEXITCODE) { throw 'Cannot download package' }
           $archive = @(Get-ChildItem "$env:RUNNER_TEMP/incoming" -Recurse -File -Include *.tar.gz,*.zip)
           if ($archive.Count -ne 1) { throw 'Expected one archive' }
+          if ($env:PLATFORM -eq 'macos-26' -and $archive[0].Name -cnotlike '*-aarch64-apple-darwin.tar.gz') {
+            throw 'Expected a native Apple silicon archive'
+          }
           Remove-Item Env:GH_TOKEN
           $file = $archive[0].FullName
           if ($sha -ceq $env:GITHUB_SHA) {
@@ -82,6 +85,9 @@ jobs:
         run: |
           Set-Location $env:RUNNER_TEMP
           $exe = if ($IsWindows) { "$env:LOCALAPPDATA/Programs/Okhema/okhema.exe" } else { "$HOME/.local/bin/okhema" }
+          if ('${{ matrix.os }}' -eq 'macos-26' -and (lipo -archs $exe) -cne 'arm64') {
+            throw 'Expected a native Apple silicon executable'
+          }
           $hash = (Get-FileHash -LiteralPath $exe).Hash
           if ((& $exe release | Out-String) -notmatch $hash) { throw 'Installed build identity mismatch' }
           & $exe trial swarm okhema-demo

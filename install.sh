@@ -7,16 +7,20 @@
     version='1.5.0'
     fail() { printf 'Okhema: %s\n' "$*" >&2; exit 1; }
 
-    if [ "$(uname -s)" = 'Darwin' ] &&
-        { [ "$(uname -m)" = 'arm64' ] || [ "$(sysctl -in sysctl.proc_translated 2>/dev/null || true)" = '1' ]; }; then
-        fail 'For Okhema 1.5.0 on Apple silicon, build from source. See https://github.com/skigsy/Okhema/blob/main/INSTALL.md#build-from-source'
+    os=$(uname -s)
+    arch=$(uname -m)
+    # A shell running under Rosetta reports the translated architecture.
+    if [ "$os" = 'Darwin' ] && [ "$arch" = 'x86_64' ] &&
+        [ "$(sysctl -in sysctl.proc_translated 2>/dev/null || true)" = '1' ]; then
+        arch=arm64
     fi
 
-    case "$(uname -s)/$(uname -m)" in
+    case "$os/$arch" in
         Linux/x86_64) target=x86_64-unknown-linux-gnu ;;
         Linux/aarch64|Linux/arm64) target=aarch64-unknown-linux-gnu ;;
+        Darwin/arm64) target=aarch64-apple-darwin ;;
         Darwin/x86_64) target=x86_64-apple-darwin ;;
-        *) fail "No native build for $(uname -s) $(uname -m). See https://github.com/skigsy/Okhema/blob/main/INSTALL.md" ;;
+        *) fail "No native build for $os $arch. See https://github.com/skigsy/Okhema/blob/main/INSTALL.md" ;;
     esac
     case "$target" in
         aarch64-unknown-linux-gnu)
@@ -25,9 +29,18 @@
         x86_64-unknown-linux-gnu)
             archive_sha=8343aff91f7c0b7ed24d6a307b060e239da62dd809b4321075aee4d65b7f6ca8
             exe_sha=2ed86039e4a925613b3fd1a02056cbdc958461f7fe1e740b1ef06288bd2268ee ;;
+        aarch64-apple-darwin)
+            archive_sha=0000000000000000000000000000000000000000000000000000000000000000
+            exe_sha=0000000000000000000000000000000000000000000000000000000000000000 ;;
         x86_64-apple-darwin)
             archive_sha=3f4ce2c1f8674995b76634343219698773daf9ca9c237cb630b18b6860e937b2
             exe_sha=67ff99f3847f8de1ad2b05ccd420d03ecf27314584073aeeb92bc41a6116af2b ;;
+    esac
+
+    # A candidate installer must wait for verified native package hashes.
+    case "$archive_sha" in
+        *[!0]*) ;;
+        *) fail 'This package is awaiting verification. See https://github.com/skigsy/Okhema/blob/main/INSTALL.md#build-from-source' ;;
     esac
 
     digest() {

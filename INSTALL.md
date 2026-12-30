@@ -22,18 +22,19 @@ Run the command for your system or choose an archive from the [1.5.0 release](ht
 | --- | --- |
 | Windows x64, PowerShell | `%LOCALAPPDATA%\Programs\Okhema\okhema.exe` |
 | macOS, Intel | `~/.local/bin/okhema` |
+| macOS, Apple silicon | [Build from source](#build-from-source) for 1.5.0. |
 | Linux, x64 or ARM64 with glibc | `~/.local/bin/okhema` |
 
 **Windows · PowerShell**
 
 ```powershell
-irm https://raw.githubusercontent.com/skigsy/Okhema/1626604ebe08fe7159dfd10a2ffa726e0e6fc6fb/install.ps1 | iex
+irm https://raw.githubusercontent.com/skigsy/Okhema/07ef3c3d79ecd639799be449ca545bd43a8e188f/install.ps1 | iex
 ```
 
 **Intel Mac or Linux · Terminal**
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/skigsy/Okhema/1626604ebe08fe7159dfd10a2ffa726e0e6fc6fb/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/skigsy/Okhema/07ef3c3d79ecd639799be449ca545bd43a8e188f/install.sh | sh
 ```
 
 Check that `okhema --version` prints `okhema 1.5.0`. On Windows the default installer adds its directory to the current session and the user PATH when possible. On macOS and Linux the installer leaves shell profiles alone. If your terminal can't find the command, use `"$HOME/.local/bin/okhema" guide` or run `export PATH="$HOME/.local/bin:$PATH"` in that terminal.
