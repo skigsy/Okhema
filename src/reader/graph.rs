@@ -136,9 +136,10 @@ fn scan<'a>(
             "Hold" | "Blocked" | "Restriction" | "Withdrawn" | "Exception" | "Correction" => {
                 (label, true)
             }
-            "Decision" | "Goal" | "Idea" | "Person" | "Preference" | "Tool" | "Reason" | "Why"
-            | "Rationale" | "Purpose" | "Intent" | "Outcome" | "Result" | "Proposal"
-            | "Observation" | "Instruction" | "Author" | "Applied" | "Effective" => (label, false),
+            "Decision" | "Goal" | "Idea" | "Role" | "Depends on" | "Person" | "Preference"
+            | "Tool" | "Reason" | "Why" | "Rationale" | "Purpose" | "Intent" | "Outcome"
+            | "Result" | "Proposal" | "Observation" | "Instruction" | "Author" | "Applied"
+            | "Effective" => (label, false),
             _ => {
                 let Some(kind) = rows.get(&line).and_then(|r| r["kind"].as_str()) else {
                     continue;
@@ -466,6 +467,19 @@ pub(super) fn build(pages: &[Edition]) -> Value {
                             ),
                         ));
                     }
+                }
+                // A literal scope can connect two selected projects. Never resolve
+                // the label as a path or open an additional file.
+                if note.label == "Depends on"
+                    && let Some(target) = pages.iter().position(|p| p.scope == note.value)
+                    && project != target
+                {
+                    edges.push(edge(
+                        &note_id,
+                        &format!("project-p{target}"),
+                        "depends on",
+                        &format!("Line {line} names the selected project as a dependency."),
+                    ));
                 }
                 nodes.push(node);
                 let why = format!(

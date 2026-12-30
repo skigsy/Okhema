@@ -52,6 +52,7 @@ pub enum Command {
 }
 
 use std::{collections::BTreeMap, io::Read};
+mod attention;
 mod decisions;
 pub(crate) use decisions::handoff_trails;
 mod focus;
@@ -196,6 +197,7 @@ pub(crate) fn project_guides(
     suggest: bool,
 ) -> Result<(Vec<serde_json::Value>, Vec<serde_json::Value>)> {
     let mut guides = Vec::new();
+    let mut highlight = None;
     let mut evidence = Vec::new();
     for name in ["AGENTS.md", "STATUS.md", "README.md"]
         .into_iter()
@@ -228,6 +230,11 @@ pub(crate) fn project_guides(
             serde_json::json!({"review_lines":[]})
         };
         if let Some(direction) = focus::analyze(today, &body) {
+            if let Some((score, pointer)) = attention::candidate(&direction, topic)
+                && highlight.as_ref().is_none_or(|(old, _, _)| score < *old)
+            {
+                highlight = Some((score, guides.len(), pointer));
+            }
             guide["direction"] = focus::pointers(&direction);
             if let Some(query) = topic {
                 guide["direction"]["matching_lines"] =
@@ -246,6 +253,9 @@ pub(crate) fn project_guides(
         guide["sha256"] = digest.into();
         guide["match_line"] = line.into();
         guides.push(guide);
+    }
+    if let Some((_, index, pointer)) = highlight {
+        guides[index]["attention"] = pointer;
     }
     let patterns = if suggest && topic.is_some() {
         decisions::recurring(today, scope, &guides, &evidence)

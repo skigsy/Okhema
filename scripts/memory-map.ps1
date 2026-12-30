@@ -13,6 +13,7 @@ $files = [ordered]@{
 # Coastal field notes
 Goal: Document the coastline through the seasons
 Person: River Chen
+Role: Field photographer
 Decision: Return to the same three viewpoints
 Reason: A steady frame makes seasonal changes visible.
 Tool: Field recorder
@@ -27,6 +28,7 @@ Tool: Field recorder
 Hold: Wait for permission before using recordings of voices
 Decision: Arrange the photographs by season
 Purpose: Show how the shore changes throughout the year.
+Depends on: Projects/Fieldwork
 '@
     Journal = @'
 # A year at the waterline

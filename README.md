@@ -27,10 +27,12 @@ The name comes from [ὄχημα](https://atlas.perseus.tufts.edu/dictionaries/e
 | [Find finished work](docs/workspace.md#find-finished-work) | Give final exports a home of their own, away from drafts, archives and caches. |
 | [Work offline](docs/architecture.md#work-offline) | Run the core and local search without an AI account or a background service. |
 | **Memory & preferences** | *Carry decisions and personal preferences forward.* |
+| [Know what needs your attention](docs/reader.md#overview) | Open one view for conflicting plans, upcoming reviews and loose ends across the projects you choose. |
 | [Keep the current plan in sight](docs/reader.md#current-priorities) | See which goals still stand, what changed and which questions may still need an answer. |
 | [Remember why you chose it](docs/reader.md#decision-trails) | Follow a decision to the reasoning behind it, the result you wanted and the outcome you recorded. |
 | [Compare decisions across projects](docs/reader.md#choices-in-context) | Find where two projects took opposite paths and read the reasoning behind each choice. |
-| [Spot your recurring choices](docs/reader.md#recurring-choices) | See the tradeoffs you make across projects and check the evidence before adopting a preference. |
+| [See how you work](docs/reader.md#overview) | Compare your stated preferences with recurring choices and see where the context changes your mind. |
+| [Trace project dependencies](docs/reader.md#overview) | Follow the connections between projects, people and tools back to the notes that explain them. |
 | [Map ideas across projects](docs/reader.md#memory-map) | See where an idea comes up again and follow each connection back to the original line. |
 | [Keep project guidance fresh](docs/reader.md#project-reminders) | Give the next session a project-specific reminder that steps aside when its instructions change. |
 | [See decisions in context](docs/memory.md#see-decisions-in-context) | Read selected notes and handoffs on a timeline with links to sources and corrections. |

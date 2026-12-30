@@ -168,3 +168,26 @@ h1.long{font-size:22px;line-height:1.29;letter-spacing:-.25px;text-wrap:pretty}
 @media(max-width:360px),(min-width:1101px) and (max-width:1380px){
   #modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+#overview,#lenses button[aria-pressed=true]{color:var(--teal);background:var(--mint)}
+#summary{width:680px;max-width:94vw;max-height:88dvh;padding:0 22px 22px;overflow-wrap:anywhere}
+#summary .row{padding:14px 0 8px}
+#summary h2{margin:0}
+#lenses{position:sticky;top:0;background:var(--paper);padding:8px 0;gap:3px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#lenses button{flex:auto;background:transparent;color:var(--muted)}
+#scope-filter{width:100%;margin-top:14px;border:1px solid var(--line);padding:8px}
+#summary-list h3{font-size:14px;margin:21px 0 7px}
+#summary-list .record{display:block;width:100%;padding:11px 12px;text-align:left;color:var(--ink);background:var(--wash);margin-bottom:4px}
+#summary-list .record:hover{background:var(--mint)}
+#summary-list .record span{display:block;font-weight:400;margin-top:3px}
+#summary-list .record b{display:block;color:var(--teal);font-weight:600}
+@media(max-width:480px){
+  header .link,#overview{font-size:12px;padding:6px 4px}
+  #summary{padding:0 10px 15px}
+  #lenses button{font-size:12px;padding:8px 3px}
+}
+@media(max-width:360px){
+  header .icon{width:24px}
+  header{padding:0 5px;gap:3px}
+  .wordmark svg{height:21px}
+}

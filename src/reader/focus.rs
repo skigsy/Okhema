@@ -14,7 +14,8 @@ const GROUPS: [(&str, &str); 4] = [
 ];
 
 pub(super) fn analyze(today: &str, body: &str) -> Option<Value> {
-    let result = crate::direction::direction(today, body);
+    let mut result = crate::direction::direction(today, body);
+    super::attention::annotate(today, &mut result);
     GROUPS
         .iter()
         .any(|(key, _)| result[*key].as_array().is_some_and(|a| !a.is_empty()))
@@ -109,6 +110,12 @@ pub(crate) fn matched_topics(preferences: &[Value], query: &str) -> Vec<String> 
         })
         .map(str::to_owned)
         .collect()
+}
+
+pub(super) fn overlap(row: &Value, query: &str) -> usize {
+    terms(row["text"].as_str().unwrap_or_default())
+        .intersection(&terms(query))
+        .count()
 }
 
 pub(super) fn relevant(report: &Value, query: &str) -> Vec<u64> {

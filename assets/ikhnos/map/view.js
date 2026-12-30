@@ -516,10 +516,86 @@
       visit(n);
     }
   };
+  const summary = $('summary'), filter = $('scope-filter');
+  const lenses = ['priorities','profile','relationships'];
+  for (const p of projects) filter.add(new Option(p.title,code(p)));
+  let lens = lenses[0];
+  const dependency = new Map(edges.filter(e => e.kind === 'depends on').map(e => [e.from,byId.get(e.to)]));
+  const byDate = (a,b) => (b.direction?.date || '').localeCompare(a.direction?.date || '') || recent(a,b);
+  const byReview = (a,b) => (a.direction?.review_on || 'z').localeCompare(b.direction?.review_on || 'z') || byDate(a,b);
+  function overview() {
+    const list = $('summary-list'), scope = filter.value;
+    const selected = nodes.filter(n => !scope || code(n) === scope ||
+      (['pattern','concept','tool','depends on'].includes(n.kind) && n.scope.has(scope)));
+    const shown = new Set();
+    list.replaceChildren();
+    summary.scrollTop = 0;
+    for (const name of lenses) $(name).setAttribute('aria-pressed',String(name === lens));
+    function group(title, matches, sort = byDate) {
+      const items = selected.filter(n => !shown.has(n) && matches(n)).sort(sort);
+      if (!items.length) return;
+      list.append(el('h3','',title+' · '+items.length));
+      for (const n of items) {
+        shown.add(n);
+        const b = jumpButton(n,'record');
+        b.onclick = () => {
+          summary.close();
+          visit(n);
+          $('detail').focus({preventScroll:!mobile.matches});
+        };
+        const target = dependency.get(n.id);
+        const label = target ? projectName(code(n))+' → '+target.title : n.title;
+        const where = Array.from(n.scope,projectName).join(', ');
+        const reason = n.direction?.attention;
+        const detail = join(headline(n),where,n.line && 'Line '+n.line,
+          plain(reason),plain(n.direction?.reason),isPattern(n) && 'Unconfirmed');
+        b.append(el('b','',label),el('span','info',detail));
+        list.append(b);
+      }
+    }
+    let note;
+    if (lens === 'priorities') {
+      note = 'As of '+format(generated)+'. Review dates are reminders in this snapshot. Check the original before acting.';
+      group('Review first',n => section(n) === 0 || n.direction?.attention === 'check_date');
+      group('Deadlines · due or within seven days',n => n.direction?.attention?.startsWith('deadline_'),byReview);
+      group('Planning windows · open or approaching',n => n.direction?.attention?.startsWith('planning_'),byReview);
+      group('Ready for review',n => n.direction?.attention === 'review_due',byReview);
+      group('In the next seven days',n => n.direction?.attention === 'review_soon',byReview);
+      group('Check if still open · 14 days or older',n => n.direction?.attention === 'check_status');
+      group('Changes to current direction',n => section(n) === 1 && n.direction?.prior);
+      group('Current direction',n => section(n) === 1);
+      group('Other open threads',n => section(n) === 2,byReview);
+      group('Earlier or closed',n => section(n) === 5);
+    } else if (lens === 'profile') {
+      note = 'From selected notes only. Check conditions and corrections before using a preference. For confirmed settings, run okhema profile show with the project path in a private session.';
+      group('Corrections and limits',n => ['exception','correction','hold','withdrawn','restriction','blocked'].includes(n.kind));
+      group('Preferences in your notes',n => n.kind === 'preference');
+      group('Where choices differ',n => n.comparison === 'contrast');
+      group('Possible patterns',n => isPattern(n) && n.comparison !== 'recurring_subject');
+      group('Decisions and reasons',n => ['decision','reason','rationale','why'].includes(n.kind));
+    } else {
+      note = 'Arrows point from a project to what it depends on. Shared wording suggests a connection to inspect.';
+      group('Project dependencies',n => dependency.has(n.id),alpha);
+      group('Other dependency notes',n => n.kind === 'depends on');
+      group('People and roles',n => ['person','role'].includes(n.kind),alpha);
+      // The hub links every occurrence, including those outside the project filter.
+      group('Shared tools',n => n.kind === 'tool' && n.scope.size > 1 &&
+        [...n.links.values()].some(links => links.some(e => e.to === n.id && e.kind === 'mentions')),alpha);
+      group('Choices across projects',n => isPattern(n) && n.scope.size > 1);
+      group('Shared wording',n => n.kind === 'concept' && n.scope.size > 1,alpha);
+      group('Explore each project',isProject,alpha);
+    }
+    $('summary-note').textContent = note;
+    if (!shown.size) list.append(el('p','','No matching records in this selection.'));
+  }
+  $('overview').onclick = () => { overview(); summary.showModal(); };
+  $('summary-close').onclick = () => summary.close();
+  filter.onchange = overview;
+  for (const name of lenses) $(name).onclick = () => { lens = name; overview(); };
   $('help').onclick = () => $('guide').showModal();
   $('close').onclick = () => $('guide').close();
   document.addEventListener('keydown',e => {
-    if ($('source-reader').open || $('guide').open || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
+    if (summary.open || $('source-reader').open || $('guide').open || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
     if (e.key === 'Escape') {
       drawer(false);
       if (narrow.matches) $('open').focus();

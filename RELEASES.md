@@ -1,3 +1,13 @@
+# Okhema 1.6.0 · See what needs you · schema 13
+
+**Open Overview in the offline Ikhnos map.** See what needs review, compare the preferences you wrote with patterns across projects, and follow a dependency back to the line that explains it. Switch projects without losing your place. The [three views](docs/reader.md#overview) use only the sources you selected. Your private profile store stays out of the export.
+
+**Pick up one loose end.** Private Solo startup can highlight a single correction, conflict or follow-up across the project guides. The hint points to a line in a checked revision. It creates no task and grants no permission.
+
+**Updating from 1.5.0.** Schema 13 is unchanged. No migration, new dependency or model is required. Existing permissions and opt-outs stay in place. Follow [UPDATE.md](UPDATE.md), preview with `update-plan` and regenerate maps to get Overview. Managed installations follow their own deployment procedure.
+
+**Verify and roll back.** Check the executable hash and source revision against the package receipt. Run `release`, `doctor` and `ikhnos automatic status`. Open a reference from Overview. To roll back, stop writers, preserve newer work and verify 1.5.0 with its matching backup in a separate folder. Recheck exclusions and withdrawals before resuming.
+
 # Okhema 1.5.0 · Follow the thread · schema 13
 
 **Keep your place in the map.** The browser and the map now share one navigation trail. Reload restores the selected record and reading view. Long labels have more room, short screens keep the results reachable, and resizing preserves zoom. Smaller groups on wide screens show how records connect. Pins remain local to the open page.

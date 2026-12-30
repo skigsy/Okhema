@@ -25,6 +25,16 @@ Choose **Decisions** to compare current choices with earlier ones. Follow a conn
 
 The map and browser arrows follow the same trail. Reload keeps the selected record and view. Pins and the trail last for the open page, so reloading Pinned returns to Browse. Resizing keeps your zoom level. Press **0** to fit the map again.
 
+## Overview
+
+Open **Overview** on a [memory map](#memory-map) and choose a project or keep the full selection. Select any record to open its connections and read the source. Back returns to the previous map record. The map is a private snapshot. Rebuild it to see new notes and recalculate dates.
+
+- **Priorities** separates conflicting direction, changed plans, upcoming reviews, older follow-ups and closed work. End a current goal or follow-up with one marker, ` · review YYYY-MM-DD`, ` · plan YYYY-MM-DD` or ` · due YYYY-MM-DD`. Reviews, planning windows and deadlines appear seven days ahead in UTC. Only `due` indicates a deadline. A dated open item without a marker gets a status check after 14 days. Close a follow-up with `Completed: L7` using its actual line number, or check off the original box.
+- **My profile** compares written preferences, exceptions and decisions with possible patterns. Each pattern links to the passages behind it. Confirmed app settings stay in the [private profile](profile.md). The map never reads that store or saves a suggested preference.
+- **Relationships** shows people, roles, shared tools and possible connections. Use `Person:`, `Role:` and `Tool:` in selected notes. For a directed link, write `Depends on:` followed by another selected project's exact workspace-relative path. The arrow runs from the project that needs something to its provider. Unmatched references stay as notes. No path is opened from a label.
+
+These views summarize the same limited set of map records. Check **Sources** for the full selected documents. Shared wording alone establishes no dependency.
+
 ## Current priorities
 
 **Start with what still applies.** In the offline map, choose **Decisions**. The timeline also has a **Priorities and follow-ups** section with links to the original text. Each source stands on its own. Two projects can have different goals, and a newer file cannot silently override another.

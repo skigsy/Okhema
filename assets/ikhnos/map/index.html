@@ -22,6 +22,7 @@
 <header>
   <span class="wordmark">ikhnos</span><span class="subtitle">Memory map</span>
   <span class="grow"></span>
+  <button id="overview" aria-haspopup="dialog">Overview</button>
   <button id="show-source" class="link">Sources</button>
   <button id="theme" class="icon" aria-label="Switch theme" title="Switch theme">◐</button>
   <button id="help" class="icon" aria-label="Map help" title="Map help (?)">?</button>
@@ -77,6 +78,20 @@
   </section>
   <article id="detail" tabindex="-1" aria-label="Selected record"></article>
 </main>
+<dialog id="summary" aria-labelledby="summary-heading">
+  <div class="row">
+    <h2 id="summary-heading">Overview</h2><span class="grow"></span>
+    <button id="summary-close">Close</button>
+  </div>
+  <nav aria-label="Overview views" id="lenses">
+    <button id="priorities" aria-pressed="true">Priorities</button>
+    <button id="profile" aria-pressed="false">My profile</button>
+    <button id="relationships" aria-pressed="false">Relationships</button>
+  </nav>
+  <select id="scope-filter" aria-label="Overview project"><option value="">All selected projects</option></select>
+  <p class="info" id="summary-note"></p>
+  <div id="summary-list"></div>
+</dialog>
 <dialog id="source-reader" aria-labelledby="source-title">
   <div class="row">
     <h2 id="source-title">Sources</h2><span class="grow"></span>
@@ -88,6 +103,7 @@
 </dialog>
 <dialog id="guide" aria-labelledby="guideTitle">
   <h2 id="guideTitle">Explore the map</h2>
+  <p>Open <b>Overview</b> to review priorities, compare preferences or explore project dependencies. Choose a record to see it on the map. Only selected sources appear here.</p>
   <p>Select a neighbor to follow its connections. Select the center to read its record. Drag open space to move the map. The percentage button restores the full view.</p>
   <p>Open <b>Sources</b> to read the selected documents. This snapshot contains private text. Rebuild it after edits. Check the current original and permissions before acting.</p>
   <p>Search covers records, sources and relationship notes. Filters narrow the library list. The map always shows the selected record’s connections.</p>

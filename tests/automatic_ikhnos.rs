@@ -446,3 +446,85 @@ fn opt_out_survives_instruction_refresh_and_shared_installations_stay_disconnect
     assert_eq!(json(&adopted, STATUS)["enabled"], false);
     run(&adopted, &["ikhnos", "automatic", "on"], false);
 }
+
+#[test]
+fn only_one_checked_guide_has_a_review_pointer() {
+    let tmp = tempfile::tempdir().unwrap();
+    run(tmp.path(), &["init", "desk", "--apply"], true);
+    let root = tmp.path().join("desk");
+    let project = root.join("Projects/shop");
+    fs::create_dir(&project).unwrap();
+    fs::write(
+        project.join("AGENTS.md"),
+        "Next: Private order · review 2020-01-01",
+    )
+    .unwrap();
+    let file = project.join("STATUS.md");
+    fs::write(&file, "Goal: Private binding\nGoal: Private printing").unwrap();
+    let start = json(&root, START);
+    assert!(!start.to_string().contains("Private "));
+    let guides = start["project_guides"].as_array().unwrap();
+    assert_eq!(
+        guides
+            .iter()
+            .filter(|g| g.get("attention").is_some())
+            .count(),
+        1
+    );
+    assert_eq!(
+        guides[1]["attention"],
+        serde_json::json!({"reason":"review_first","line":1,"action_authorized":false})
+    );
+    fs::write(&file, "Goal: Bind").unwrap();
+    assert_eq!(
+        json(&root, START)["project_guides"][0]["attention"]["reason"],
+        "review_due"
+    );
+}
+
+#[test]
+fn dependency_links_require_a_selected_project() {
+    let tmp = tempfile::tempdir().unwrap();
+    run(tmp.path(), &["init", "desk", "--apply"], true);
+    let root = tmp.path().join("desk");
+    for name in ["shop", "press", "other"] {
+        let project = root.join("Projects").join(name);
+        fs::create_dir(&project).unwrap();
+        fs::write(project.join("STATUS.md"), match name {
+            "shop" => "Depends on: Projects/press\nDepends on: Projects/other\nRole: Designer\nNext: Print · review 2020-01-01",
+            "press" => "Person: Designer",
+            _ => "Person: Withheld",
+        }).unwrap();
+    }
+    let result = json(
+        &root,
+        &[
+            "reader",
+            "view",
+            "Projects/shop",
+            "--notes-only",
+            "--note",
+            "STATUS.md",
+            "--also",
+            "Projects/press",
+            "--map",
+            "--json",
+        ],
+    );
+    assert!(!result.to_string().contains("Withheld"));
+    let links: Vec<_> = result["edges"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|e| e["kind"] == "depends on")
+        .collect();
+    assert_eq!(links.len(), 1);
+    assert_eq!(links[0]["to"], "project-p1");
+    assert!(
+        result["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|n| n["direction"]["attention"] == "review_due")
+    );
+}

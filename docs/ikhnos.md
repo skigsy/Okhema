@@ -35,6 +35,10 @@ With 1.3 or later, ask about a decision with `--topic`. If you have permission t
 
 If the active job has no checkpoint, expect `awaiting_checkpoint`. If the latest job was cancelled or began before activation, `evidence` is empty. A paused or ambiguous selection, a changed handoff or a later job note can block the read. Never fall back to older instructions or bypass a refusal. Verify the source, restrictions, current ownership and holds before acting. When you own the active job, update the original handoff, checkpoint it and repeat the read.
 
+### One item to review
+
+At most one entry in `project_guides` includes an `attention` pointer. Check its source and SHA-256 before reading the line. Conflicts and uncertain dates come first, followed by deadlines, due reviews, open planning windows, a correction matching your topic, upcoming windows and older open items. Ordinary pickup can stay quiet. A pointer carries no passage text, schedules nothing and grants no authority. See [review dates and the offline Overview](reader.md#overview).
+
 ## Follow an idea across projects
 
 With Okhema 1.2.0 or later, use the [memory map](reader.md#memory-map) to compare notes you select from several projects. For an agent, `okhema reader view SCOPE --notes-only --note STATUS.md --map --json` returns connections and the sources behind them. Add `--also OTHER_SCOPE` to include the same note from another project. A preference in a note stays separate from the [confirmed profile](profile.md).
