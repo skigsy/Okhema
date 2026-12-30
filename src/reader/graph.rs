@@ -79,7 +79,13 @@ fn terms(words: &mut BTreeMap<String, usize>, text: &str, line: usize) {
 }
 
 // Keep room for late corrections even when an early section fills the index.
-fn scan<'a>(body: &'a str, project: usize, entry: usize, index: &mut Index) -> Vec<Note<'a>> {
+fn scan<'a>(
+    body: &'a str,
+    project: usize,
+    entry: usize,
+    index: &mut Index,
+    rows: &BTreeMap<usize, &'a Value>,
+) -> Vec<Note<'a>> {
     let mut notes = Vec::new();
     let mut review = VecDeque::new();
     let mut words = BTreeMap::new();
@@ -111,20 +117,37 @@ fn scan<'a>(body: &'a str, project: usize, entry: usize, index: &mut Index) -> V
                 line,
             );
         }
-        let Some((label, value)) = text.split_once(':') else {
-            continue;
-        };
+        let (label, value) = text.split_once(':').unwrap_or(("", text));
         let value = value.trim();
         if value.is_empty() {
             continue;
         }
-        let priority = match label {
-            "Hold" | "Blocked" | "Restriction" | "Withdrawn" | "Exception" | "Correction" => true,
-            "Decision" | "Goal" | "Idea" | "Person" | "Preference" | "Tool" | "Reason"
-            | "Proposal" | "Observation" | "Instruction" | "Author" | "Applied" | "Effective" => {
-                false
+        // The analyzer recognizes dated records and explicit references. Keep
+        // ordinary labels (including long lines) in the existing map as well.
+        let (label, priority) = match label {
+            "Hold" | "Blocked" | "Restriction" | "Withdrawn" | "Exception" | "Correction" => {
+                (label, true)
             }
-            _ => continue,
+            "Decision" | "Goal" | "Idea" | "Person" | "Preference" | "Tool" | "Reason" | "Why"
+            | "Rationale" | "Purpose" | "Intent" | "Outcome" | "Result" | "Proposal"
+            | "Observation" | "Instruction" | "Author" | "Applied" | "Effective" => (label, false),
+            _ => {
+                let Some(kind) = rows.get(&line).and_then(|r| r["kind"].as_str()) else {
+                    continue;
+                };
+                (
+                    kind,
+                    matches!(
+                        kind,
+                        "hold"
+                            | "blocked"
+                            | "restriction"
+                            | "withdrawn"
+                            | "exception"
+                            | "correction"
+                    ),
+                )
+            }
         };
         let note = Note {
             line,
@@ -233,11 +256,105 @@ fn topics(index: Index, nodes: &mut Vec<Value>, edges: &mut Vec<Value>) {
     }
 }
 
+// Only draw edges between visible passages. Same-line clauses and references
+// outside the display limit remain accessible through the record's own links.
+fn trail(entry: usize, row: &Value, visible: &[Note<'_>], edges: &mut Vec<Value>) {
+    let Some(from) = row["line"].as_u64() else {
+        return;
+    };
+    let mut connect = |line: &Value, relation: &str| {
+        if let Some(to) = line.as_u64()
+            && from != to
+            && visible.iter().any(|n| n.line as u64 == to)
+        {
+            edges.push(edge(
+                &format!("note-{entry}-{from}"),
+                &format!("note-{entry}-{to}"),
+                relation,
+                &format!("Line {from} · {relation} · line {to} in the same source."),
+            ));
+        }
+    };
+    let change = match row["kind"].as_str() {
+        Some("correction") => "corrects",
+        Some("withdrawn") => "withdraws",
+        Some("exception") => "exception to",
+        Some("hold") => "holds",
+        _ => "references",
+    };
+    connect(&row["prior"], change);
+    for link in row["links"].as_array().into_iter().flatten() {
+        if let Some(relation) = link["relation"].as_str() {
+            connect(&link["line"], relation);
+        }
+        if let Some(chain) = link["chain"].as_array()
+            && let [.., previous, _] = chain.as_slice()
+        {
+            connect(previous, "reported sequence");
+        }
+    }
+}
+
+fn patterns(
+    today: &str,
+    notes: &[(&str, &str, Vec<Value>)],
+    nodes: &mut Vec<Value>,
+    edges: &mut Vec<Value>,
+) {
+    let input = notes
+        .iter()
+        .map(|(scope, source, rows)| (*scope, *source, rows.as_slice()))
+        .collect::<Vec<_>>();
+    // Fall back to the source if the exact line did not fit on the map.
+    let visible: BTreeMap<_, _> = nodes
+        .iter()
+        .filter_map(|n| {
+            Some((
+                (n["source"].as_str()?, n["line"].as_u64()),
+                n["id"].as_str()?,
+            ))
+        })
+        .collect();
+    let mut suggestions = Vec::new();
+    for (i, pattern) in crate::patterns::patterns(today, &input)
+        .into_iter()
+        .take(TOPICS)
+        .enumerate()
+    {
+        let id = format!("pattern-{i}");
+        for citation in pattern["evidence"].as_array().into_iter().flatten() {
+            let (Some(path), Some(line)) = (citation["source"].as_str(), citation["line"].as_u64())
+            else {
+                continue;
+            };
+            if let Some(target) = visible
+                .get(&(path, Some(line)))
+                .or_else(|| visible.get(&(path, None)))
+            {
+                edges.push(edge(
+                    &id,
+                    target,
+                    "example",
+                    &format!("Line {line} is one example. Check its scope and exceptions."),
+                ));
+            }
+        }
+        suggestions.push(json!({
+            "id":id, "kind":"pattern", "title":pattern["text"], "status":"Unconfirmed",
+            "project":"", "date":"", "source":"", "confirmed":false, "action_authorized":false,
+            "evidence":pattern["evidence"],
+            "text":"These notes describe similar choices. Check the examples before treating this as a preference. It grants no permission."
+        }));
+    }
+    nodes.extend(suggestions);
+}
+
 pub(super) fn build(pages: &[Edition]) -> Value {
     let mut nodes = Vec::new();
     let mut edges = Vec::new();
     let mut index = Index::new();
     let mut next_offset = BTreeMap::new();
+    let mut selected_notes = Vec::new();
     let mut base = 0;
     for (project, page) in pages.iter().enumerate() {
         let code = format!("p{project}");
@@ -270,7 +387,13 @@ pub(super) fn build(pages: &[Edition]) -> Value {
                 "belongs to",
                 "Included in this project selection.",
             ));
-            for note in scan(body, project, entry, &mut index) {
+            let analysis = crate::insights::analyze(body);
+            let rows = analysis
+                .iter()
+                .filter_map(|r| Some((r["line"].as_u64()? as usize, r)))
+                .collect();
+            let notes = scan(body, project, entry, &mut index, &rows);
+            for note in &notes {
                 let line = note.line;
                 let note_id = format!("note-{entry}-{line}");
                 // Do not cut off a possible qualification at the end of a long line.
@@ -289,13 +412,21 @@ pub(super) fn build(pages: &[Edition]) -> Value {
                 } else {
                     "Recorded"
                 };
-                nodes.push(json!({
+                let mut node = json!({
                     "id": note_id, "kind": note.label.to_ascii_lowercase(), "title": title,
                     "text": text, "project": code,
                     "date": date, "source": record.source, "status": status, "entry": entry,
                     "line": line, "revision": record.revision
-                }));
-                let why = format!("Line {line} is labeled “{}”.", note.label);
+                });
+                if let Some(row) = rows.get(&line) {
+                    node["insight"] = (*row).clone();
+                    trail(entry, row, &notes, &mut edges);
+                }
+                nodes.push(node);
+                let why = format!(
+                    "Line {line} records this {}.",
+                    note.label.to_ascii_lowercase()
+                );
                 edges.push(edge(&note_id, &src, "recorded in", &why));
                 edges.push(edge(
                     &note_id,
@@ -303,6 +434,9 @@ pub(super) fn build(pages: &[Edition]) -> Value {
                     "belongs to",
                     "Its source is in this project selection.",
                 ));
+            }
+            if record.owner.is_none() {
+                selected_notes.push((page.scope.as_str(), record.source.as_str(), analysis));
             }
         }
         let readable = |i: usize| page.entries.get(i).is_some_and(|e| e.body.is_some());
@@ -326,6 +460,14 @@ pub(super) fn build(pages: &[Edition]) -> Value {
         // Connection indexes are page-local. Entry indexes count every original
         // record, including withheld entries, in the flattened selection.
         base += page.entries.len();
+    }
+    if selected_notes.len() > 1 {
+        patterns(
+            pages[0].generated_utc.get(..10).unwrap_or_default(),
+            &selected_notes,
+            &mut nodes,
+            &mut edges,
+        );
     }
     topics(index, &mut nodes, &mut edges);
     json!({

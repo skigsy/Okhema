@@ -26,6 +26,7 @@ Idea: Let the sound guide visitors between viewpoints
 Tool: Field recorder
 Hold: Wait for permission before using recordings of voices
 Decision: Arrange the photographs by season
+Purpose: Show how the shore changes throughout the year.
 '@
     Journal = @'
 # A year at the waterline
@@ -33,7 +34,8 @@ Goal: Publish a photographic journal
 Preference: Put the season and location beside each photograph
 Idea: Trace the tide across facing pages
 Decision: Use one photograph per page
-Correction: Keep the opening spread for the full coastline
+Correction: replaces L5 with a full opening spread of the coastline.
+Reason: The whole shoreline gives the close views a sense of scale.
 '@
 }
 $temp = [IO.Directory]::CreateTempSubdirectory('okhema-map-').FullName

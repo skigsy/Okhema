@@ -14,6 +14,9 @@
   const alpha = (a,b) => a.title.localeCompare(b.title);
   const recent = (a,b) => (b.date || '').localeCompare(a.date || '') || alpha(a,b);
   const isProject = n => n.kind === 'project';
+  const isPattern = n => n.kind === 'pattern';
+  const isDecision = n => isPattern(n) || n.insight || n.status === 'Review first';
+  const writtenDate = n => n.insight?.date || n.date;
   const code = n => n.project || (isProject(n) ? n.id.slice(8) : '');
   const join = (...values) => values.filter(Boolean).join(' · ');
   const format = (date, options = {year:'numeric',month:'short',day:'numeric'}) =>
@@ -84,7 +87,9 @@
   }
   for (const n of nodes) {
     const notes = [...n.links.values()].flat().map(e => join(plain(e.kind), e.why));
+    const context = n.insight?.links?.map(l => join(l.relation,l.text)) || [];
     n.searchable = [n.title,n.text,n.date,n.status,n.id,n.kind,n.source,...n.scope,
+      n.insight?.heading,n.insight?.date,n.insight?.text,...context,
       ...Array.from(n.scope,projectName),...notes].join(' ').toLowerCase();
     n.neighbors = [...n.links.keys()].sort((a,b) =>
       Number(b.scope.size > 1) - Number(a.scope.size > 1) || recent(a,b));
@@ -117,11 +122,16 @@
     const kind = $('kind').value, project = $('project').value, across = $('across').checked;
     const rows = nodes.filter(n =>
       (mode !== 'pinned' || pins.has(n)) && (mode !== 'timeline' || n.date) &&
+      (mode !== 'decisions' || isDecision(n)) &&
       (!kind || kind === n.kind) && (!project || n.scope.has(project)) &&
       (!across || n.scope.size > 1) && words.every(w => n.searchable.includes(w)));
     const rank = n => Number(n.title.toLowerCase().includes(query)) +
       (project && code(n) === project ? (isProject(n) ? 4 : 2) : 0);
-    rows.sort((a,b) => mode === 'timeline' ? recent(a,b) :
+    rows.sort((a,b) => mode === 'decisions' ?
+      Number(isPattern(b))-Number(isPattern(a)) ||
+      Number(b.status === 'Review first')-Number(a.status === 'Review first') ||
+      writtenDate(b).localeCompare(writtenDate(a)) || (b.line||0)-(a.line||0) || alpha(a,b) :
+      mode === 'timeline' ? recent(a,b) :
       rank(b)-rank(a) || (across && b.scope.size-a.scope.size) ||
       Number(isProject(b))-Number(isProject(a)) || (isProject(a) ? alpha(a,b) : recent(a,b)));
     $('pinned').title = pins.size + ' pinned this session';
@@ -134,14 +144,17 @@
     let previous = '';
     for (const n of rows) {
       const group = mode === 'timeline' ? format(n.date,{month:'long',year:'numeric'}) :
+        mode === 'decisions' ? (isPattern(n) ? 'Possible patterns' :
+          n.status === 'Review first' ? 'Review first' : 'Choices and context') :
         (!query && !across && !kind && mode === 'browse') ? (isProject(n) ? 'Projects' : 'Records') : '';
       if (group && previous !== group) frag.append(el('div','group',group));
       previous = group;
       const item = jumpButton(n,'item');
       if (n === current) item.setAttribute('aria-current','true');
       const summary = el('div');
-      const label = across ? Array.from(n.scope,projectName).join(', ') :
-        join(isProject(n) ? '' : plain(n.kind), !isProject(n) && projectName(code(n)), format(n.date),
+      const label = isPattern(n) ? join('Unconfirmed',Array.from(n.scope,projectName).join(', ')) :
+        across ? Array.from(n.scope,projectName).join(', ') :
+        join(isProject(n) ? '' : plain(n.kind), !isProject(n) && projectName(code(n)), format(mode === 'decisions' ? writtenDate(n) : n.date),
           isProject(n) && (n.links.size + (n.links.size === 1 ? ' connection' : ' connections')));
       summary.append(el('span','',(pins.has(n) ? '★ ' : '') + n.title),el('small','',label));
       item.title = join(n.title,label);
@@ -198,7 +211,7 @@
   // All source text is inert. The reader never follows a path or URL in a note.
   const picker = $('documents'), modal = $('source-reader');
   sources.forEach((s,i) => {
-    if (s.body != null) picker.add(new Option(s.source,i));
+    if (s?.body != null) picker.add(new Option(s.source,i));
   });
   $('show-source').disabled = !picker.options.length;
   function read(index,line) {
@@ -231,18 +244,69 @@
   $('source-close').onclick = () => modal.close();
   $('show-source').onclick = () => read(current.entry,current.line);
 
+  function passage(entry,line,label,text) {
+    const b = el('button','source passage');
+    b.append(el('b','',join(label,'Line '+line)+' ↗'));
+    if (text) b.append(el('span','',text));
+    b.onclick = () => read(entry,line);
+    return b;
+  }
+  function evidence(box,n) {
+    if (isPattern(n)) {
+      box.append(el('div','rel-head','Check the examples'));
+      for (const ref of n.evidence) {
+        const entry = sources.findIndex(s => s?.source === ref.source);
+        if (entry < 0) continue;
+        const example = byId.get('note-'+entry+'-'+ref.line);
+        box.append(passage(entry,ref.line,ref.source,example?.insight?.text));
+      }
+      return;
+    }
+    const row = n.insight;
+    if (!row) return;
+    if (row.heading) box.append(el('div','info',row.heading));
+    if (row.prior) {
+      const earlier = byId.get('note-'+n.entry+'-'+row.prior);
+      box.append(passage(n.entry,row.prior,'Earlier record',earlier?.insight?.text || earlier?.text));
+    }
+    const changes = n.neighbors.filter(other => other.entry === n.entry && other.insight?.prior === n.line);
+    for (const later of changes.sort((a,b) => a.line-b.line)) {
+      const change = later.kind === 'withdrawn' ? 'withdrawal' : later.kind;
+      box.append(passage(n.entry,later.line,join('Later '+change,later.insight.date),later.insight.text));
+    }
+    const labels = {reason:'Why',intended:'Intended result',outcome:'Reported outcome'};
+    for (const link of row.links) {
+      box.append(passage(n.entry,link.line,labels[link.relation] || 'Context',link.text));
+      if (link.chain?.length > 1) {
+        const path = el('div','sequence info','Reported sequence');
+        link.chain.forEach((line,i) => {
+          const step = el('button','link','L'+line);
+          step.setAttribute('aria-label','Read line '+line);
+          step.onclick = () => read(n.entry,line);
+          if (i) path.append('→');
+          path.append(step);
+        });
+        box.append(path);
+      }
+    }
+  }
+
   function details(n) {
     const box = $('detail');
     box.dataset.kind = n.kind;
-    box.replaceChildren(el('div','meta',join(n.kind,format(n.date))),el('h1','',n.title));
+    const date = n.insight?.date ? 'Written '+format(n.insight.date) :
+      n.date ? 'Source date '+format(n.date) : '';
+    box.replaceChildren(el('div','meta',join(isPattern(n) ? 'Possible pattern' : n.kind,date)),el('h1','',n.title));
     const context = !isProject(n) && code(n) ? projectName(code(n)) : '';
-    const status = plain(n.status);
+    const status = n.insight?.active === false && ['decision','preference'].includes(n.kind)
+      ? 'Review in context' : plain(n.status);
     const info = join(context, status === 'project' ? '' : status);
     if (info) box.append(el('div','info',info));
     if (!code(n) && n.scope.size) {
       box.append(el('div','info',Array.from(n.scope,projectName).join(' · ')));
     }
     if (!isProject(n) && n.text && n.text !== n.title && !n.text.endsWith(': '+n.title)) box.append(el('p','',n.text));
+    evidence(box,n);
     if (n.source) {
       const source = el('p','source');
       source.append(el('b','',isProject(n) ? 'Project folder' : 'Source'),n.source, n.line ? ' · Line '+n.line : '');
@@ -311,7 +375,7 @@
       b.style.left = px+'%';
       b.style.top = py+'%';
       b.style.width = Math.min(i ? 180 : 205,w*(compact ? .42 : .285))+'px';
-      b.append(el('span','type',n.kind),el('span','name',n.title));
+      b.append(el('span','type',isPattern(n) ? 'Possible pattern' : n.kind),el('span','name',n.title));
       if (!i) {
         b.title = 'Read '+n.title;
         b.onclick = () => {

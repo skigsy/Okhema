@@ -30,6 +30,6 @@ To rehearse a trusted native build locally before updating the installer, use th
 ./scripts/test-install.ps1 -Archive <file> -StageCommit <full-build-commit> -StageSha256 <verified-archive-sha256>
 ```
 
-Okhema 1.2.0 ships on Windows x64, Linux x64 and ARM64, and Intel Mac. Both workflows require the same four successful packages from one run. Apple silicon users can build from source. Add a native Apple silicon package only after checking the archive, installer and recovery on that platform.
+Okhema 1.3.0 ships on Windows x64, Linux x64 and ARM64, and Intel Mac. Both workflows require the same four successful packages from one run. Apple silicon users can build from source. Add a native Apple silicon package only after checking the archive, installer and recovery on that platform.
 
 After updating pins on a later commit, test the same package run ID again. This time the workflow requires the checked-in installer to accept the archive. After publication, leave the input empty to test the public commands on fresh runners. Check each platform and the files people can download before announcing a release.

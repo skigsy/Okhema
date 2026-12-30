@@ -9,9 +9,15 @@
 
 ![Memory you can read and correct](media/reflection.svg)
 
+## Why you chose it
+
+Open [Decisions](reader.md#decision-trails) to retrace the thinking behind your work. A recorded reason explains a choice. An intended result tells you what to look for. A reported outcome tells you what the source says happened. Follow the links back to the original words and any later correction.
+
+[Recurring choices](reader.md#recurring-choices) bring related preferences together across notes you select. You decide whether they belong in your profile.
+
 ## Automatic pickup
 
-**New private Solo workspaces in Okhema 1.2.0 enable automatic pickup and offline review by default.** Opening or updating an existing workspace preserves its settings. Check `okhema ikhnos --help` for `start` and `automatic` before using the new commands.
+**New private Solo workspaces in Okhema 1.2.0 and later enable automatic pickup and offline review by default.** Opening or updating an existing workspace preserves its settings. Check `okhema ikhnos --help` for `start` and `automatic` before using the new commands.
 
 A participating agent in your private owner session runs `okhema ikhnos start SCOPE --app APP` for the exact project and current app. It can find the [project guides](reader.md#project-guides), verify a recent handoff and return confirmed preferences with their exceptions. Only use this with permission to read those sources. Skip shared, delegated or restricted sessions. [Check what the agent receives](ikhnos.md#start-a-private-session).
 

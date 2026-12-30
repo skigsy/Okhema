@@ -19,6 +19,37 @@ Each entry in `project_guides` identifies the file and its SHA-256. The returned
 
 Open the source before acting. Check who made the decision, what exceptions remain and whether the file still matches. The result contains pointers only. Missing guides are skipped. Unsafe or linked paths block the read.
 
+## Decision trails
+
+**Open Decisions in the [offline map](#memory-map) to see what changed and why.** Select a record to read its explanation, follow an earlier choice or jump to a cited line. A written date comes from the note. A source date comes from the file or handoff. Check the full passage before deciding what still applies.
+
+Okhema 1.3 reads ordinary Markdown. A short label gives the reader a clear relationship to follow.
+
+| In your note | What the reader can connect |
+| --- | --- |
+| `Decision:`, `Preference:`, `Goal:` or `Observation:` | The original statement and its source line. A dated heading such as `## YYYY-MM-DD — Title` keeps its date together with the entry. |
+| `Reason:`, `Why:` or `Rationale:` | The stated reason behind the preceding choice. |
+| `Purpose:` or `Intent:` | What you hoped to achieve. |
+| `Outcome:` or `Result:` | What the source says happened. |
+| `Correction: replaces L12 with …` | The replacement and the earlier record at line 12 of the same file. |
+| `Withdrawn: L12`, `Exception: L12 …` or `Hold: L12 …` | A qualification to check before relying on the original. |
+
+Keep supporting lines directly below the record, without a blank line. Short sentences with explicit wording such as “because” or “so that I can” can carry their own explanation. Unambiguous reported relationships can form a sequence of up to five links. Intent stays separate. A sequence alone cannot establish cause.
+
+For a project journal, select the file with `--note DECISIONS.md` in the map or add `--journal DECISIONS.md` to a private [topic lookup](ikhnos.md#start-a-private-session). The second supported journal path for pickup is `docs/DECISIONS.md`. Leave out the flag to keep the standard guide selection.
+
+A topic lookup returns up to eight relevant `decision_trails` per source. Follow `line`, an optional `prior` and the supporting `links` at the given revision. Automatic guide results contain line references only. A short, eligible handoff can include the same pointers. The map JSON includes the selected text in `insight` on the mapped records.
+
+Parsing recognizes explicit English phrases. A note can supply up to 64 records with four links each, on lines up to 512 bytes. The map shows a smaller selection. Longer or ambiguous passages can lack links. Editing lines can change a reference, so review the cited words in the current revision. Rebuild exported maps after changes or withdrawals.
+
+## Recurring choices
+
+**Find a preference you may want to keep.** When distinct notes describe choosing the same alternative or making the same choice for an activity, the map can show a possible pattern. Open its supporting lines to judge whether the context still fits.
+
+Repeated text alone counts once. Reversed choices, qualifications or an unresolved correction can suppress suggestions. Only explicitly selected project notes contribute patterns in a map. Handoffs and repeated keywords alone cannot establish a preference.
+
+A private topic lookup checks only the current project. With automatic review active, `observed_patterns` points to matching evidence without returning guide text. Pausing the profile or having an existing confirmed preference for the project and app suppresses those suggestions. Reading a pattern never writes to the [profile](profile.md), grants permission or changes an app setting.
+
 ## Memory map
 
 **Find an idea across projects and jump to the lines that connect them.** On GitHub, use **Download raw file** on the [sample memory map](../examples/memory-map.html) and open it locally. It contains only fictional records.

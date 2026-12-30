@@ -52,6 +52,8 @@ pub enum Command {
 }
 
 use std::{collections::BTreeMap, io::Read};
+mod decisions;
+pub(crate) use decisions::handoff_trails;
 mod graph;
 mod related;
 mod render;
@@ -184,9 +186,15 @@ pub(crate) fn project_guides(
     root: &Path,
     scope: &str,
     topic: Option<&str>,
-) -> Result<Vec<serde_json::Value>> {
+    journal: Option<&str>,
+    pattern_date: Option<&str>,
+) -> Result<(Vec<serde_json::Value>, Vec<serde_json::Value>)> {
     let mut guides = Vec::new();
-    for name in ["AGENTS.md", "STATUS.md", "README.md"] {
+    let mut evidence = Vec::new();
+    for name in ["AGENTS.md", "STATUS.md", "README.md"]
+        .into_iter()
+        .chain(journal)
+    {
         let source = format!("{scope}/{name}");
         let (body, digest, _) = match document(root, &source) {
             Ok(entry) => entry,
@@ -206,17 +214,26 @@ pub(crate) fn project_guides(
         });
         // Related passages are review pointers into this exact revision. Keep
         // the original literal match separate, and never copy guide text out.
-        let review = topic
-            .map(|q| related::leads(&body, q, line))
-            .unwrap_or_default();
-        guides.push(serde_json::json!({
-            "source": source,
-            "sha256": digest,
-            "match_line": line,
-            "review_lines": review,
-        }));
+        let mut guide = if let Some(q) = topic {
+            let (view, rows) = decisions::inspect(&body, q, line);
+            evidence.push(rows);
+            view
+        } else {
+            serde_json::json!({"review_lines":[]})
+        };
+        guide["source"] = source.into();
+        guide["sha256"] = digest.into();
+        guide["match_line"] = line.into();
+        guides.push(guide);
     }
-    Ok(guides)
+    let patterns = if let Some(today) = pattern_date
+        && topic.is_some()
+    {
+        decisions::recurring(today, scope, &guides, &evidence)
+    } else {
+        vec![]
+    };
+    Ok((guides, patterns))
 }
 
 fn date(db: &Connection, value: Option<String>) -> Result<Option<String>> {

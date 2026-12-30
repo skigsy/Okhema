@@ -6,7 +6,9 @@
 
 Choose an app for each project preference. You can see the source, make a correction or withdraw the observation that led to it. **A preference never grants permission to act.** Project rules and current instructions take priority.
 
-**New private Solo workspaces in Okhema 1.2.0** default to [automatic pickup](memory.md#automatic-pickup) and immediate offline review of approved examples. Existing workspaces keep their previous settings.
+[Recurring choices](reader.md#recurring-choices) in the reader are temporary observations. They leave your profile untouched. Check their sources and conditions before deciding whether to save a preference.
+
+**New private Solo workspaces in Okhema 1.2.0 and later** default to [automatic pickup](memory.md#automatic-pickup) and immediate offline review of approved examples. Existing workspaces keep their previous settings.
 
 Check `okhema profile status` first. `automatic_active: true` with `provider: rules` means immediate local review is active. The [agent startup command](ikhnos.md#start-a-private-session) returns applicable confirmed preferences for the exact project and app. Single-topic preview covers general preferences only.
 

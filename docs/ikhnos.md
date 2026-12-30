@@ -20,6 +20,9 @@ okhema ikhnos start SCOPE --app APP
 
 Use the exact workspace-relative path under the configured projects folder and the current app’s lowercase identifier. Add `--topic` for a subject or include `--alternate` with it for a second wording of the same subject. Leave sensitive text out of arguments.
 
+With 1.3 or later, ask about a decision with `--topic`. If you have permission to read the project's decision journal, include `--journal DECISIONS.md` or `--journal docs/DECISIONS.md`. These flags add [decision trails](reader.md#decision-trails) to the same local read.
+
+- `observed_patterns` points to [recurring choices](reader.md#recurring-choices) in the current project. Each remains unconfirmed.
 - `project_guides` lists [original files](reader.md#project-guides) to open and check.
 - `evidence` contains an active checkpoint or a verified completed handoff. Ikhnos looks first for the active job on this exact scope, then for the most recent job outside the waiting queue. Only jobs created after activation with a single original scope and no releases or aliases qualify.
 - `preferences` contains confirmed values and exceptions for this project and app unless the [profile](profile.md) is paused. An app label cannot authenticate the caller.

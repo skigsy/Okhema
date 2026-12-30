@@ -32,11 +32,13 @@ mod handoff;
 mod harness;
 #[path = "Core/Evidence/health.rs"]
 mod health;
+mod insights;
 mod mcp;
 mod memory;
 mod methods;
 mod net;
 mod onboarding;
+mod patterns;
 #[path = "Core/Permissions/mod.rs"]
 mod plugins;
 #[path = "horizon/portfolio.rs"]

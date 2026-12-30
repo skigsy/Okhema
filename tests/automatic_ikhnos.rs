@@ -96,6 +96,84 @@ fn automatic_topic_can_point_to_a_later_amendment_without_copying_the_guide() {
 }
 
 #[test]
+fn a_private_topic_links_the_explanation_and_later_correction_without_exporting_text() {
+    let temp = tempfile::tempdir().unwrap();
+    run(temp.path(), &["init", "desk", "--apply"], true);
+    let root = temp.path().join("desk");
+    let dir = root.join("Projects/shop");
+    fs::create_dir(&dir).unwrap();
+    let path = dir.join("DECISIONS.md");
+    fs::write(&path,"## 2026-01-04 — Options\nDecision: Use a cedar frame.\nReason: The joinery stays visible.\nCorrection: replaces L2 with birch so that I can inspect the grain.").unwrap();
+    let args = [START, &["--topic", "cedar frame"]].concat();
+    assert!(
+        json(&root, &args)["project_guides"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    let with = [&args[..], &["--journal", "DECISIONS.md"]].concat();
+    let result = json(&root, &with);
+    let guide = &result["project_guides"][0];
+    let trails = &guide["decision_trails"];
+    assert_eq!(trails[0]["prior"], 2);
+    assert_eq!(trails[0]["links"][0]["relation"], "intended");
+    assert_eq!(trails[1]["links"][0]["line"], 3);
+    assert!(!result.to_string().contains("joinery") && !result.to_string().contains("birch"));
+    fs::write(&path, "Decision: Use a cedar frame.\nWithdrawn: L1").unwrap();
+    let updated = json(&root, &with);
+    let current = &updated["project_guides"][0];
+    assert_ne!(guide["sha256"], current["sha256"]);
+    assert_eq!(current["decision_trails"].as_array().unwrap().len(), 1);
+    assert_eq!(current["decision_trails"][0]["kind"], "withdrawn");
+    run(
+        &root,
+        &[&args[..], &["--journal", "../DECISIONS.md"]].concat(),
+        false,
+    );
+    run(&root, &["ikhnos", "automatic", "off"], true);
+    assert!(json(&root, &with).get("project_guides").is_none());
+}
+
+#[test]
+fn local_patterns_need_independent_evidence_and_respect_profile_pause() {
+    let temp = tempfile::tempdir().unwrap();
+    run(temp.path(), &["init", "desk", "--apply"], true);
+    let root = temp.path().join("desk");
+    let dir = root.join("Projects/shop");
+    fs::create_dir(&dir).unwrap();
+    let a = "Decision: Use linen over canvas because it drapes.";
+    fs::write(dir.join("STATUS.md"), a).unwrap();
+    let b = dir.join("README.md");
+    fs::write(&b, a).unwrap();
+    let args = [START, &["--topic", "linen over canvas"]].concat();
+    assert_eq!(
+        json(&root, &args)["observed_patterns"],
+        serde_json::json!([])
+    );
+    fs::write(
+        &b,
+        "Preference: I chose linen over canvas because it lasts.",
+    )
+    .unwrap();
+    let result = json(&root, &args);
+    assert_eq!(result["observed_patterns"][0]["confirmed"], false);
+    assert_eq!(
+        result["observed_patterns"][0]["evidence"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    assert!(!result.to_string().contains("linen"));
+    assert_eq!(result["preferences"], serde_json::json!([]));
+    run(&root, &["profile", "pause"], true);
+    assert_eq!(
+        json(&root, &args)["observed_patterns"],
+        serde_json::json!([])
+    );
+}
+
+#[test]
 fn automatic_topic_separates_literal_history_from_live_review_lines() {
     let temp = tempfile::tempdir().unwrap();
     run(temp.path(), &["init", "desk", "--apply"], true);

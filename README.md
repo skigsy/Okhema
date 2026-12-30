@@ -27,6 +27,8 @@ The name comes from [ὄχημα](https://atlas.perseus.tufts.edu/dictionaries/e
 | [Find finished work](docs/workspace.md#find-finished-work) | Give final exports a home of their own, away from drafts, archives and caches. |
 | [Work offline](docs/architecture.md#work-offline) | Run the core and local search without an AI account or a background service. |
 | **Memory & preferences** | *Carry decisions and personal preferences forward.* |
+| [Remember why you chose it](docs/reader.md#decision-trails) | Follow a decision to the reasoning behind it, the result you wanted and the outcome you recorded. |
+| [Spot your recurring choices](docs/reader.md#recurring-choices) | See the tradeoffs you make across projects and check the evidence before adopting a preference. |
 | [Map ideas across projects](docs/reader.md#memory-map) | See where an idea comes up again and follow each connection back to the original line. |
 | [See decisions in context](docs/memory.md#see-decisions-in-context) | Read selected notes and handoffs on a timeline with links to sources and corrections. |
 | [Find earlier decisions](docs/memory.md#find-earlier-decisions) | Find earlier jobs by project, date or title and follow changes in ownership. |
@@ -73,7 +75,7 @@ Keep active work in **Projects**. **Systems** holds the skills and routines that
 
 ## [Memory you can read and correct](docs/memory.md)
 
-**See how an idea travels across projects.** Explore the decisions, people and goals in your selected notes on an offline [memory map](docs/reader.md#memory-map). Follow a connection to the original words and see what changed on the timeline.
+**Pick up the reasoning, too.** In [Ikhnos](docs/ikhnos.md), you can trace a choice to its original note, read why you made it and see which correction changed the plan. Your next agent can follow those same lines. The offline [memory map](docs/reader.md#memory-map) brings related decisions together across the projects you choose.
 
 [![An Ikhnos memory map connects ideas across projects and points back to the notes behind them.](docs/media/knowledge-map.svg)](docs/reader.md#memory-map)
 

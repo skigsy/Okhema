@@ -1,3 +1,15 @@
+# Okhema 1.3.0 · Remember why you chose it · schema 13
+
+**Follow a decision back to the reason behind it.** Open Decisions in the offline Ikhnos map. Read the original choice, its purpose and any reported outcome. Follow a correction back to the line it replaced. Inspect the same evidence in `reader view --map --json`.
+
+- Find recurring choices across selected notes. Each suggestion links to its sources and stays separate from your confirmed preferences.
+- Give a private Solo agent a topic with `ikhnos start`. The agent gets references to relevant decisions, corrections and explanations. Add `--journal DECISIONS.md` or `--journal docs/DECISIONS.md` to include that project journal.
+- Processing stays local and uses the selected text. A reason needs explicit evidence. A statement of intent alone cannot establish a result. Keep map exports private.
+
+**Updating from 1.2.0.** Schema 13 and the layout are unchanged. No data migration, new dependency or model is required. Existing opt-outs and selections stay in place. Review [UPDATE.md](UPDATE.md) and the read-only `update-plan` before accepting the refreshed instructions. Enrolled hosts keep their managed update route.
+
+**Verify and roll back.** Compare the executable digest and source revision with the release record. Check `release`, `doctor`, `ikhnos automatic status` and `profile status`. Follow a decision to its original line in a map. To reverse an update, stop writers, preserve newer work, then test the previous executable and its matching backup in a separate folder. Regenerate reading copies from the appropriate sources.
+
 # Okhema 1.2.0 · Follow the thread across projects · schema 13
 
 **See where a decision came from and where it matters now.** Open selected notes in one offline map with `okhema reader view` and `--map`. Search, pin a topic, follow a connection to its source or trace changes on the timeline. Add `--json` for the same relationships in an agent. Keep exported maps private. They contain the selected text.

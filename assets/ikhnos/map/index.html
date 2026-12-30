@@ -7,6 +7,15 @@
 <title>Ikhnos · Memory map</title>
 <style>
 <!-- STYLE -->
+#modes button{flex:1 1 auto}
+#detail .passage{display:block;text-align:left;width:100%;font-weight:400;padding:9px 12px}
+#detail .passage b{color:var(--teal)}
+#detail .passage:hover{background:var(--mint)}
+#detail .passage span{display:block}
+#detail .sequence{display:flex;align-items:center;flex-wrap:wrap;gap:2px}
+#detail .sequence button{padding:4px 6px}
+#detail .rel-title{overflow-wrap:anywhere}
+[data-kind=pattern]{--tone:var(--blue)}
 </style>
 </head>
 <body>
@@ -27,6 +36,7 @@
       </div>
       <nav id="modes" aria-label="Library views">
         <button id="browse" aria-pressed="true">Browse</button>
+        <button id="decisions" aria-pressed="false">Decisions</button>
         <button id="timeline" aria-pressed="false">Timeline</button>
         <button id="pinned" aria-pressed="false">Pinned</button>
       </nav>
@@ -81,6 +91,7 @@
   <p>Select a neighbor to follow its connections. Select the center to read its record. Drag open space to move the map. The percentage button restores the full view.</p>
   <p>Open <b>Sources</b> to read the selected documents. This snapshot contains private text. Rebuild it after edits. Check the current original and permissions before acting.</p>
   <p>Search covers records, sources and relationship notes. Filters narrow the library list. The map always shows the selected record’s connections.</p>
+  <p><b>Decisions</b> brings choices, changes and cautions together. Select a line to check a stated reason, intended result or reported outcome. Possible patterns across projects are unconfirmed. Each example opens its own source.</p>
   <p><b>Across projects</b> finds records connected to at least two projects. <b>Timeline</b> lists dated records, newest first. A file date records an edit. It may differ from the date of a decision. Pins and the trail clear when you reload.</p>
   <p><kbd>/</kbd> Search &nbsp; <kbd>P</kbd> Pin &nbsp; <kbd>?</kbd> Help &nbsp; <kbd>Esc</kbd> Close</p>
   <p><kbd>+</kbd> <kbd>−</kbd> Zoom &nbsp; <kbd>0</kbd> Fit &nbsp; <kbd>←</kbd> <kbd>→</kbd> Pan on map</p>

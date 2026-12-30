@@ -32,6 +32,9 @@ pub struct Start {
     /// Look for this subject within the same project
     #[arg(long)]
     topic: Option<String>,
+    /// Include a specific project decision journal in topic navigation
+    #[arg(long, requires="topic", value_parser=["DECISIONS.md","docs/DECISIONS.md"])]
+    journal: Option<String>,
     /// Another wording of the same subject in the same handoff
     #[arg(long, requires = "topic")]
     alternate: Option<String>,
@@ -207,6 +210,14 @@ fn handoff(db: &Connection, root: &Path, key: &str, args: &Start, after: i64) ->
     record.meta["state"] = state.into();
     pickup::annotate(db, std::slice::from_mut(&mut record), query)?;
     let mut output = record.finish();
+    if let Some(topic) = &args.topic
+        && let Some(body) = output["handoff"].as_str()
+        && output["limits"]
+            .as_str()
+            .is_some_and(|s| !advanced::withheld(s))
+    {
+        output["decision_trails"] = reader::handoff_trails(body, topic);
+    }
     if !done && let Some(check) = learning::guidance(db, root, key, &output)? {
         output["learning"] = check;
     }
@@ -229,18 +240,26 @@ pub(super) fn start(db: &mut Connection, root: &Path, args: Start) -> Result<()>
         "use an exact path under the configured projects directory"
     );
     let evidence = handoff(&tx, root, &key, &args, setting.after_event)?;
-    let guides = reader::project_guides(root, &scope, args.topic.as_deref())?;
-    let preferences = profile::preferences(
+    let (preferences, suggest) = profile::preferences(
         root,
         &key,
         &args.app,
         args.context.as_deref(),
         args.condition.as_deref(),
     )?;
+    let today: String = tx.query_row("SELECT date('now')", [], |row| row.get(0))?;
+    let (guides, observed) = reader::project_guides(
+        root,
+        &scope,
+        args.topic.as_deref(),
+        args.journal.as_deref(),
+        suggest.then_some(today.as_str()),
+    )?;
     tx.commit()?;
     println!(
         "{}",
         json!({"enabled":true, "scope":scope, "project_guides":guides, "evidence":evidence,
+        "observed_patterns":observed,
         "preferences":preferences, "action_authorized":false})
     );
     Ok(())

@@ -118,7 +118,7 @@ fn terms(text: &str) -> impl Iterator<Item = &str> {
         })
 }
 
-fn iso(s: &str) -> bool {
+pub(crate) fn iso(s: &str) -> bool {
     let b = s.as_bytes();
     if b.len() != 10
         || b[4] != b'-'

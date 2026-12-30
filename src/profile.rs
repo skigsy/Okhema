@@ -471,23 +471,37 @@ pub(crate) fn preferences(
     app: &str,
     context: Option<&str>,
     condition: Option<&str>,
-) -> Result<Vec<Value>> {
+) -> Result<(Vec<Value>, bool)> {
     identifier(app)?;
     for name in context.into_iter().chain(condition) {
         identifier(name)?;
     }
     let Some(mut store) = Store::open(root, false)? else {
-        return Ok(vec![]);
+        return Ok((vec![], true));
     };
     store.change(false, |state| {
-        Ok(state
-            .confirmed
-            .iter()
-            .filter(|p| {
-                !state.paused && p.scope == scope && p.app == app && p.applies(context, condition)
-            })
-            .map(Preference::advice)
-            .collect())
+        // Suppress even tentative leads when the owner has paused review or
+        // already expressed a preference here, including a conditional one.
+        let suggest = !state.paused
+            && state.policy.immediate()
+            && !state
+                .confirmed
+                .iter()
+                .any(|p| p.scope == scope && p.app == app);
+        Ok((
+            state
+                .confirmed
+                .iter()
+                .filter(|p| {
+                    !state.paused
+                        && p.scope == scope
+                        && p.app == app
+                        && p.applies(context, condition)
+                })
+                .map(Preference::advice)
+                .collect(),
+            suggest,
+        ))
     })
 }
 
