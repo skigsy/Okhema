@@ -10,15 +10,15 @@
 
 ## Install the command
 
-**Use the [1.6.0 download](#packaged-downloads) for Windows x64, macOS (Apple silicon or Intel), Linux x64 or Linux ARM64.** No compiler is needed.
+**Use the [1.7.0 download](#packaged-downloads) for Windows x64, macOS (Apple silicon or Intel), Linux x64 or Linux ARM64.** No compiler is needed.
 
-**Choose the guide for your executable.** The packaged 1.6.0 commands and folder names are in the [release guide](https://github.com/skigsy/Okhema/blob/v1.6.0/INSTALL.md). The Memory paths and `recall` examples below require the [current source build](#build-from-source).
+**Already using Okhema?** Review the [Memory folder transition](UPDATE.md#memory-folder-transition) before switching executables.
 
 New private Solo workspaces enable [automatic pickup](docs/memory.md#automatic-pickup) and immediate offline review of approved examples. Use `--no-automatic-memory` during setup to opt out. No background service, model or chat import is required.
 
 ## Packaged downloads
 
-Run the command for your system or choose an archive from the [1.6.0 release](https://github.com/skigsy/Okhema/releases/tag/v1.6.0). The installer checks SHA-256 for both the archive and executable, runs a version check and installs only the command. It leaves an identical copy alone and refuses to replace a different file. It never creates a workspace.
+Run the command for your system or choose an archive from the [1.7.0 release](https://github.com/skigsy/Okhema/releases/tag/v1.7.0). The installer checks SHA-256 for both the archive and executable, runs a version check and installs only the command. It leaves an identical copy alone and refuses to replace a different file. It never creates a workspace.
 
 | System | Default location |
 | --- | --- |
@@ -29,20 +29,20 @@ Run the command for your system or choose an archive from the [1.6.0 release](ht
 **Windows · PowerShell**
 
 ```powershell
-irm https://raw.githubusercontent.com/skigsy/Okhema/56834e1705acde6769f7520e7e28827d490035a2/install.ps1 | iex
+irm https://raw.githubusercontent.com/skigsy/Okhema/05843ebccb724855d0f63b50c6caa2f408ca518f/install.ps1 | iex
 ```
 
 **macOS or Linux · Terminal**
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/skigsy/Okhema/56834e1705acde6769f7520e7e28827d490035a2/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/skigsy/Okhema/05843ebccb724855d0f63b50c6caa2f408ca518f/install.sh | sh
 ```
 
-Check that `okhema --version` prints `okhema 1.6.0`. On Windows the default installer adds its directory to the current session and the user PATH when possible. On macOS and Linux the installer leaves shell profiles alone. If your terminal can't find the command, use `"$HOME/.local/bin/okhema" guide` or run `export PATH="$HOME/.local/bin:$PATH"` in that terminal.
+Check that `okhema --version` prints `okhema 1.7.0`. On Windows the default installer adds its directory to the current session and the user PATH when possible. On macOS and Linux the installer leaves shell profiles alone. If your terminal can't find the command, use `"$HOME/.local/bin/okhema" guide` or run `export PATH="$HOME/.local/bin:$PATH"` in that terminal.
 
 For a different folder, set `OKHEMA_INSTALL_DIR` to an absolute local path before installing. This leaves PATH alone. For an offline install, save the matching installer and archive, set `OKHEMA_ARCHIVE` to the archive's full path and run the saved script. The scripts and archives are unsigned. You can [inspect the packages](docs/packages.md) and run the extracted executable directly.
 
-Continue with the [1.6.0 workspace instructions](https://github.com/skigsy/Okhema/blob/v1.6.0/INSTALL.md#your-first-workspace).
+Continue with [your first workspace](#your-first-workspace).
 
 ## Build from source
 

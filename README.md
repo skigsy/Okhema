@@ -100,7 +100,7 @@ Keep active work in **Projects**. **Systems** holds the skills and routines that
 
 **New private Solo workspaces start with [automatic pickup](docs/memory.md#automatic-pickup) and offline review enabled.** In a private session, your agent can check the latest handoff, find your confirmed preferences and submit individual examples you approve. You decide which suggestions to keep, correct or withdraw. No chat import, timer or model is needed.
 
-On the current source build, choose `--no-automatic-memory` during setup or run `okhema recall automatic off` later. For the packaged build, follow the [1.6.0 instructions](https://github.com/skigsy/Okhema/blob/v1.6.0/INSTALL.md).
+Choose `--no-automatic-memory` during setup or run `okhema recall automatic off` later.
 
 ## [Bring your tools to the same project](docs/walkthrough.md)
 
@@ -144,7 +144,7 @@ Give your agent one request.
 
 > Set up https://github.com/skigsy/Okhema for me. Reuse my existing workspace and settings if I have one. Otherwise, install the latest release and create a private Solo workspace. Verify that a fresh session can pick up the work.
 
-[Okhema 1.6.0](INSTALL.md#packaged-downloads) brings priorities, preferences and project relationships together in the offline map. Native downloads include Apple silicon and Intel Macs.
+[Okhema 1.7.0](INSTALL.md#packaged-downloads) brings handoffs and the offline graph together under Okhema Memory. If you already use Okhema, review the [folder transition](UPDATE.md#memory-folder-transition) first.
 
 [Setup guide](INSTALL.md) · [All guides](docs/guides.md)
 
