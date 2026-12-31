@@ -22,6 +22,7 @@ try {
     $copyright = Join-Path (rustc --print sysroot) 'share/doc/rust/COPYRIGHT-library.html'
     if (!(Test-Path -LiteralPath $copyright)) { throw 'The rust-docs component is required for the standard library notices.' }
     & "$PSScriptRoot/release.ps1"
+    if ($LASTEXITCODE -ne 0) { throw "Release validation failed with exit $LASTEXITCODE" }
     $metadata = cargo metadata --locked --no-deps --format-version 1 | ConvertFrom-Json
     $target = $metadata.target_directory
     $name = if ($IsWindows) { 'okhema.exe' } else { 'okhema' }

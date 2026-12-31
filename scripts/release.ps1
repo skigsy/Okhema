@@ -35,8 +35,7 @@ function Assert-NoLocalPaths([string]$exe, [string[]]$paths) {
     foreach ($path in $paths) {
         foreach ($form in @($path, $path.Replace('\', '/'))) {
             if ($text.IndexOf($form, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
-                [Console]::Error.WriteLine("$exe still contains the local path $form")
-                exit 1
+                throw "$exe still contains the local path $form"
             }
         }
     }
@@ -99,15 +98,40 @@ if ($LASTEXITCODE -ne 0) { throw 'Update THIRD-PARTY-NOTICES.txt before building
 $triple = (rustc -vV | Select-String '^host: (.+)$').Matches[0].Groups[1].Value
 # Cargo joins this host entry with the /Brepro entry. Clear ambient RUSTFLAGS so it cannot override it.
 $flags = "'--remap-path-prefix=$cargoHome=/cargo','--remap-path-prefix=$repo=/okhema','--remap-path-prefix=$target=/target'"
+$savedCl = $env:CL
+$savedCflags = $env:CFLAGS
 $savedRustflags = $env:RUSTFLAGS
 $savedEncodedRustflags = $env:CARGO_ENCODED_RUSTFLAGS
 Push-Location $repo
 try {
     Remove-Item Env:RUSTFLAGS -ErrorAction SilentlyContinue
     Remove-Item Env:CARGO_ENCODED_RUSTFLAGS -ErrorAction SilentlyContinue
+    if ($windows -and $triple.EndsWith('-msvc')) {
+        # Native C sources also embed __FILE__. Let Cargo track the compiler mode
+        # through CFLAGS and let cl.exe parse each quoted path, including spaces.
+        $env:CFLAGS = "$savedCflags /experimental:deterministic /Brepro".Trim()
+        # aws-lc-sys may pass the 8.3 alias of its source tree to cl.exe.
+        # Map both spellings to the same location on every build host.
+        $meta = cargo metadata --format-version 1 --locked --filter-platform $triple | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0) { throw 'Cannot locate native sources.' }
+        $fs = New-Object -ComObject Scripting.FileSystemObject
+        $maps = foreach ($lib in $meta.packages | Where-Object name -eq 'aws-lc-sys') {
+            $root = Split-Path $lib.manifest_path
+            foreach ($path in @($root, $fs.GetFolder($root).ShortPath) | Select-Object -Unique) {
+                '"/pathmap:{0}=/cargo/{1}-{2}"' -f $path, $lib.name, $lib.version
+            }
+        }
+        $env:CL = (@($savedCl) + @($maps) + @(
+            '"/pathmap:{0}=/cargo"' -f $cargoHome
+            '"/pathmap:{0}=/target"' -f $target
+            '"/pathmap:{0}=/okhema"' -f $repo
+        ) -join ' ').Trim()
+    }
     cargo build --release --locked --config "target.$triple.rustflags=[$flags]"
     if ($LASTEXITCODE -ne 0) { throw "cargo build failed with exit $LASTEXITCODE" }
 } finally {
+    $env:CL = $savedCl
+    $env:CFLAGS = $savedCflags
     if ($null -ne $savedRustflags) { $env:RUSTFLAGS = $savedRustflags }
     if ($null -ne $savedEncodedRustflags) { $env:CARGO_ENCODED_RUSTFLAGS = $savedEncodedRustflags }
     Pop-Location
