@@ -142,13 +142,13 @@ Okhema grew out of daily work across multiple machines, with agents sharing proj
 
 ## [Install](INSTALL.md)
 
-Native downloads are available for **Windows x64**, **macOS on Apple silicon and Intel**, and **Linux x64 and ARM64** with glibc. No compiler is needed for the core workspace. On Intel Macs, [optional semantic search](docs/recall.md#configure-an-offline-runtime) requires a source build.
+Native downloads are available for **Windows x64**, **macOS on Apple silicon and Intel**, and **Linux x64 and ARM64** with glibc. No compiler is needed for the core workspace.
 
 Give your agent one request.
 
 > Set up https://github.com/skigsy/Okhema for me. Reuse my existing workspace and settings if I have one. Otherwise, install the latest release and create a private Solo workspace. Verify that a fresh session can pick up the work.
 
-[Okhema 1.7.0](INSTALL.md#packaged-downloads) brings handoffs and the offline graph together under Memory. If you already use Okhema, review the [folder transition](UPDATE.md#memory-folder-transition) first.
+[Okhema 1.7.1](INSTALL.md#packaged-downloads) uses Memory across the offline graph and project reader. If you use 1.6.0 or earlier, review the [folder transition](UPDATE.md#memory-folder-transition) first.
 
 [Setup guide](INSTALL.md) · [All guides](docs/guides.md)
 
