@@ -10,7 +10,7 @@
 
 ## Install the command
 
-**Use the [1.7.1 download](#packaged-downloads) for Windows x64, macOS (Apple silicon or Intel), Linux x64 or Linux ARM64.** No compiler is needed. See [platform support](docs/platforms.md) for tested systems, optional services and limits.
+**Use the [1.8.0 download](#packaged-downloads) for Windows x64, macOS (Apple silicon or Intel), Linux x64 or Linux ARM64.** No compiler is needed. See [platform support](docs/platforms.md) for tested systems, optional services and limits.
 
 **Already using Okhema?** Review the [Memory folder transition](UPDATE.md#memory-folder-transition) before switching executables.
 
@@ -18,13 +18,13 @@ New private Solo workspaces enable [automatic pickup](docs/memory.md#automatic-p
 
 ## Packaged downloads
 
-Run the command for your system or choose an archive from the [1.7.1 release](https://github.com/skigsy/Okhema/releases/tag/v1.7.1). The installer checks SHA-256 for both the archive and executable, runs a version check and installs only the command. It leaves an identical copy alone and refuses to replace a different file. It never creates a workspace.
+Run the command for your system or choose an archive from the [1.8.0 release](https://github.com/skigsy/Okhema/releases/tag/v1.8.0). The installer checks SHA-256 for both the archive and executable, runs a version check and installs only the command. It leaves an identical copy alone and refuses to replace a different file. It never creates a workspace.
 
 | System | Default location |
 | --- | --- |
 | Windows x64, PowerShell | `%LOCALAPPDATA%\Programs\Okhema\okhema.exe` |
 | macOS, Apple silicon or Intel | `~/.local/bin/okhema` |
-| Linux, x64 or ARM64 with [glibc](docs/platforms.md) | `~/.local/bin/okhema` |
+| Linux, x64 with [glibc](docs/platforms.md) 2.38+ or ARM64 with 2.39+ | `~/.local/bin/okhema` |
 
 Use a writable local folder. On Windows, use PowerShell with ZIP support. On macOS and Linux, the command uses `sh`, `curl`, `tar`, `mktemp`, standard file utilities and either `sha256sum` or `shasum`. The CLI uses `df` to check local storage. Choose a filesystem that supports hard links and executable files.
 
@@ -35,16 +35,16 @@ On macOS you can paste the command into zsh. The installer selects the native pa
 **Windows · PowerShell**
 
 ```powershell
-irm https://raw.githubusercontent.com/skigsy/Okhema/80054245abf414401a44d13bfbb6352501409013/install.ps1 | iex
+irm https://raw.githubusercontent.com/skigsy/Okhema/df277cbfcc924970f5666f5646deab8cfe26b6ee/install.ps1 | iex
 ```
 
 **macOS or Linux · Terminal**
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/skigsy/Okhema/80054245abf414401a44d13bfbb6352501409013/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/skigsy/Okhema/df277cbfcc924970f5666f5646deab8cfe26b6ee/install.sh | sh
 ```
 
-Check that `okhema --version` prints `okhema 1.7.1`. On Windows the default installer adds its directory to the current session and the user PATH when possible. On macOS and Linux the installer leaves shell profiles alone. If your terminal can't find the command, use `"$HOME/.local/bin/okhema" guide` or run `export PATH="$HOME/.local/bin:$PATH"` in that terminal.
+Check that `okhema --version` prints `okhema 1.8.0`. On Windows the default installer adds its directory to the current session and the user PATH when possible. On macOS and Linux the installer leaves shell profiles alone. If your terminal can't find the command, use `"$HOME/.local/bin/okhema" guide` or run `export PATH="$HOME/.local/bin:$PATH"` in that terminal.
 
 For a different folder, set `OKHEMA_INSTALL_DIR` to an absolute local path before installing. This leaves PATH alone. For an offline install, save the matching installer and archive, set `OKHEMA_ARCHIVE` to the archive's full path and run the saved script. The scripts and archives are unsigned. You can [inspect the packages](docs/packages.md) and run the extracted executable directly.
 
