@@ -63,9 +63,11 @@ def graph(page_path):
     with sync_playwright() as pw:
         for engine in ([pw.webkit, pw.chromium] if MAC else [pw.chromium]):
             browser = engine.launch()
-            page = browser.new_page(offline=True, reduced_motion="reduce")
+            page = browser.new_page(reduced_motion="reduce")
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
+            # Block network traffic without disabling local file navigation in WebKit.
+            page.route(re.compile(r"^https?://"), lambda route: route.abort())
             page.goto(page_path.as_uri())
             node = page.locator("#graph .node:visible").first
             node.wait_for()
