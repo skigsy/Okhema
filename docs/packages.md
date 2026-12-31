@@ -10,6 +10,12 @@ On a clean account with PowerShell and no Rust, use the reviewed checkout's test
 
 For a manual check, extract the archive, run the included okhema executable with `release`, then `init Studio --preview` for a new directory. Review the plan before applying. Keep older workspaces with their original binaries. Follow UPDATE.md before touching any real workspace. Never rewind an active ledger to reproduce the test.
 
+## Native workspace checks
+
+Run [Native workspace checks](../.github/workflows/platforms.yml) on a reviewed revision. It uses the pinned installers, creates temporary workspaces and tests [platform behavior](platforms.md) on five hosted runners. It also tests the optional encoder from source against the pinned model. Only the hosted jobs register and remove native timers. No tag or release is created.
+
+For a local smoke test with Python 3.12 or later, run `python -X utf8 scripts/test-platforms.py --upgrade`. Use a trusted checkout and a temporary directory outside any workspace. This downloads the pinned release and its 1.6.0 predecessor. Omit `--upgrade` to skip the older download. Add `--browser` with the Playwright version and browser engines in the workflow to test the generated graph.
+
 ## One-command installer checks
 
 Each installer pins the version, archive SHA-256 and executable SHA-256 for its supported hosts. Use the output of the same clean packaging run for every host. Compare archive hashes with the build logs and executable hashes with both build.json and the release receipt. Keep the tag on the commit inside build.json. The installer pins and README can follow in separate commits.

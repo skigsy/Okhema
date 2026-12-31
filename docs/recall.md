@@ -116,10 +116,12 @@ Use only trusted, separately provisioned files on a local disk. Set these enviro
 | Variable | Required contents |
 | --- | --- |
 | `OKHEMA_MEMORY_PYTHON` | Python 3.12 executable |
-| `OKHEMA_MEMORY_PACKAGES` | Import directory for NumPy 2.5.5, ONNX Runtime 1.32.0 and tokenizers 0.21.4 |
+| `OKHEMA_MEMORY_PACKAGES` | Import directory for NumPy 2.5.5, ONNX Runtime (see below) and tokenizers 0.21.4 |
 | `OKHEMA_MEMORY_MODEL` | Directory containing the two pinned BGE files below |
 
-The preview uses `BAAI/bge-small-en-v1.5` revision `aa8f8b060edb00e03bfdd08813a2949946c8ba55`. It verifies both files before inference. No model or Python package ships with the executable. See the [embedded offline worker](../src/memory/assisted/advanced/encoder.py).
+Use ONNX Runtime **1.32.0** on Windows x64, Linux x64 or ARM64, and Apple silicon with native Python. On **Intel Macs**, use **1.23.2** with the [source build](../INSTALL.md#build-from-source). The 1.7.0 download expects 1.32.0, which has no [Intel Mac wheel](https://pypi.org/project/onnxruntime/1.32.0/#files). Basic Memory and the offline graph work without these packages.
+
+Use the [optimized ONNX files](https://huggingface.co/Qdrant/bge-small-en-v1.5-onnx-Q/tree/aa8f8b060edb00e03bfdd08813a2949946c8ba55) for `BAAI/bge-small-en-v1.5` at revision `aa8f8b060edb00e03bfdd08813a2949946c8ba55`. The worker verifies both files before inference. No model or Python package ships with the executable. See the [embedded offline worker](../src/memory/assisted/advanced/encoder.py).
 
 - `model_optimized.onnx` · SHA-256 `51f1bd0addd6e859e42c2c8021a5e5461385bb676a649f4b269aa445449f2431`
 - `tokenizer.json` · SHA-256 `d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66`

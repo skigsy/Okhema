@@ -1,5 +1,7 @@
 ![Okhema. Many agents. One workspace.](docs/media/banner.webp)
 
+**Runs on Windows, macOS and Linux.** [Install Okhema](#install) · [Supported architectures and features](docs/platforms.md)
+
 <a href="https://github.com/skigsy/Okhema/raw/refs/heads/main/docs/media/okhema.mp4">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/overview.webp">
@@ -139,6 +141,8 @@ Okhema grew out of daily work across multiple machines, with agents sharing proj
 **The longer you use it, the more you own.** Your instructions, skills and handoffs stay readable even if you leave Okhema behind.
 
 ## [Install](INSTALL.md)
+
+Native downloads are available for **Windows x64**, **macOS on Apple silicon and Intel**, and **Linux x64 and ARM64** with glibc. No compiler is needed for the core workspace. On Intel Macs, [optional semantic search](docs/recall.md#configure-an-offline-runtime) requires a source build.
 
 Give your agent one request.
 

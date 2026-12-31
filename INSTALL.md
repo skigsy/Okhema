@@ -10,7 +10,7 @@
 
 ## Install the command
 
-**Use the [1.7.0 download](#packaged-downloads) for Windows x64, macOS (Apple silicon or Intel), Linux x64 or Linux ARM64.** No compiler is needed.
+**Use the [1.7.0 download](#packaged-downloads) for Windows x64, macOS (Apple silicon or Intel), Linux x64 or Linux ARM64.** No compiler is needed. See [platform support](docs/platforms.md) for tested systems, optional services and limits.
 
 **Already using Okhema?** Review the [Memory folder transition](UPDATE.md#memory-folder-transition) before switching executables.
 
@@ -24,7 +24,13 @@ Run the command for your system or choose an archive from the [1.7.0 release](ht
 | --- | --- |
 | Windows x64, PowerShell | `%LOCALAPPDATA%\Programs\Okhema\okhema.exe` |
 | macOS, Apple silicon or Intel | `~/.local/bin/okhema` |
-| Linux, x64 or ARM64 with glibc | `~/.local/bin/okhema` |
+| Linux, x64 or ARM64 with [glibc](docs/platforms.md) | `~/.local/bin/okhema` |
+
+Use a writable local folder. On Windows, use PowerShell with ZIP support. On macOS and Linux, the command uses `sh`, `curl`, `tar`, `mktemp`, standard file utilities and either `sha256sum` or `shasum`. The CLI uses `df` to check local storage. Choose a filesystem that supports hard links and executable files.
+
+On macOS you can paste the command into zsh. The installer selects the native package automatically. If your device blocks unsigned software, check your organization’s policy before proceeding.
+
+**Intel Mac users** can use the download for the workspace, Memory and the graph. For optional [semantic search](docs/recall.md#configure-an-offline-runtime), [build from source](#build-from-source) and use the Intel runtime listed in that guide.
 
 **Windows · PowerShell**
 
@@ -75,6 +81,8 @@ Match the file digest to `sha256` in the release output. Check that help lists b
 In the commands below, replace `okhema` with `& $okhema` in PowerShell or `"$okhema_bin"` in a Unix shell. Continue to [your first workspace](#your-first-workspace).
 
 ### Remove the command
+
+If you enabled scheduled checks, preview `okhema -C MyWorkspace schedule --remove` and repeat with `--apply` to remove that workspace’s timer. Do this before moving the workspace or removing its command.
 
 For the source installation above, run `cargo uninstall --root "$HOME/.okhema-source" okhema`. For a packaged installation, delete only the installed executable and remove its PATH entry if the installer added it. Keep each workspace and its own `.okhema` directory together.
 
