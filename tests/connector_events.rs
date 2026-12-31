@@ -152,6 +152,9 @@ fn recorder(
                 );
                 std::thread::sleep(Duration::from_millis(20));
             };
+            // Windows can pass the listener's nonblocking mode to accepted sockets.
+            // Wait for request bytes even when accept wins the race with the sender.
+            conn.set_nonblocking(false).unwrap();
             conn.set_read_timeout(Some(Duration::from_secs(4))).unwrap();
             let mut input = BufReader::new(&conn);
             let mut headers = std::collections::HashMap::new();
