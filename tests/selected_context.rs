@@ -1,0 +1,523 @@
+// Copyright (C) 2026 Micah Robertson
+// SPDX-License-Identifier: MIT
+
+//! The same black-box tests can exercise a release archive outside this checkout.
+use rusqlite::Connection;
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use std::{
+    fs,
+    io::Write,
+    path::PathBuf,
+    process::{Command, Stdio},
+};
+
+const SCOPE: &str = "Projects/one";
+const NOTE: &str = "Goal: Print the winter guide.\nCorrection: replaces L1 with print the summer guide.\nReason: Readers need updated routes.\nPriority: Use blue ink.\nHold: L4 until the proof arrives.\n";
+const HIDDEN: &str = "Outside material is private.";
+
+struct Workspace {
+    _dir: tempfile::TempDir,
+    root: PathBuf,
+    binary: PathBuf,
+}
+
+impl Workspace {
+    fn new() -> Self {
+        let dir = tempfile::tempdir().unwrap();
+        let base = dir.path().canonicalize().unwrap();
+        let root = base.join("workspace");
+        fs::create_dir(&root).unwrap();
+        let binary = base.join(format!("okhema{}", std::env::consts::EXE_SUFFIX));
+        fs::copy(
+            std::env::var_os("OKHEMA_TEST_BINARY")
+                .unwrap_or_else(|| env!("CARGO_BIN_EXE_okhema").into()),
+            &binary,
+        )
+        .unwrap();
+        let w = Self {
+            _dir: dir,
+            root,
+            binary,
+        };
+        w.run(&["attach", ".", "--apply"]);
+        for project in ["one", "two"] {
+            fs::create_dir_all(w.root.join("Projects").join(project)).unwrap();
+        }
+        fs::write(w.root.join("Projects/one/STATUS.md"), NOTE).unwrap();
+        fs::write(w.root.join("Projects/two/STATUS.md"), HIDDEN).unwrap();
+        w
+    }
+
+    fn secret(&self, id: &str) -> PathBuf {
+        self.root.parent().unwrap().join(format!("{id}.pass"))
+    }
+
+    fn invoke(&self, args: &[&str], secret: Option<&str>, input: &str, ok: bool) -> String {
+        let mut cmd = Command::new(&self.binary);
+        cmd.current_dir(&self.root)
+            .args(args)
+            .env_remove("OKHEMA_CLIENT_SECRET_FILE")
+            .env(
+                "OKHEMA_PROFILE_HOME",
+                self.root.parent().unwrap().join("private"),
+            )
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        if let Some(id) = secret {
+            cmd.env("OKHEMA_CLIENT_SECRET_FILE", self.secret(id));
+        }
+        let mut child = cmd.spawn().unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(input.as_bytes())
+            .unwrap();
+        let out = child.wait_with_output().unwrap();
+        let text = String::from_utf8(out.stdout).unwrap();
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(!text.contains(HIDDEN) && !err.contains(HIDDEN));
+        assert_eq!(out.status.success(), ok, "{args:?}: {err} {text}");
+        if !ok {
+            assert!(!err.contains("winter guide") && !text.contains("winter guide"));
+        }
+        text
+    }
+
+    fn run(&self, args: &[&str]) -> String {
+        self.invoke(args, None, "", true)
+    }
+
+    fn grant(&self, id: &str, options: &[&str]) {
+        let key = self.secret(id);
+        let mut args = vec![
+            "client",
+            "add",
+            id,
+            "--scope",
+            SCOPE,
+            "--secret-file",
+            key.to_str().unwrap(),
+        ];
+        args.extend_from_slice(options);
+        let preview: Value = serde_json::from_str(&self.run(&args)).unwrap();
+        args.extend(["--apply", preview["preview_digest"].as_str().unwrap()]);
+        self.run(&args);
+    }
+
+    fn read(&self, id: &str, tool: &str, args: Value, ok: bool) -> Value {
+        let text = self.invoke(
+            &["client", "call", id, tool, "--json", &args.to_string()],
+            Some(id),
+            "",
+            ok,
+        );
+        if !ok {
+            return Value::Null;
+        }
+        let reply: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(reply["v"], 1);
+        assert_eq!(reply["scope"], SCOPE);
+        assert_eq!(reply["action_authorized"], false);
+        reply
+    }
+}
+
+#[test]
+fn approved_notes_keep_current_and_retired_directions_separate() {
+    let w = Workspace::new();
+    let owner: Value = serde_json::from_str(&w.run(&["context", SCOPE, "--json"])).unwrap();
+    w.grant(
+        "reader",
+        &["--source", "STATUS.md", "--capability", "memory_focus"],
+    );
+    let focus = |ok| w.read("reader", "memory_focus", json!({"scope":SCOPE}), ok);
+    let view = focus(true);
+    assert_eq!(view["evidence"], owner["evidence"]);
+    let source = &view["evidence"][0];
+    assert_eq!(source["current"][0]["line"], 2);
+    assert_eq!(source["earlier"][0]["line"], 1);
+    assert!(source.to_string().contains("Readers need updated routes"));
+    assert!(
+        source["review"]
+            .to_string()
+            .contains("until the proof arrives")
+    );
+    assert_eq!(source["revision"], format!("{:x}", Sha256::digest(NOTE)));
+    assert!(
+        !view
+            .to_string()
+            .contains(&w.root.to_string_lossy().to_string())
+    );
+    for scope in [
+        "Projects/two",
+        "Projects/one/../two",
+        "Projects",
+        "projects/one",
+    ] {
+        w.read("reader", "memory_focus", json!({"scope":scope}), false);
+    }
+    w.read(
+        "reader",
+        "memory_focus",
+        json!({"scope":SCOPE,"with":["Projects/two"]}),
+        false,
+    );
+    let note = w.root.join("Projects/one/STATUS.md");
+    fs::write(&note, HIDDEN).unwrap();
+    focus(false);
+    fs::remove_file(&note).unwrap();
+    focus(false);
+    fs::write(&note, NOTE).unwrap();
+    focus(true);
+    fs::hard_link(&note, w.root.join("Projects/two/linked.md")).unwrap();
+    focus(false);
+}
+
+#[test]
+fn a_paused_selection_cannot_be_recovered_via_job_status() {
+    let w = Workspace::new();
+    w.run(&["work", "claim", "book", "sam", SCOPE, "--brief", "Proof"]);
+    let path = w.root.join("Handoffs/book.md");
+    fs::write(&path, "Proof read.\n## Next\nAsk the printer.\n").unwrap();
+    w.run(&["work", "checkpoint", "book", "sam", "checked"]);
+    w.run(&[
+        "memory",
+        "enable",
+        "saved",
+        "book",
+        "--limits",
+        "For the proof only",
+    ]);
+    w.grant(
+        "reader",
+        &[
+            "--job",
+            "book",
+            "--capability",
+            "memory_pickup",
+            "--capability",
+            "work_context",
+        ],
+    );
+    let pickup = |ok| w.read("reader", "memory_pickup", json!({"scope":SCOPE}), ok);
+    let work = |ok| {
+        w.read(
+            "reader",
+            "work_context",
+            json!({"scope":SCOPE,"job":"book"}),
+            ok,
+        )
+    };
+    assert_eq!(pickup(true)["next"], "Ask the printer.");
+    assert_eq!(work(true)["outcome"], "unverified");
+    w.run(&["memory", "off", "saved"]);
+    pickup(false);
+    work(false);
+    w.run(&[
+        "memory",
+        "resume",
+        "saved",
+        "--limits",
+        "For the proof only",
+    ]);
+    pickup(true);
+    fs::write(&path, HIDDEN).unwrap();
+    pickup(false);
+    work(false);
+    fs::write(&path, "Proof read.\n## Next\nAsk the printer.\n").unwrap();
+    let before = pickup(true);
+    w.run(&[
+        "work",
+        "transfer",
+        "book",
+        "sam",
+        "lee",
+        "First writer stopped",
+    ]);
+    w.invoke(&["work", "check", "book", "sam", SCOPE], None, "", false);
+    w.run(&["work", "check", "book", "lee", SCOPE]);
+    let after = pickup(true);
+    assert_eq!(before["checkpoint"], after["checkpoint"]);
+    assert_ne!(before["receipt"], after["receipt"]);
+    w.run(&[
+        "work",
+        "transfer",
+        "book",
+        "lee",
+        "sam",
+        "Second writer stopped",
+    ]);
+    w.invoke(&["work", "check", "book", "lee", SCOPE], None, "", false);
+    assert_eq!(before["evidence"], pickup(true)["evidence"]);
+    w.run(&["work", "done", "book", "sam", "proof checked"]);
+    pickup(false);
+    assert_eq!(work(true)["worker_state"], "done");
+}
+
+#[test]
+fn ambiguous_jobs_and_released_sibling_scopes_remain_private() {
+    let w = Workspace::new();
+    w.run(&[
+        "work",
+        "claim",
+        "mixed",
+        "sam",
+        SCOPE,
+        "Projects/two",
+        "--brief",
+        "Combined",
+    ]);
+    let path = w.secret("mixed");
+    let options = [
+        "client",
+        "add",
+        "mixed",
+        "--scope",
+        SCOPE,
+        "--capability",
+        "work_context",
+        "--job",
+        "mixed",
+        "--secret-file",
+        path.to_str().unwrap(),
+    ];
+    w.invoke(&options, None, "", false);
+    w.run(&["work", "release", "mixed", "sam", "Projects/two", "checked"]);
+    w.invoke(&options, None, "", false);
+}
+
+#[test]
+fn withdrawn_content_is_not_quoted_and_competing_goals_stay_in_review() {
+    let w = Workspace::new();
+    fs::write(
+        w.root.join("Projects/one/STATUS.md"),
+        format!("Decision: {HIDDEN}\nWithdrawn: L1.\nGoal: Print a guide.\n"),
+    )
+    .unwrap();
+    fs::write(
+        w.root.join("Projects/one/README.md"),
+        "Goal: Publish a calendar.\n",
+    )
+    .unwrap();
+    w.grant(
+        "reader",
+        &[
+            "--capability",
+            "memory_focus",
+            "--source",
+            "STATUS.md",
+            "--source",
+            "README.md",
+        ],
+    );
+    let reply = w.read("reader", "memory_focus", json!({"scope":SCOPE}), true);
+    assert_eq!(reply["status"], "review");
+    for note in reply["evidence"].as_array().unwrap() {
+        assert_eq!(note["current"], json!([]));
+        assert!(note["review"].to_string().contains("conflict"));
+    }
+}
+
+#[test]
+fn profile_is_bound_to_the_recipient_and_topic() {
+    let w = Workspace::new();
+    w.grant(
+        "reader",
+        &["--capability", "profile_preview", "--topic", "layout"],
+    );
+    let preview = |ok| {
+        w.read(
+            "reader",
+            "profile_preview",
+            json!({"scope":SCOPE,"topic":"layout"}),
+            ok,
+        )
+    };
+    preview(false);
+    assert!(!w.root.parent().unwrap().join("private").exists());
+    w.run(&["profile", "init"]);
+    w.invoke(
+        &[
+            "profile", "set", SCOPE, "layout", "--app", "reader", "--except", "Tables",
+        ],
+        None,
+        "Short paragraphs",
+        true,
+    );
+    let hint = preview(true);
+    assert_eq!(hint["preference"]["value"], "Short paragraphs");
+    assert_eq!(hint["preference"]["except"], "Tables");
+    w.read(
+        "reader",
+        "profile_preview",
+        json!({"scope":SCOPE,"topic":"layout","app":"other"}),
+        false,
+    );
+    w.grant(
+        "other",
+        &["--capability", "profile_preview", "--topic", "layout"],
+    );
+    w.read(
+        "other",
+        "profile_preview",
+        json!({"scope":SCOPE,"topic":"layout"}),
+        false,
+    );
+    w.run(&["profile", "pause"]);
+    preview(false);
+    w.run(&["profile", "resume"]);
+    preview(true);
+    w.run(&["profile", "forget", SCOPE, "layout"]);
+    preview(false);
+}
+
+fn enroll(w: &Workspace) {
+    let root = &w.root;
+    let adapter = root.join(format!("observer{}", std::env::consts::EXE_SUFFIX));
+    fs::write(
+        root.join("observer.rs"),
+        r#"
+        fn main(){
+            let args=std::env::args().skip(1).collect::<Vec<_>>();
+            assert_eq!(args,["work","status","--ticket","book"]);
+            assert!(std::env::var_os("OKHEMA_CLIENT_SECRET_FILE").is_none());
+            assert!(std::env::var_os("OKHEMA_TOKEN").is_none());
+            use std::io::Write;
+            let mut invocations=std::fs::OpenOptions::new().append(true).create(true).open("calls").unwrap();
+            writeln!(invocations,"{}",args.join(" ")).unwrap();
+            println!("{}",std::fs::read_to_string("observation.json").unwrap());
+        }
+    "#,
+    )
+    .unwrap();
+    assert!(
+        Command::new("rustc")
+            .current_dir(root)
+            .args(["observer.rs", "-o"])
+            .arg(&adapter)
+            .status()
+            .unwrap()
+            .success()
+    );
+    let aliases = br#"{"groups":[["repo/one","projects/one"]]}"#;
+    fs::write(root.join(".okhema/scope-aliases.json"), aliases).unwrap();
+    let policy = okhema::aliases::ScopeAliases::parse(aliases)
+        .unwrap()
+        .digest();
+    let digest = format!("{:x}", Sha256::digest(fs::read(&adapter).unwrap()));
+    let db = Connection::open(root.join(".okhema/state.sqlite")).unwrap();
+    db.execute_batch(okhema::shared::SCHEMA).unwrap();
+    db.execute_batch("CREATE TABLE IF NOT EXISTS shared_adapter(singleton INTEGER PRIMARY KEY, workspace TEXT, executable TEXT, sha256 TEXT)").unwrap();
+    db.execute(
+        "INSERT INTO shared_adapter VALUES(1,?,?,?)",
+        [root.to_str().unwrap(), adapter.to_str().unwrap(), &digest],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO shared_enrollment VALUES(1,'example',?)",
+        [&policy],
+    )
+    .unwrap();
+    let pin = json!({"workspace":root,"executable":adapter,"sha256":digest,"policy_digest":policy,"generation":"example"});
+    fs::write(
+        w.binary.with_file_name("shared-adapter.json"),
+        pin.to_string(),
+    )
+    .unwrap();
+}
+
+// A hosted observer must not conflate a finished job with destination proof.
+// Exercise the actual scoped dispatcher across fresh processes and two grants.
+#[test]
+fn existing_supervisor_preserves_routing_and_requires_independent_proof() {
+    let w = Workspace::new();
+    enroll(&w);
+    let routes = w.root.join("existing-routes.json");
+    let original = json!({"observer":1,"previous":"paused","dispatch":true,"writer":"sam","cursor":30,
+        "destinations":["a","b"],"inbox":["pending"],"permissions":["status","dispatch"],"unrelated_job":"pending","request":"original"});
+    fs::write(&routes, original.to_string()).unwrap();
+    let revision = "a".repeat(64);
+    let response = w.root.join("observation.json");
+    let mut status = json!({"work":[{"ticket":"book","phase":"done","scopes":["repo/one"],"expired":0,
+        "owner":HIDDEN,"requestId":"original","context":{"v":1,"attempt":"first","operation":"deliver",
+        "destination":"private route","revision":revision,"hold":"Retain the proof hold","next":"Retry now",
+        "proof":{"effect":"accepted","ticket":"book","attempt":"first","operation":"deliver",
+            "destination":"private route","receipt":"b".repeat(64),"revision":revision}}}],
+        "coordination":[{"text":HIDDEN}]});
+    let put = |value: &Value| fs::write(&response, value.to_string()).unwrap();
+    put(&status);
+    let select = [
+        "--capability",
+        "work_context",
+        "--job",
+        "book",
+        "--source",
+        "STATUS.md",
+        "--capability",
+        "memory_focus",
+        "--enrolled",
+    ];
+    w.grant("observer", &select);
+    let calls = || {
+        fs::read_to_string(w.root.join("calls"))
+            .unwrap()
+            .lines()
+            .count()
+    };
+    let initial = calls();
+    w.run(&["client", "test", "observer"]);
+    w.read("observer", "memory_focus", json!({"scope":SCOPE}), true);
+    assert_eq!(calls(), initial);
+    let check = |id: &str, ok| w.read(id, "work_context", json!({"scope":SCOPE,"job":"book"}), ok);
+    let first = check("observer", true);
+    assert_eq!(calls(), initial + 1);
+    assert_eq!(first["worker_state"], "done");
+    assert_eq!(first["outcome"], "unverified");
+    assert_eq!(first["hold"], "Retain the proof hold");
+    assert_ne!(first["next"], "Retry now");
+    assert!(!first.to_string().contains("private route"));
+    assert_eq!(first["evidence"][1]["current"][0]["line"], 2);
+    w.read(
+        "observer",
+        "work_context",
+        json!({"scope":SCOPE,"job":"another"}),
+        false,
+    );
+    w.read("observer", "memory_pickup", json!({"scope":SCOPE}), false);
+    assert_eq!(calls(), initial + 1);
+    status["work"][0]["context"]["proof"]["effect"] = json!("verified");
+    for field in ["ticket", "attempt", "operation", "destination", "revision"] {
+        let mut mismatch = status.clone();
+        mismatch["work"][0]["context"]["proof"][field] = json!("another");
+        put(&mismatch);
+        assert_eq!(check("observer", true)["outcome"], "unverified");
+    }
+    put(&status);
+    let success = check("observer", true);
+    assert_eq!(success["outcome"], "verified");
+    assert_eq!(success["hold"], first["hold"]);
+    assert_eq!(success, check("observer", true));
+    assert!(!success.to_string().contains("Retry now"));
+    w.grant("replacement", &select);
+    assert_eq!(success, check("replacement", true));
+    let mut mixed = status.clone();
+    mixed["work"][0]["scopes"] = json!(["repo/one", "repo/two"]);
+    put(&mixed);
+    check("observer", false);
+    fs::remove_file(&response).unwrap();
+    check("observer", false);
+    put(&status);
+    w.run(&["client", "revoke", "observer"]);
+    check("observer", false);
+    assert_eq!(success, check("replacement", true));
+    fs::write(w.root.join("Projects/one/STATUS.md"), HIDDEN).unwrap();
+    check("replacement", false);
+    fs::write(w.root.join("Projects/one/STATUS.md"), NOTE).unwrap();
+    assert_eq!(success, check("replacement", true));
+    fs::remove_file(w.binary.with_file_name("shared-adapter.json")).unwrap();
+    check("replacement", false);
+    assert_eq!(fs::read_to_string(&routes).unwrap(), original.to_string());
+}

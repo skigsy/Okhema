@@ -1,5 +1,7 @@
 # Platform support
 
+The [connection tools](connectors.md) run locally on the same supported targets as the CLI. Optional HTTPS delivery uses bundled roots and needs outbound connectivity to the approved endpoint. No inbound service or timer is required. App support is tracked in [client compatibility](client-compatibility.md).
+
 [Install Okhema](../INSTALL.md#packaged-downloads) · [Update a workspace](../UPDATE.md) · [Review packages](packages.md)
 
 Okhema 1.7.1 runs locally on Windows, macOS and Linux. Use the same CLI commands on each system. The executable bundles SQLite and full-text search. Basic Memory and the offline graph need no model, account or background service.

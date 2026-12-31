@@ -1,5 +1,9 @@
 # Review an Okhema update
 
+## Connections in 1.8
+
+No schema migration from 1.7.x is required. The separate optional connection database is created only after the first approved grant. Stop writers and delivery before backing up or moving the workspace. Keep external credentials and activation receipts separate. Withhold credentials during restore. Review `client reset`, invalidate prior connections and reconcile any uncertain delivery before provisioning fresh keys. Older binaries cannot manage this store. For rollback keep it disconnected and restore a matching binary and backup. See [switch and recover](docs/connectors.md#switch-and-recover).
+
 ## Memory folder transition
 
 Okhema 1.7.0 uses `Memory/Handoffs` for layout 2 and `.okhema/recall` for optional automatic pickup and learned checks. Packaged builds through 1.6.0 use the [paths documented with that release](https://github.com/skigsy/Okhema/blob/v1.6.0/docs/layout.md). Check the executable’s help before changing anything.

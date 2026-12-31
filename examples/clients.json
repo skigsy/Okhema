@@ -1,0 +1,51 @@
+{
+  "v": 1,
+  "requests": [
+    {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "tools/call",
+      "params": {
+        "name": "memory_focus",
+        "arguments": {
+          "scope": "Projects/guide"
+        }
+      }
+    },
+    {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "method": "tools/call",
+      "params": {
+        "name": "role_read",
+        "arguments": {}
+      }
+    }
+  ],
+  "reply": {
+    "v": 1,
+    "scope": "Projects/guide",
+    "role": "editor",
+    "status": "current",
+    "text": "Explain changes and preserve holds.\n",
+    "revision": "d23c9b61545cb5d906f08e4ffd69fed30531ab61888481cf7af00feaff831229",
+    "limits": [
+      "Guidance only"
+    ],
+    "action_authorized": false
+  },
+  "event": {
+    "v": 1,
+    "type": "job.completed",
+    "timestamp": "2026-12-31T12:00:00Z",
+    "id": "evt_7",
+    "data": {
+      "subject": "job_k3",
+      "revision": 4
+    }
+  },
+  "denied": {
+    "status": "unavailable",
+    "action_authorized": false
+  }
+}

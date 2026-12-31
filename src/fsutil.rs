@@ -328,6 +328,17 @@ pub fn safe_filename_part(part: &str) -> bool {
 
 /// Run a command with piped stdout/stderr and a hard wall-clock timeout.
 pub fn output_with_timeout(cmd: &mut Command, timeout: Duration) -> Result<Output> {
+    output_until(cmd, timeout, || false)
+}
+
+/// Callers may stop an in-flight read. Never interrupt a mutation at an
+/// uncertain commit point merely because its client no longer wants a reply.
+pub fn output_until(
+    cmd: &mut Command,
+    timeout: Duration,
+    cancelled: impl Fn() -> bool,
+) -> Result<Output> {
+    ensure!(!cancelled(), "command cancelled");
     cmd.stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -354,11 +365,13 @@ pub fn output_with_timeout(cmd: &mut Command, timeout: Duration) -> Result<Outpu
         {
             break status;
         }
-        if Instant::now() >= deadline {
+        let stop = cancelled();
+        if stop || Instant::now() >= deadline {
             if status.is_none() {
                 child.kill()?;
                 child.wait()?;
             }
+            ensure!(!stop, "command cancelled");
             bail!("command timed out after {timeout:?}");
         }
         thread::sleep(Duration::from_millis(20));

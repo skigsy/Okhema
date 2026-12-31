@@ -56,6 +56,8 @@ try {
     }
     $hash = (Get-FileHash -LiteralPath $archive).Hash.ToLowerInvariant()
     "$hash  $(Split-Path $archive -Leaf)" | Set-Content "$archive.sha256" -Encoding ascii
-    & "$PSScriptRoot/test-package.ps1" -Archive $archive -Sha256 $hash -Commit $revision
+    & "$PSScriptRoot/test-package.ps1" -Archive $archive -Sha256 $hash -Commit $revision -CheckClients
+    Assert-Source
+    if ((Get-FileHash -LiteralPath $archive).Hash -ne $hash) { throw 'Archive changed during package checks.' }
     Write-Host "Verified $archive ($hash)"
 } finally { Pop-Location }

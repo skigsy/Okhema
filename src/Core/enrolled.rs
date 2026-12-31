@@ -270,7 +270,7 @@ impl Shared {
     }
 }
 
-#[derive(serde::Deserialize)]
+#[derive(serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 struct Approval {
     workspace: String,
@@ -320,9 +320,29 @@ impl Approval {
         Ok(pin)
     }
 
-    fn call(&self, root: &Path, operation: &Shared) -> Result<Value> {
+    fn verified_image(&self) -> Result<fs::File> {
         let exe = process::executable(std::slice::from_ref(&self.executable))?;
         local(exe)?;
+        // Hold the verified image against writes and replacement on Windows.
+        let mut options = fs::OpenOptions::new();
+        options.read(true);
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            options.share_mode(1);
+        }
+        let mut file = options.open(exe)?;
+        let mut hash = Sha256::new();
+        std::io::copy(&mut file, &mut hash)?;
+        ensure!(
+            format!("{:x}", hash.finalize()).eq_ignore_ascii_case(&self.sha256),
+            "shared adapter executable changed"
+        );
+        Ok(file)
+    }
+
+    fn call(&self, root: &Path, operation: &Shared) -> Result<Value> {
+        let exe = process::executable(std::slice::from_ref(&self.executable))?;
         let mut cmd = Command::new(exe);
         cmd.current_dir(root).env_clear();
         for key in [
@@ -342,21 +362,7 @@ impl Approval {
             }
         }
         operation.append(&mut cmd)?;
-        // Hold the verified image against writes and replacement on Windows.
-        let mut options = fs::OpenOptions::new();
-        options.read(true);
-        #[cfg(windows)]
-        {
-            use std::os::windows::fs::OpenOptionsExt;
-            options.share_mode(1);
-        }
-        let mut file = options.open(exe)?;
-        let mut hash = Sha256::new();
-        std::io::copy(&mut file, &mut hash)?;
-        ensure!(
-            format!("{:x}", hash.finalize()).eq_ignore_ascii_case(&self.sha256),
-            "shared adapter executable changed"
-        );
+        let _image = self.verified_image()?;
         let out = fsutil::output_with_timeout(&mut cmd, Duration::from_secs(60))
             .context("shared adapter unavailable or interrupted; check status before retrying")?;
         ensure!(
@@ -392,6 +398,66 @@ pub fn open(root: &Path) -> Result<Option<Connection>> {
         return Ok(None);
     }
     Ok(Some(db))
+}
+
+/// A connector cannot use the ordinary enrolled dispatcher or select a
+/// different adapter. The binding covers generation, policy and executable.
+fn client_approval(root: &Path) -> Result<(Approval, fs::File)> {
+    let db = open(root)?.context("missing enrollment")?;
+    let pin = Approval::load(root, &db)?;
+    let plan = setup::load(root)?;
+    ensure!(
+        matches!(plan.work, work::Backend::Local { .. }),
+        "conflicting work backend"
+    );
+    plugins::guard(&db, &plan)?;
+    let image = pin.verified_image()?;
+    Ok((pin, image))
+}
+
+pub fn client_pin(root: &Path) -> Result<String> {
+    let (pin, _image) = client_approval(root)?;
+    Ok(format!("{:x}", Sha256::digest(serde_json::to_vec(&pin)?)))
+}
+
+/// One fixed operation, with no session credentials or raw host output
+/// forwarded to a client. Reject broader responses even for a known ticket.
+pub(crate) fn selected_status(root: &Path, ticket: &str, key: &str) -> Result<Value> {
+    ensure!(!ticket.starts_with('-'), "invalid ticket");
+    label(ticket)?;
+    let (pin, _image) = client_approval(root)?;
+    let aliases = ScopeAliases::load(root)?;
+    ensure!(aliases.digest() == pin.policy_digest, "changed policy");
+    let expanded = aliases.expand(key)?;
+    let bytes = process::exchange(
+        root,
+        std::slice::from_ref(&pin.executable),
+        &["work", "status", "--ticket", ticket],
+        vec![],
+        std::time::Instant::now() + Duration::from_secs(5),
+        128 * 1024,
+        || Ok(()),
+    )?;
+    let reply: Value = serde_json::from_slice(&bytes)?;
+    let status = Shared::Status {
+        ticket: Some(ticket.into()),
+        history: false,
+    };
+    ensure!(
+        reply["ok"] != false && status.confirms(&reply),
+        "unverified status"
+    );
+    let row = &reply["work"][0];
+    let scopes = row["scopes"].as_array().context("missing scoped status")?;
+    ensure!(scopes.len() == 1, "mixed reservation");
+    let path = scopes[0].as_str().context("missing reserved path")?;
+    ensure!(
+        path.starts_with("repo/")
+            && expanded.iter().any(|s| s == path)
+            && aliases.expand(path)? == expanded,
+        "reservation does not identify this project"
+    );
+    Ok(row.clone())
 }
 
 pub fn run(root: &Path, mut db: Connection, action: Action) -> Result<()> {

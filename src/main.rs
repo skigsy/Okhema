@@ -14,6 +14,9 @@ use std::{
 mod app;
 mod automation;
 mod blueprint;
+#[path = "Core/Permissions/clients.rs"]
+mod clients;
+mod context;
 #[path = "Core/Evidence/contracts.rs"]
 mod contracts;
 mod direction;
@@ -23,6 +26,7 @@ mod dispatch;
 mod effect;
 #[path = "Core/enrolled.rs"]
 mod enrolled;
+mod events;
 #[path = "Core/Evidence/mod.rs"]
 mod evidence;
 mod fsutil;
@@ -84,6 +88,20 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Action {
+    /// Read the current selected evidence for one exact project
+    Context {
+        scope: String,
+        #[arg(long)]
+        topic: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Preview, authorize or disconnect a scoped reader
+    #[command(subcommand)]
+    Client(clients::Client),
+    /// Manage an opt-in local event feed
+    #[command(subcommand)]
+    Events(events::Events),
     /// Preview, create or reconnect to one local workspace and verify read-only pickup
     Open {
         destination: PathBuf,
@@ -225,6 +243,9 @@ enum Action {
     Brief,
     /// Serve workspace tools to an MCP client over stdio (read-only by default)
     Mcp {
+        /// Use only this connection's reviewed tools
+        #[arg(long, conflicts_with_all = ["allow_work_writes", "allow_dispatch"])]
+        client: Option<String>,
         #[arg(long)]
         allow_work_writes: bool,
         /// Allow agents to enqueue approved routes, never arbitrary commands
@@ -604,6 +625,23 @@ fn run_cli() -> Result<()> {
     } else {
         workspace::discover(cli.root.as_deref(), &cwd)?
     };
+    // Never forward connection management, credentials or a scoped read to a
+    // legacy host. Each new route checks its own authority before reading.
+    if matches!(
+        &cli.command,
+        Action::Client(_)
+            | Action::Context { .. }
+            | Action::Events(_)
+            | Action::Mcp {
+                client: Some(_),
+                ..
+            }
+    ) {
+        ensure!(cli.remote.is_none(), "local connection required");
+        let root = root.context("workspace required")?;
+        let root = fsutil::strip_verbatim(root.canonicalize()?);
+        return clients::dispatch(&root, cli.command);
+    }
     // The stopped-workspace updater uses its own immutable, version-gated reader.
     if let Some(root) = root
         && !matches!(
@@ -661,6 +699,7 @@ fn run_cli() -> Result<()> {
             setup::load(r).is_ok_and(|p| matches!(p.work, work::Backend::Host { .. }))
         });
     if let Action::Mcp {
+        client: None,
         allow_work_writes,
         allow_dispatch,
     } = cli.command

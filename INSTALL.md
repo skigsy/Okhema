@@ -106,6 +106,8 @@ okhema -C MyWorkspace brief
 
 Look for `Ready` and confirmation that a fresh read-only MCP process could read the brief. Compare the SHA-256 of the new workspace copy at `MyWorkspace/.okhema/bin/okhema` (`.exe` on Windows) with the executable you verified. An empty project list is normal. Open `MyWorkspace/START_HERE.md` for a tour.
 
+On 1.8 and later, use [a scoped connection](docs/connectors.md) for a reader that should see only one project. The default workspace-wide MCP command keeps its original access. Check the granted sources and role before copying settings into a client.
+
 **Check your memory settings.** Run `okhema -C MyWorkspace recall automatic status` and `okhema -C MyWorkspace profile status`. A new private Solo workspace normally reports `enabled: true` for pickup and `automatic_active: true` for review with the `rules` provider. Both should be false if you opted out. Use `okhema -C MyWorkspace recall automatic off` to stop both or `okhema -C MyWorkspace recall automatic on` for new work. Turning it on preserves profile settings and separate pauses.
 
 **Bring in one project** if you have one. Keep the same terminal open. Replace `"My Project"` with the path to your project, relative to your current folder or absolute. Replace `me` with the name of the person who looks after it.

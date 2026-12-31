@@ -5,6 +5,8 @@
 <a id="pick-up-where-another-agent-stopped"></a>
 # Memory you can read and correct
 
+Use [context and scoped readers](connectors.md) to see the current evidence for one project. Pausing a selection still applies. A client suggestion goes to a separate review queue and cannot become a published memory by itself.
+
 **The most useful thing a workspace can remember is why you changed your mind.** Memory keeps decisions close to their sources, so you can follow the reasoning and see what still applies.
 
 ![Memory you can read and correct](media/reflection.svg)

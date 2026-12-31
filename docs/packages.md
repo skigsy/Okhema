@@ -1,5 +1,7 @@
 # Reviewing native packages
 
+Building and testing 1.8 packages also needs CMake for the TLS dependency and Python 3 for the client checks. Each build tests the extracted executable with separate synthetic readers, a transfer and revocation. The installer tests repeat the reader switch. For a local check run `python3 scripts/test-clients.py /path/to/okhema`. These build tools are unnecessary for users of a packaged binary.
+
 Each build starts as a review copy. Running the manual workflow uploads short-lived artifacts to the repository's Actions run, which can be public. It does not create a tag or a GitHub release.
 
 From a clean native checkout with PowerShell 7.2 or later, a C toolchain, Rust and its rust-docs component, run `./scripts/package.ps1 -Output ../new-output`. Use a new directory. The host triple in each filename identifies the OS and architecture. Windows uses ZIP. Linux and macOS use tar.gz to retain executable permissions.

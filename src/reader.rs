@@ -137,7 +137,7 @@ pub(crate) fn scope_key(scope: &str) -> Result<String> {
 
 // Accept only exact, unlinked project-relative paths. The reader never discovers
 // files from a link in a note or a backup. Reject even hard-linked originals.
-fn document(root: &Path, relative: &str) -> Result<(String, String, u64)> {
+pub(crate) fn document(root: &Path, relative: &str) -> Result<(String, String, u64)> {
     let mut path = root.to_owned();
     let mut components = relative.split('/').peekable();
     while let Some(segment) = components.next() {
@@ -290,8 +290,19 @@ struct Filter {
 // must not bring a formerly mixed-project handoff into a narrower view.
 // The ledger expands aliases for collision detection. Check every recorded
 // reservation, including those later released, under its original policy.
+/// Share the local reader's parsing rules with a selected client. A topic
+/// highlights lines inside an approved document. It never removes a hold.
+pub(crate) fn selected_focus(today: &str, body: &str, topic: Option<&str>) -> serde_json::Value {
+    let mut report = crate::direction::direction(today, body);
+    attention::annotate(today, &mut report);
+    if let Some(topic) = topic {
+        report["matching_lines"] = serde_json::json!(focus::relevant(&report, topic));
+    }
+    report
+}
+
 // A changed policy must never introduce a new path to old work.
-fn permits(
+pub(crate) fn permits(
     db: &Connection,
     id: &str,
     key: &str,

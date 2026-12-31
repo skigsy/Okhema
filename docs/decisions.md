@@ -332,8 +332,18 @@ POST `/v1` uses bearer authentication, a JSON argv array and an
 `{ok,stdout,stderr}` response. Brief, work (except run, reconcile, snapshot, snapshots and recover), find,
 report, impact, history, handoff-read, automation events and threads, and
 read-only reviews are supported. MCP stays on client stdio and forwards
-tool calls. All token holders can coordinate work. Approved route discovery
-and dispatch require `--allow-dispatch` on the host and, for MCP, the client.
+legacy tool calls. A read token permits work status, show, inbox and check.
+Other supported work operations require a distinct work token configured with
+`--work-token-env`. Approved route discovery and dispatch require
+`--allow-dispatch` on the host and, for MCP, the client. Dispatch also needs the work credential.
+
+## Scoped connections
+
+One dispatcher serves scoped CLI and stdio requests. Each connection pins a project, its authority, the exact selection, revisions and an independently revocable identity. A broad host token cannot substitute for a grant. An untrusted client needs a separate operating system or transport boundary. See [connections](connectors.md).
+
+Connection state uses a separate optional SQLite database. The work ledger remains authoritative. Publishers save their source watermark, feed rows and deliveries in a single transaction and check durable identities on replay. The queue holds untrusted drafts separately from approved evidence. Shell commands, prompts and app approvals stay outside the protocol.
+
+Four direct runtime dependencies extend the previous six portable crates. The system random source comes through `getrandom`, Standard Webhooks use `hmac` and `base64`, and `ureq` supplies HTTPS with Rustls. This keeps TLS, signature primitives and key generation in maintained libraries. No separate service or language runtime is required to read local context.
 
 ## One confirmation, headless access
 

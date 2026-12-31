@@ -11,7 +11,9 @@
 
 # A workspace that outlasts your tools
 
-**Okhema is a local, modular workspace for your projects, apps and AI agents.** Change your editor, switch models or bring in a new agent. The work stays where you put it, along with the decisions you made and the methods you’ve refined. [Set up with your agent](#install).
+**Okhema keeps your project decisions, evidence and unfinished work in one local workspace.** Switch assistants and pick up at the last verified step. Choose the project, role and sources each connection can read. Disconnect one reader without interrupting the others. [Set up with your agent](#install).
+
+You can [review the project locally](docs/connectors.md#read-your-project) before connecting a client. [Scoped access](docs/connectors.md) applies to that connection. Separate shell access, app accounts, chat histories and native approvals stay under their own controls.
 
 The name comes from [ὄχημα](https://atlas.perseus.tufts.edu/dictionaries/entry/urn%3Acite2%3Ascaife-viewer%3Adictionaries.v1%3Alsj-n76213/), Ancient Greek for *vehicle*. The Neoplatonists wrote of a *vehicle of the soul*. Okhema carries your way of working from one generation of tools to the next.
 

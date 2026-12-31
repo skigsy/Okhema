@@ -4,6 +4,8 @@
 
 # A profile you can correct
 
+For a [scoped reader](connectors.md), grant `profile_preview` and explicitly select each topic. The authenticated client supplies the recipient identity. A role alone cannot select a profile or publish a preference.
+
 Choose an app for each project preference. You can see the source, make a correction or withdraw the observation that led to it. **A preference never grants permission to act.** Project rules and current instructions take priority.
 
 [Recurring choices](reader.md#recurring-choices) in the reader are temporary observations. They leave your profile untouched. Check their sources and conditions before deciding whether to save a preference.

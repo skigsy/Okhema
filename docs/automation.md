@@ -5,6 +5,8 @@
 <a id="automation-and-approvals"></a>
 # Automate approved routines
 
+Use a [separate, explicitly enabled event feed](connector-events.md) for readers that need to catch up. It does not enable automation or change existing hooks. Check the destination before retrying an uncertain delivery.
+
 **Give your best work a longer life.** Turn what you learn into methods other agents can reuse, then let Okhema handle the repeat work you choose.
 
 ![Automate approved routines](media/automation.svg)

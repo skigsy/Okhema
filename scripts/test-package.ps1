@@ -1,12 +1,14 @@
 # Copyright (C) 2026 Micah Robertson
 # SPDX-License-Identifier: MIT
-# Run only against a trusted candidate. Requires PowerShell 7, no build tools.
+# Run only against a trusted candidate. Build hosts add -CheckClients for the
+# Rust and Python suites. The standalone recovery check needs no build tools.
 #requires -Version 7.2
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Archive,
     [Parameter(Mandatory)][ValidatePattern('^[a-fA-F0-9]{64}$')][string]$Sha256,
-    [Parameter(Mandatory)][ValidatePattern('^[a-fA-F0-9]{40}$')][string]$Commit
+    [Parameter(Mandatory)][ValidatePattern('^[a-fA-F0-9]{40}$')][string]$Commit,
+    [switch]$CheckClients
 )
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
@@ -32,6 +34,24 @@ try {
     }
     if ($build.commit -ne $Commit -or (Get-FileHash $exe).Hash -ne $build.sha256) { throw 'Candidate identity mismatch' }
     if ((& $exe release | Out-String) -notmatch $build.sha256) { throw 'Runtime digest mismatch' }
+    if ($CheckClients) {
+        # Both independent clients must use this archive, including on a host
+        # with a different copy of okhema already installed.
+        $previous = $env:OKHEMA_TEST_BINARY
+        Push-Location (Split-Path $PSScriptRoot)
+        try {
+            $env:OKHEMA_TEST_BINARY = $exe
+            cargo test --locked --release --test selected_context
+            if ($LASTEXITCODE) { throw 'Packaged context checks failed.' }
+            $python = if ($IsWindows) { 'python' } else { 'python3' }
+            & $python -X utf8 "$PSScriptRoot/test-clients.py" $exe
+            if ($LASTEXITCODE) { throw 'Packaged client checks failed.' }
+        } finally {
+            $env:OKHEMA_TEST_BINARY = $previous
+            Pop-Location
+        }
+        if ((Get-FileHash -LiteralPath $exe).Hash -ne $build.sha256) { throw 'Client checks changed the executable.' }
+    }
     # Exercise the extracted binary on every native package host before upload.
     & $exe trial swarm okhema-demo --apply > demo.txt
     & "$PSScriptRoot/test-first-run.ps1" -Executable $exe -RequireRecall

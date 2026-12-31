@@ -4,6 +4,8 @@
 
 # Okhema guides
 
+[Change assistants](connectors.md) · [Client compatibility](client-compatibility.md) · [Optional event delivery](connector-events.md)
+
 Start with [installation and setup](../INSTALL.md) or explore [all features](../README.md#features).
 
 ## Explore Okhema

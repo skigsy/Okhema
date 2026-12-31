@@ -244,6 +244,27 @@ pub fn audit(options: Audit) -> Result<()> {
     Ok(())
 }
 
+pub fn scoped_server(
+    root: &Path,
+    id: &str,
+    key: &Path,
+    tools: &[String],
+) -> Result<serde_json::Value> {
+    let server = serde_json::json!({
+        "command": crate::fsutil::strip_verbatim(std::env::current_exe()?),
+        "args": ["-C", root, "mcp", "--client", id],
+        "env": {"OKHEMA_CLIENT_SECRET_FILE": key}
+    });
+    let yaml = format!(
+        "mcp_servers:\n  okhema:\n    command: {}\n    args: {}\n    env: {}\n    tools:\n      include: {}\n",
+        server["command"],
+        server["args"],
+        server["env"],
+        serde_json::to_string(tools)?
+    );
+    Ok(serde_json::json!({"server":server,"hermes_yaml":yaml}))
+}
+
 fn hermes_yaml(server: &serde_json::Value) -> String {
     format!(
         "mcp_servers:\n  okhema:\n    command: {}\n    args: {}\n    tools:\n      include: [\"brief\", \"work_status\", \"work_show\", \"work_history\", \"handoff_read\", \"cite\", \"report\", \"impact\", \"history\"]\n",

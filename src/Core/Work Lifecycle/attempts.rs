@@ -44,6 +44,30 @@ pub enum Command {
 #[path = "../../Adapters/apps.rs"]
 mod adapters;
 
+/// Check a producer observation without binding a writer or changing a job.
+pub(crate) fn event_identity(
+    app: &str,
+    native: &Value,
+    kind: &str,
+    revision: i64,
+) -> Result<Value> {
+    let obs = adapters::readback(app, &serde_json::to_vec(native)?)?;
+    ensure!(obs.sequence == Some(revision), "unverified revision");
+    let status = &native["thread"]["status"];
+    let terminal = obs.stopped && obs.terminal && obs.pending == 0;
+    ensure!(
+        match kind {
+            "run.settled" => terminal && (app == "session" || status == "completed"),
+            "run.failed" => terminal && status == "failed",
+            "run.needs_input" => obs.pending > 0,
+            "run.input_resolved" => obs.pending == 0 && (obs.running || terminal),
+            _ => false,
+        },
+        "native outcome unavailable"
+    );
+    Ok(obs.identity)
+}
+
 fn show(db: &Connection, id: &str, generation: Option<i64>) -> Result<Value> {
     let row=db.query_row(
         "SELECT app,owner,generation,revision,identity,pending,stopped,retired,running FROM app_attempts

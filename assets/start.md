@@ -6,6 +6,8 @@ Okhema is your local floor. Your rules, tools, and approvals stay in charge. Sta
 
 Use `./{bin} doctor` here. For convenience the examples below use `okhema` for this executable. Run it from this root. Use `-C` with the workspace path from elsewhere.
 
+To change assistants, check an existing project with `okhema context {folder}/NAME --json`. For a restricted reader, preview a separate grant with `okhema client add --help`. Review the exact sources and role before applying. Use `okhema client test ID` to check the connection. A reader cannot take over a writer's job. See the [connection guide](https://github.com/skigsy/Okhema/blob/main/docs/connectors.md).
+
 New projects go in {folder}. Open {map_link} for source roots, dependencies and the latest recorded checks. Okhema generates this file. Keep it private along with the database, search index and paths. Keep this folder on one local disk.
 
 Different tools look in different places: Claude Code reads `CLAUDE.md`, Gemini CLI reads `GEMINI.md`, Cursor reads `.cursor/rules/okhema.mdc` and GitHub Copilot reads `.github/copilot-instructions.md`. All four point to the same `AGENTS.md` and `SOUL.md`. Edit the shared instructions there.

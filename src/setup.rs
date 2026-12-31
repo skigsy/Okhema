@@ -635,6 +635,10 @@ const CURRENT: Templates = Templates {
 /// when it still matches one of these renderings or the recorded digest.
 const RELEASES: &[Templates] = &[
     Templates {
+        start: include_str!("../assets/releases/1.7.1/start.md"),
+        ..CURRENT
+    },
+    Templates {
         soul: include_str!("../assets/releases/0.1.0/soul.md"),
         start: include_str!("../assets/releases/0.1.0/start.md"),
         skills: include_str!("../assets/releases/0.1.0/skills.json"),

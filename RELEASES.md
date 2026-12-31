@@ -1,3 +1,11 @@
+# Okhema 1.8.0 · Change assistants and keep the work · schema 13
+
+**Pick up the next step.** Read the current evidence with `okhema context SCOPE --json`. Give an assistant its own [scoped connection](docs/connectors.md), verify it, and revoke that connection independently. Review suggestions locally. Event feeds and signed delivery are optional. Existing unscoped tools keep their previous permissions.
+
+**Updating from 1.7.x.** No required folder or schema migration. The optional connection store uses its own schema 1. Keep activation and credential files outside the workspace. A connection does not restrict separate shell or filesystem access. Older installations should follow the [Memory folder transition](UPDATE.md#memory-folder-transition).
+
+**Verify and roll back.** Check the package revision and executable SHA-256, run `release`, preview with `update-plan` and check `doctor` on a stopped test copy. Rehearse a new grant and revocation using fictional evidence. Stop writers and delivery, reconcile uncertain effects and preserve newer work. Restore the previous executable and matching workspace together. Keep restored connections disconnected, review permissions and withdrawals, then use fresh credentials. Enrolled workspaces need a coordinated upgrade.
+
 # Okhema 1.7.1 · Memory on the map · schema 13
 
 **Open a fresh graph.** The offline graph, project reader and preview now use the same name, Memory. Regenerate saved HTML files to see the new heading. Existing exports still work.

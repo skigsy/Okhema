@@ -28,11 +28,20 @@ $choices = @(
     @{ Expr = '^(MIT|MIT OR Apache-2\.0|Apache-2\.0 OR MIT|MIT/Apache-2\.0|Unlicense OR MIT)$'; Use = @('MIT') }
     @{ Expr = '^\(MIT OR Apache-2\.0\) AND Unicode-3\.0$'; Use = @('MIT', 'Unicode-3.0') }
     @{ Expr = '^Zlib$'; Use = @('Zlib') }
+    @{ Expr = '^Apache-2\.0 OR ISC OR MIT$'; Use = @('MIT') }
+    @{ Expr = '^ISC$'; Use = @('ISC') }
+    @{ Expr = '^BSD-3-Clause$'; Use = @('BSD-3-Clause') }
+    @{ Expr = '^CDLA-Permissive-2\.0$'; Use = @('CDLA-Permissive-2.0') }
+    @{ Expr = '^ISC AND \(Apache-2\.0 OR ISC\)$'; Use = @('ISC') }
+    @{ Expr = '^ISC AND \(Apache-2\.0 OR ISC\) AND Apache-2\.0 AND MIT AND BSD-3-Clause AND \(Apache-2\.0 OR ISC OR MIT\) AND \(Apache-2\.0 OR ISC OR MIT-0\)$'; Use = @('ISC','Apache-2.0','MIT','BSD-3-Clause') }
 )
 $filePatterns = @{
     'MIT' = '^licen[cs]e[-_.]?mit(\.\w+)?$'
     'Unicode-3.0' = '^licen[cs]e[-_.]?unicode(\.\w+)?$'
     'Zlib' = '^licen[cs]e[-_.]?zlib(\.\w+)?$'
+    'ISC' = '^LICENSE(\.txt)?$'
+    'BSD-3-Clause' = '^LICENSE$'
+    'CDLA-Permissive-2.0' = '^LICENSE$'
 }
 
 function Format-Wrapped([string]$text) {
@@ -81,7 +90,10 @@ foreach ($key in $keys) {
     $dir = Split-Path $p.manifest_path -Parent
     $names = @(Get-ChildItem $dir -File | ForEach-Object { $_.Name })
     $found = @()
-    foreach ($use in $choice.Use) {
+    if ($p.name -eq 'aws-lc-sys') {
+        # The crate distributes all its component licenses in one file.
+        $found += 'LICENSE'
+    } else { foreach ($use in $choice.Use) {
         $match = @($names | Where-Object { $_ -match $filePatterns[$use] })
         if (-not $match -and $choice.Use.Count -eq 1) {
             # A package under one license often names its text plain LICENSE.
@@ -89,6 +101,7 @@ foreach ($key in $keys) {
         }
         if ($match.Count -ne 1) { throw "Expected one $use license file in $key, found: $($names -join ', ')" }
         $found += $match[0]
+    }
     }
     $found += @($names | Where-Object { $_ -match '^notice(\.\w+)?$' })
     foreach ($name in $found) {

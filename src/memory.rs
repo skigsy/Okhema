@@ -254,6 +254,56 @@ impl Pickup {
     }
 }
 
+/// Never fall back to an unselected job when an active selection has changed.
+/// The caller must separately check the original claim and approved job.
+pub(crate) fn selected_pickup(
+    db: &Connection,
+    root: &Path,
+    scope: &str,
+    topic: Option<&str>,
+    alternate: Option<&str>,
+) -> Result<Value> {
+    require_solo(root)?;
+    Pickup {
+        scope: scope.to_owned(),
+        with: vec![],
+        topic: topic.map(str::to_owned),
+        alternate: alternate.map(str::to_owned),
+    }
+    .read(db, root)
+}
+
+/// A job grant can show a finished checkpoint independently of active pickup.
+/// Never bypass a paused or ambiguous selection by asking for a job instead.
+pub(crate) fn selected_job(db: &Connection, root: &Path, job: &str, done: bool) -> Result<Value> {
+    require_solo(root)?;
+    let dir = root.join(".okhema/memory");
+    let selected = || -> Result<_> {
+        let mut found = None;
+        match dir.symlink_metadata() {
+            Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
+            result => result?,
+        };
+        pickup::visit_references(&dir, &workspace(db)?, |item, bytes| {
+            if item.job == job {
+                ensure!(item.enabled && found.is_none(), "selection unavailable");
+                found = Some((item.limits, bytes));
+            }
+            Ok(())
+        })?;
+        Ok(found)
+    };
+    let before = selected()?;
+    let mut result = recall::verified(db, root, job, done)?.finish();
+    ensure!(before == selected()?, "selection changed during read");
+    if let Some((limits, bytes)) = before {
+        result["limits"] = limits.into();
+        result["receipt"] = receipt(db, job, &bytes)?.into();
+    }
+    result["job"] = job.into();
+    Ok(result)
+}
+
 fn select(db: &mut Connection, root: &Path, cmd: Selection) -> Result<()> {
     use Selection::*;
     // Keep the reference and its checkpoint read under the same lock as work checkpoint.

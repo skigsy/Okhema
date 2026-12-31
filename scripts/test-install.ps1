@@ -151,7 +151,10 @@ try {
     if ($PreviousArchive) {
         & "$PSScriptRoot/test-upgrade.ps1" -Candidate $exe -PreviousArchive $PreviousArchive
     }
-    Write-Host "Verified checksum refusal, install, repeat, release, demo, workspace, project and collision in $trial"
+    $python = if ($IsWindows) { 'python' } else { 'python3' }
+    & $python "$PSScriptRoot/test-clients.py" $exe
+    if ($LASTEXITCODE) { throw 'Installed connector rehearsal failed' }
+    Write-Host "Verified checksum refusal, install, repeat, release, connectors, demo, workspace, project and collision in $trial"
 } finally {
     Pop-Location
     $env:OKHEMA_INSTALL_DIR, $env:OKHEMA_ARCHIVE = $previous

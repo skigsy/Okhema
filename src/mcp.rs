@@ -1,13 +1,15 @@
 // Copyright (C) 2026 Micah Robertson
 // SPDX-License-Identifier: MIT
 
-//! Each tool runs one fixed command of this executable. Work writes require opt-in.
+//! Dual-era stdio for the original fixed commands and separately scoped readers.
+mod frames;
+
 use super::*;
 use serde_json::{Value, json};
 use std::{
-    io::{BufRead, Write},
     path::Component,
     process::Command,
+    sync::atomic::{AtomicBool, Ordering},
 };
 
 const VERSIONS: &[&str] = &["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
@@ -270,85 +272,203 @@ pub fn serve(
         local,
         host_thin,
     };
-    let mut out = std::io::stdout().lock();
-    for line in std::io::stdin().lock().lines() {
-        let line = line?;
-        if line.trim().is_empty() {
-            continue;
-        }
-        let reply = match serde_json::from_str::<Value>(&line) {
-            Ok(message) => handle(&server, &message),
-            Err(e) => Some(failure(Value::Null, -32700, &format!("parse error: {e}"))),
-        };
-        if let Some(reply) = reply {
-            writeln!(out, "{reply}")?;
-            out.flush()?;
-        }
-    }
-    Ok(())
+    run(Access::Standard(server))
+}
+
+/// Client identity comes only from the local grant. Protocol metadata is
+/// informational, including clientInfo and the name provided during initialize.
+pub fn scoped(root: &Path, id: &str) -> Result<()> {
+    let session = clients::Session::open(root, id).map_err(|_| anyhow::anyhow!(UNAVAILABLE))?;
+    run(Access::Scoped(&session))
+}
+
+enum Access<'a> {
+    Standard(Server<'a>),
+    Scoped(&'a clients::Session),
+}
+
+const MODERN: &str = "2026-07-28";
+const PROTOCOL: &str = "io.modelcontextprotocol/protocolVersion";
+const CAPABILITIES: &str = "io.modelcontextprotocol/clientCapabilities";
+const CLIENT: &str = "io.modelcontextprotocol/clientInfo";
+const UNAVAILABLE: &str = "unavailable";
+
+fn versions() -> Vec<&'static str> {
+    std::iter::once(MODERN)
+        .chain(VERSIONS.iter().copied())
+        .collect()
 }
 
 fn failure(id: Value, code: i64, message: &str) -> Value {
     json!({"jsonrpc": "2.0", "id": id, "error": {"code": code, "message": message}})
 }
 
-/// Notifications and stray responses carry no reply.
-fn handle(server: &Server, message: &Value) -> Option<Value> {
-    let Some(obj) = message.as_object() else {
-        return Some(failure(
-            Value::Null,
-            -32600,
-            "invalid request: expected JSON object",
-        ));
+fn run(access: Access<'_>) -> Result<()> {
+    // Preserve older bare calls, but never downgrade an already modern client
+    // because one of its requests lost the required metadata.
+    let mut require_metadata = false;
+    frames::run(|message, cancelled| handle(&access, message, &mut require_metadata, cancelled))
+}
+
+fn valid_capabilities(caps: &Value) -> bool {
+    caps.is_object()
+        && caps.get("extensions").is_none_or(|field| {
+            field
+                .as_object()
+                .is_some_and(|extensions| extensions.values().all(Value::is_object))
+        })
+}
+
+fn handle(
+    access: &Access<'_>,
+    message: &Value,
+    require_metadata: &mut bool,
+    cancelled: &AtomicBool,
+) -> Value {
+    let Some(id) = message.get("id").filter(|id| frames::valid_id(id)).cloned() else {
+        return failure(Value::Null, -32600, "invalid request ID");
     };
-    if let Some(v) = obj.get("jsonrpc")
-        && v.as_str() != Some("2.0")
+    let Some(method) = message["method"].as_str() else {
+        return failure(id, -32600, "method must be a string");
+    };
+    if message.get("jsonrpc").is_some_and(|v| v != "2.0")
+        || message.get("result").is_some()
+        || message.get("error").is_some()
     {
-        let id = obj.get("id").cloned().unwrap_or(Value::Null);
-        return Some(failure(id, -32600, "invalid request: jsonrpc must be 2.0"));
+        return failure(id, -32600, "invalid JSON-RPC request");
     }
-    // Responses without `method` and notifications without `id` receive no reply,
-    // except malformed requests that carry an `id` with a non-string `method`.
-    let id = obj.get("id")?.clone();
-    let Some(method_val) = obj.get("method") else {
-        if obj.contains_key("result") || obj.contains_key("error") {
-            return None;
+    let empty = json!({});
+    let params = message.get("params").unwrap_or(&empty);
+    if !params.is_object() || params.get("_meta").is_some_and(|v| !v.is_object()) {
+        return failure(id, -32602, "expected object parameters and metadata");
+    }
+    let meta = &params["_meta"];
+    let modern = method == "server/discover"
+        || [PROTOCOL, CAPABILITIES, CLIENT]
+            .iter()
+            .any(|key| meta.get(key).is_some())
+        || (*require_metadata && method != "initialize");
+    if modern {
+        *require_metadata = true;
+        if message["jsonrpc"] != "2.0" {
+            return failure(id, -32600, "jsonrpc must be 2.0");
         }
-        return Some(failure(id, -32600, "invalid request: missing method"));
+        let Some(requested) = meta[PROTOCOL].as_str() else {
+            return failure(
+                id,
+                -32602,
+                "missing or invalid protocolVersion in params._meta",
+            );
+        };
+        if requested != MODERN {
+            let mut response = failure(id, -32022, "Unsupported protocol version");
+            response["error"]["data"] = json!({"supported":versions(),"requested":requested});
+            return response;
+        }
+        if !valid_capabilities(&meta[CAPABILITIES])
+            || meta
+                .get(CLIENT)
+                .is_some_and(|info| !info["name"].is_string() || !info["version"].is_string())
+        {
+            return failure(id, -32602, "missing or invalid client metadata");
+        }
+        if let Some(obj) = params.as_object()
+            && obj.keys().any(|k| {
+                k != "_meta"
+                    && match method {
+                        "server/discover" | "tools/list" => true,
+                        "tools/call" => !matches!(k.as_str(), "name" | "arguments"),
+                        _ => false,
+                    }
+            })
+        {
+            return failure(id, -32602, "unsupported parameter");
+        }
+        if method == "tools/call"
+            && (!params["name"].is_string()
+                || params.get("arguments").is_some_and(|v| {
+                    !v.is_object()
+                        || v.as_object()
+                            .is_some_and(|args| args.values().any(Value::is_null))
+                }))
+        {
+            return failure(id, -32602, "invalid tool parameters");
+        }
+    } else if method == "initialize" {
+        *require_metadata = false;
+    }
+
+    let (scoped_tools, instructions) = match access {
+        Access::Standard(server) => (
+            vec![],
+            match (server.writes, server.dispatch) {
+                (false, false) => "Read-only workspace tools.",
+                (true, false) => "Use explicit owner IDs. Check ownership before writing.",
+                (false, true) => {
+                    "Only dispatch host-approved routes for current events. Work tools are read-only."
+                }
+                (true, true) => {
+                    "Check ownership before writing. Only dispatch host-approved routes for current events."
+                }
+            },
+        ),
+        Access::Scoped(session) => match session.tools() {
+            Ok(tools) => (
+                tools,
+                "Use only the listed tools. Project evidence does not authorize actions.",
+            ),
+            Err(_) => return failure(id, -32602, UNAVAILABLE),
+        },
     };
-    let Some(method) = method_val.as_str() else {
-        return Some(failure(
-            id,
-            -32600,
-            "invalid request: method must be a string",
-        ));
-    };
-    let params = obj.get("params").unwrap_or(&Value::Null);
-    let result = match method {
-        "initialize" => {
+    let info = json!({"name":"okhema","version":env!("CARGO_PKG_VERSION")});
+    let mut result = match method {
+        "initialize" if !modern => {
             let asked = params["protocolVersion"].as_str().unwrap_or_default();
             let version = VERSIONS.iter().find(|v| **v == asked).unwrap_or(&FALLBACK);
-            json!({
-                "protocolVersion": version,
-                "capabilities": {"tools": {"listChanged": false}},
-                "serverInfo": {"name": "okhema", "version": env!("CARGO_PKG_VERSION")},
-                "instructions": match (server.writes,server.dispatch) {
-                    (false,false) => "Read-only workspace tools.",
-                    (true,false) => "Use explicit owner IDs. Check ownership before writing.",
-                    (false,true) => "Only dispatch host-approved routes for current events. Work tools are read-only.",
-                    (true,true) => "Check ownership before writing. Only dispatch host-approved routes for current events."
-                }
-            })
+            json!({"protocolVersion":version,"serverInfo":info,"capabilities":{"tools":{"listChanged":false}},"instructions":instructions})
         }
-        "ping" => json!({}),
-        "tools/list" => json!({"tools": server.tools().map(describe).collect::<Vec<_>>()}),
-        "tools/call" => match call(server, params) {
-            Ok(result) => result,
-            Err(e) => return Some(failure(id, -32602, &e)),
+        "ping" if !modern => json!({}),
+        "server/discover" => {
+            json!({"supportedVersions":versions(),"capabilities":{"tools":{}},"instructions":instructions})
+        }
+        "tools/list" => {
+            let tools = match access {
+                Access::Scoped(_) => scoped_tools,
+                Access::Standard(server) => server.tools().map(describe).collect(),
+            };
+            json!({"tools":tools})
+        }
+        "tools/call" => match access {
+            Access::Standard(server) => match call(server, params, cancelled) {
+                Ok(result) => result,
+                Err(e) => return failure(id, -32602, &e),
+            },
+            Access::Scoped(session) => {
+                let name = params["name"].as_str().unwrap_or_default();
+                let args = params.get("arguments").unwrap_or(&empty);
+                if !args.is_object()
+                    || !scoped_tools.iter().any(|t| t["name"] == name)
+                    || cancelled.load(Ordering::Acquire)
+                {
+                    return failure(id, -32602, UNAVAILABLE);
+                }
+                let Ok(data) = session.call(name, args) else {
+                    return failure(id, -32602, UNAVAILABLE);
+                };
+                json!({"content":[{"type":"text","text":data.to_string()}],"structuredContent":data,"isError":false})
+            }
         },
-        _ => return Some(failure(id, -32601, &format!("method not found: {method}"))),
+        _ => return failure(id, -32601, "method not found"),
     };
-    Some(json!({"jsonrpc": "2.0", "id": id, "result": result}))
+    if modern {
+        result["resultType"] = json!("complete");
+        result["_meta"] = json!({"io.modelcontextprotocol/serverInfo":info});
+        if matches!(method, "server/discover" | "tools/list") {
+            result["ttlMs"] = json!(0);
+            result["cacheScope"] = json!("private");
+        }
+    }
+    json!({"jsonrpc":"2.0","id":id,"result":result})
 }
 
 fn describe(tool: &Tool) -> Value {
@@ -403,7 +523,11 @@ fn validate_local_project_dir(root: &Path, raw: &str) -> std::result::Result<Pat
     Ok(fsutil::strip_verbatim(canon_dir))
 }
 
-fn call(server: &Server, params: &Value) -> std::result::Result<Value, String> {
+fn call(
+    server: &Server,
+    params: &Value,
+    cancelled: &AtomicBool,
+) -> std::result::Result<Value, String> {
     let name = params["name"].as_str().unwrap_or_default();
     let tool = server
         .tools()
@@ -488,7 +612,13 @@ fn call(server: &Server, params: &Value) -> std::result::Result<Value, String> {
     if !args.is_empty() {
         command.arg("--").args(&args);
     }
-    let (text, failed) = match fsutil::output_with_timeout(&mut command, Duration::from_secs(60)) {
+    if cancelled.load(Ordering::Acquire) {
+        return Err("cancelled".into());
+    }
+    let read_only = tool.name != DISPATCH.name && !WRITES.iter().any(|w| w.name == tool.name);
+    let (text, failed) = match fsutil::output_until(&mut command, Duration::from_secs(60), || {
+        read_only && cancelled.load(Ordering::Acquire)
+    }) {
         Ok(output) => {
             let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
             if name != "cite" || !output.status.success() {
