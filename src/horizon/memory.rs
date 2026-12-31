@@ -101,7 +101,7 @@ pub(super) fn run(destination: &Path, apply: bool) -> Result<()> {
     let folder = fsutil::shell_path(&dir);
     if !apply {
         println!(
-            "Okhema Memory  ·  Preview\n\n\
+            "Memory  ·  Preview\n\n\
              Try a fictional badge order offline. A reviewer will request a recount.\n\
              A new reader will check the correction, water test and printing hold.\n\n\
              New workspace and Memory.html\n  {}\n\nPreview only. No files created.",

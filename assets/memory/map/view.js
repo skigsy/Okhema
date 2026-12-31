@@ -478,7 +478,7 @@
       }
     } else cursor = index;
     current = n;
-    document.title = n.title + ' · Okhema Memory';
+    document.title = n.title + ' · Memory';
     if (index === undefined) {
       const write = visits.length === 1 || location.hash.slice(1) === n.id ? 'replaceState' : 'pushState';
       history[write](state(),'', '#'+n.id);

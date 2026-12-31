@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Okhema Memory · Memory map</title>
+<title>Memory map</title>
 <style>
 /* Copyright (C) 2026 Micah Robertson · SPDX-License-Identifier: MIT */
 :root{
@@ -213,8 +213,8 @@ h1.long{font-size:22px;line-height:1.29;letter-spacing:-.25px;text-wrap:pretty}
 </head>
 <body>
 <header>
-  <span class="wordmark"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Okhema Memory" viewBox="0 0 178 34"><text x="1" y="24" fill="currentColor" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" letter-spacing="-.65">Okhema Memory</text></svg>
-</span><span class="subtitle">Memory map</span>
+  <span class="wordmark"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Memory" viewBox="0 0 92 34"><text x="1" y="24" fill="currentColor" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" letter-spacing="-.65">Memory</text></svg>
+</span><span class="subtitle">Map</span>
   <span class="grow"></span>
   <button id="overview" aria-haspopup="dialog">Overview</button>
   <button id="show-source" class="link">Sources</button>
@@ -790,7 +790,7 @@ h1.long{font-size:22px;line-height:1.29;letter-spacing:-.25px;text-wrap:pretty}
       }
     } else cursor = index;
     current = n;
-    document.title = n.title + ' · Okhema Memory';
+    document.title = n.title + ' · Memory';
     if (index === undefined) {
       const write = visits.length === 1 || location.hash.slice(1) === n.id ? 'replaceState' : 'pushState';
       history[write](state(),'', '#'+n.id);

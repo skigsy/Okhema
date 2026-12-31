@@ -62,7 +62,7 @@ header svg, aside svg, #camera svg {
   stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
 }
 #brand {display: flex; flex: none; color: var(--muted)}
-#brand svg {width: 148px; height: 33px; stroke: none}
+#brand svg {width: auto; height: 33px; stroke: none}
 #place {min-width: 0; flex: 1; margin-left: 13px; border-left: 1px solid var(--rule); padding-left: 18px}
 #location, #scope, #hint {display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
 #location {color: var(--ink); font-size: 14px; font-weight: 600; line-height: 1.35}
@@ -291,7 +291,7 @@ pre {padding: 12px; background: var(--canvas); border: 1px solid var(--rule); bo
 @media (max-width: 719px), (max-height: 500px) {
   :root {--head: 54px; --foot: 46px}
   #hint, #filter kbd, #browse svg {display: none}
-  #brand svg {width: 118px; height: 26px}
+  #brand svg {height: 26px}
   #filter {padding: 0}
   #mapBar {padding: 0 8px 0 14px; gap: 4px}
   #camera {gap: 0}
@@ -339,7 +339,7 @@ pre {padding: 12px; background: var(--canvas); border: 1px solid var(--rule); bo
   #place {margin-left: 3px; padding-left: 4px; border: 0}
   #back:not([hidden]) ~ #brand {display: none}
   #reset {padding: 0 4px}
-  #brand svg {width: 108px; height: 23px}
+  #brand svg {height: 23px}
   #mapCount {font-size: 11px}
 }
 @media (max-width: 359px) {

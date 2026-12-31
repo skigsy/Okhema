@@ -2,7 +2,7 @@
 
 [Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Memory](memory.md)
 
-# Okhema Memory
+# Memory
 
 Trace a decision back to its source, find related wording and learn from verified work. These offline exercises let you inspect the evidence behind each suggestion.
 

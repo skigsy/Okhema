@@ -792,7 +792,7 @@ fn map_html(pages: &[Edition], mut model: serde_json::Value) -> Result<String> {
     let data = serde_json::to_string(&model)?.replace('<', "\\u003c");
     Ok(include_str!("../assets/memory/map/index.html")
         .replace(
-            "<span class=\"wordmark\">Okhema Memory</span>",
+            "<span class=\"wordmark\">Memory</span>",
             concat!(
                 "<span class=\"wordmark\">",
                 include_str!("../assets/memory/map/wordmark.svg"),

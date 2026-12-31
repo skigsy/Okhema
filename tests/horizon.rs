@@ -59,7 +59,7 @@ fn memory_trial_switches_readers_in_a_new_local_folder_only() {
     assert!(instructions.contains("memory pickup SCOPE") && instructions.contains("--with"));
     assert!(instructions.contains("--topic") && instructions.contains("pickup --help"));
     let graph = fs::read_to_string(w.join("Memory.html")).unwrap();
-    assert!(graph.contains("<title>Okhema Memory</title>") && graph.contains("id=\"graph\""));
+    assert!(graph.contains("<title>Memory</title>") && graph.contains("id=\"graph\""));
     assert!(!graph.contains("Orbit") && !graph.contains("Handoffs/done/noon.md"));
     let source = fs::read_to_string(w.join("Handoffs/proof.md")).unwrap();
     let related = fs::read_to_string(w.join("Handoffs/label.md")).unwrap();

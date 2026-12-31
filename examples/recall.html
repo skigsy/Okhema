@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>Okhema Memory</title>
+<title>Memory</title>
 <style>
 :root {
   color-scheme: dark;
@@ -72,7 +72,7 @@ header svg, aside svg, #camera svg {
   stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
 }
 #brand {display: flex; flex: none; color: var(--muted)}
-#brand svg {width: 148px; height: 33px; stroke: none}
+#brand svg {width: auto; height: 33px; stroke: none}
 #place {min-width: 0; flex: 1; margin-left: 13px; border-left: 1px solid var(--rule); padding-left: 18px}
 #location, #scope, #hint {display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
 #location {color: var(--ink); font-size: 14px; font-weight: 600; line-height: 1.35}
@@ -301,7 +301,7 @@ pre {padding: 12px; background: var(--canvas); border: 1px solid var(--rule); bo
 @media (max-width: 719px), (max-height: 500px) {
   :root {--head: 54px; --foot: 46px}
   #hint, #filter kbd, #browse svg {display: none}
-  #brand svg {width: 118px; height: 26px}
+  #brand svg {height: 26px}
   #filter {padding: 0}
   #mapBar {padding: 0 8px 0 14px; gap: 4px}
   #camera {gap: 0}
@@ -349,7 +349,7 @@ pre {padding: 12px; background: var(--canvas); border: 1px solid var(--rule); bo
   #place {margin-left: 3px; padding-left: 4px; border: 0}
   #back:not([hidden]) ~ #brand {display: none}
   #reset {padding: 0 4px}
-  #brand svg {width: 108px; height: 23px}
+  #brand svg {height: 23px}
   #mapCount {font-size: 11px}
 }
 @media (max-width: 359px) {
@@ -376,7 +376,7 @@ pre {padding: 12px; background: var(--canvas); border: 1px solid var(--rule); bo
 <body>
 <header>
   <button id="back" aria-label="Back" hidden><svg viewBox="0 0 24 24"><path d="m11 5-7 7 7 7M4 12h16"/></svg></button>
-  <span id="brand"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Okhema Memory" viewBox="0 0 178 34"><text x="1" y="24" fill="currentColor" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" letter-spacing="-.65">Okhema Memory</text></svg></span>
+  <span id="brand"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Memory" viewBox="0 0 92 34"><text x="1" y="24" fill="currentColor" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" letter-spacing="-.65">Memory</text></svg></span>
   <span id="place"><span id="location">Offline example</span><span id="scope">Fictional notes</span></span>
   <button id="reset" hidden>Reset</button>
   <button id="filter" title="Search graph (/)" aria-label="Search graph" aria-controls="settings" aria-keyshortcuts="/" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><kbd>/</kbd></button>
@@ -386,7 +386,7 @@ pre {padding: 12px; background: var(--canvas); border: 1px solid var(--rule); bo
     <svg viewBox="0 0 24 24"><path d="m9 4 .8-2h4.4l.8 2 2 1.2 2.3-.3 2.2 3.8-1.5 1.9v2.8l1.5 1.9-2.2 3.8-2.3-.3-2 1.2-.8 2H9.8L9 20l-2-1.2-2.3.3-2.2-3.8L4 13.4v-2.8L2.5 8.7l2.2-3.8 2.3.3Z"/><circle cx="12" cy="12" r="3.5"/></svg>
   </button>
 </header>
-<main id="graph" aria-label="Okhema Memory graph" aria-describedby="instructions" hidden>
+<main id="graph" aria-label="Memory graph" aria-describedby="instructions" hidden>
   <span id="instructions" class="sr">Tab to a note and press Enter to read it. Shift F10 opens its local graph menu. Use the arrows to pan, plus and minus to zoom, 0 to fit and Escape to go back.</span>
   <svg id="edges" aria-hidden="true">
     <defs>

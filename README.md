@@ -94,7 +94,7 @@ Keep active work in **Projects**. **Systems** holds the skills and routines that
 
 ## [Memory you can read and correct](docs/memory.md)
 
-**Pick up the reasoning, too.** In [Okhema Memory](docs/recall.md), you can trace a choice to its original note, read why you made it and see which correction changed the plan. Your next agent can follow those same lines. The offline [memory map](docs/reader.md#memory-map) brings related decisions together across the projects you choose.
+**Pick up the reasoning, too.** In [Memory](docs/recall.md), you can trace a choice to its original note, read why you made it and see which correction changed the plan. Your next agent can follow those same lines. The offline [memory map](docs/reader.md#memory-map) brings related decisions together across the projects you choose.
 
 [![A memory map connects ideas across projects and points back to the notes behind them.](docs/media/knowledge-map.svg)](docs/reader.md#memory-map)
 
@@ -144,7 +144,7 @@ Give your agent one request.
 
 > Set up https://github.com/skigsy/Okhema for me. Reuse my existing workspace and settings if I have one. Otherwise, install the latest release and create a private Solo workspace. Verify that a fresh session can pick up the work.
 
-[Okhema 1.7.0](INSTALL.md#packaged-downloads) brings handoffs and the offline graph together under Okhema Memory. If you already use Okhema, review the [folder transition](UPDATE.md#memory-folder-transition) first.
+[Okhema 1.7.0](INSTALL.md#packaged-downloads) brings handoffs and the offline graph together under Memory. If you already use Okhema, review the [folder transition](UPDATE.md#memory-folder-transition) first.
 
 [Setup guide](INSTALL.md) · [All guides](docs/guides.md)
 

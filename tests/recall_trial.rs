@@ -71,7 +71,7 @@ fn a_new_process_finds_the_duplicate_and_keeps_the_hold_after_withdrawal() {
     assert!(proof.contains("Hold printing until the proof is signed."));
     assert!(story.contains(proof.trim_end()));
     assert!(story.contains("Advanced Memory"));
-    assert!(story.contains("<title>Okhema Memory</title>") && story.contains("id=\"graph\""));
+    assert!(story.contains("<title>Memory</title>") && story.contains("id=\"graph\""));
     assert!(!story.contains("Orbit") && !story.contains("Handoffs/label.md"));
     assert!(!run(d, &args).status.success());
 

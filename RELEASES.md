@@ -1,6 +1,6 @@
 # Okhema 1.7.0 · One home for Memory · schema 13
 
-**Find your handoffs in Memory.** New layout 2 workspaces use `Memory/Handoffs`. The offline graph now says Okhema Memory. Run `okhema memory pickup SCOPE` for a saved selection or `okhema recall pickup SCOPE` for assisted pickup. Try a correction with `okhema trial badges`.
+**Find your handoffs in Memory.** New layout 2 workspaces use `Memory/Handoffs`. Run `okhema memory pickup SCOPE` for a saved selection or `okhema recall pickup SCOPE` for assisted pickup. Try a correction with `okhema trial badges`.
 
 **Updating from 1.6.0.** Schema 13 stays the same. The folder names and assisted commands change. Stop writers, back up the whole workspace and rehearse the [folder transition](UPDATE.md#memory-folder-transition) on an isolated copy before upgrading. Layout 1 keeps its root handoffs. Preserve `.okhema/memory` and move any separate automatic and learning state to `.okhema/recall`. Review local scripts and [optional encoder settings](docs/recall.md). No model is required. Use `--no-automatic-memory` during setup to opt out of automatic pickup.
 
@@ -94,7 +94,7 @@ Review [layout and rollback](docs/layout.md) and [the update procedure](UPDATE.m
 
 **Verification and rollback** — No schema migration or new dependency. Verify the executable digest against the build receipt. Preview `okhema trial badges badge-demo`, then add `--apply` in a disposable location. Open the graph and withdraw Noon. Confirm that the learned check disappears and printing still requires a signature. Keep the previous executable and its matching workspace and backups. Review [UPDATE.md](UPDATE.md) before changing or restoring a workspace.
 
-## Okhema 0.5.0-alpha.12 · Okhema Memory · schema 13
+## Okhema 0.5.0-alpha.12 · Memory · schema 13
 
 **[Memory](docs/recall.md) brings Memory and self-improvement to Solo.** Recover a correction, follow an optional local search lead and catch a duplicate ID that a correct total concealed. Try the complete example with `okhema trial badges badge-demo`, then repeat with `--apply` in a disposable location.
 

@@ -34,7 +34,7 @@ pub(super) fn run(destination: &Path, apply: bool) -> Result<()> {
     });
     if !apply {
         println!(
-            "Okhema Memory  ·  Preview\n\n\
+            "Memory  ·  Preview\n\n\
              Try a fictional badge order offline. A new reader will check a draft\n\
              against three earlier orders and look for a missing badge.\n\n\
              New Solo workspace and Memory.html\n  {}\n\nPreview only. No files created.",
