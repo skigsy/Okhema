@@ -1,0 +1,52 @@
+# Copyright (C) 2026 Micah Robertson
+# SPDX-License-Identifier: MIT
+name: Native workspace checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'verify/native-platforms-*']
+    paths:
+      - '.github/workflows/platforms.yml'
+      - 'scripts/test-platforms.py'
+      - 'install.sh'
+      - 'install.ps1'
+  pull_request:
+    paths:
+      - '.github/workflows/platforms.yml'
+      - 'scripts/test-platforms.py'
+      - 'install.sh'
+      - 'install.ps1'
+permissions:
+  contents: read
+jobs:
+  workspace:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-latest, arch: X64}
+          - {os: ubuntu-24.04, arch: X64}
+          - {os: ubuntu-24.04-arm, arch: ARM64}
+          - {os: macos-26, arch: ARM64}
+          - {os: macos-26-intel, arch: X64}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+      - name: Prepare headless browsers
+        shell: bash
+        run: |
+          test "$RUNNER_ARCH" = "${{ matrix.arch }}"
+          python -m pip install playwright==1.56.0
+          python -m playwright install chromium
+          if [ "$RUNNER_OS" = macOS ]; then python -m playwright install webkit; fi
+      - name: Exercise the installed release on a local disk
+        env:
+          TMPDIR: ${{ runner.temp }}
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: python -X utf8 -u scripts/test-platforms.py --browser
