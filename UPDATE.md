@@ -2,7 +2,7 @@
 
 ## Memory folder transition
 
-The current source build uses `Memory/Handoffs` for layout 2 and `.okhema/recall` for optional automatic pickup and learned checks. Packaged builds through 1.6.0 use the [paths documented with that release](https://github.com/skigsy/Okhema/blob/v1.6.0/docs/layout.md). Check the executable’s help before changing anything.
+Okhema 1.7.0 uses `Memory/Handoffs` for layout 2 and `.okhema/recall` for optional automatic pickup and learned checks. Packaged builds through 1.6.0 use the [paths documented with that release](https://github.com/skigsy/Okhema/blob/v1.6.0/docs/layout.md). Check the executable’s help before changing anything.
 
 1. Stop writers and keep a verified backup of the entire workspace, including hidden state. Rehearse the change on an isolated copy. Enrolled installations need their own coordinated deployment.
 2. For layout 2, rename the former top-level folder containing `Handoffs` to `Memory`. Layout 1 keeps `Handoffs` at the root. If the old optional state folder exists beside `.okhema/memory`, rename that separate folder to `.okhema/recall`. Keep `.okhema/memory` and its selection receipts intact. Stop on conflicting destinations, links, or uncertain ownership.

@@ -2,7 +2,7 @@
 
 # Okhema headless host
 
-Okhema 1.6.0 · schema 13. Run okhema from the workspace or use -C to select it. Local state lives in .okhema/.
+Okhema 1.7.0 · schema 13. Run okhema from the workspace or use -C to select it. Local state lives in .okhema/.
 
 ## Who decides
 

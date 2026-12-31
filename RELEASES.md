@@ -1,3 +1,11 @@
+# Okhema 1.7.0 · One home for Memory · schema 13
+
+**Find your handoffs in Memory.** New layout 2 workspaces use `Memory/Handoffs`. The offline graph now says Okhema Memory. Run `okhema memory pickup SCOPE` for a saved selection or `okhema recall pickup SCOPE` for assisted pickup. Try a correction with `okhema trial badges`.
+
+**Updating from 1.6.0.** Schema 13 stays the same. The folder names and assisted commands change. Stop writers, back up the whole workspace and rehearse the [folder transition](UPDATE.md#memory-folder-transition) on an isolated copy before upgrading. Layout 1 keeps its root handoffs. Preserve `.okhema/memory` and move any separate automatic and learning state to `.okhema/recall`. Review local scripts and [optional encoder settings](docs/recall.md). No model is required. Use `--no-automatic-memory` during setup to opt out of automatic pickup.
+
+**Verify and roll back.** Check the package revision and executable hash, then compare `release`, `update-plan`, `doctor`, `recall automatic status` and a known handoff with your records. Confirm paused selections stay paused. Regenerate exported maps for the new heading. If verification fails, stop writers, preserve newer work and restore the previous executable and its matching workspace together. Recheck withdrawals before resuming.
+
 # Okhema 1.6.0 · See what needs you · schema 13
 
 Command examples here follow the current source. For an existing binary, use its versioned instructions, including the [1.6.0 release notes](https://github.com/skigsy/Okhema/blob/v1.6.0/RELEASES.md).
