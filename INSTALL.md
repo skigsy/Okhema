@@ -12,7 +12,9 @@
 
 **Use the [1.6.0 download](#packaged-downloads) for Windows x64, macOS (Apple silicon or Intel), Linux x64 or Linux ARM64.** No compiler is needed.
 
-New private Solo workspaces enable [automatic pickup](docs/memory.md#automatic-pickup) and immediate offline review of approved examples. Use `--no-ikhnos` during setup to opt out. No background service, model or chat import is required.
+**Choose the guide for your executable.** The packaged 1.6.0 commands and folder names are in the [release guide](https://github.com/skigsy/Okhema/blob/v1.6.0/INSTALL.md). The Memory paths and `recall` examples below require the [current source build](#build-from-source).
+
+New private Solo workspaces enable [automatic pickup](docs/memory.md#automatic-pickup) and immediate offline review of approved examples. Use `--no-automatic-memory` during setup to opt out. No background service, model or chat import is required.
 
 ## Packaged downloads
 
@@ -40,11 +42,11 @@ Check that `okhema --version` prints `okhema 1.6.0`. On Windows the default inst
 
 For a different folder, set `OKHEMA_INSTALL_DIR` to an absolute local path before installing. This leaves PATH alone. For an offline install, save the matching installer and archive, set `OKHEMA_ARCHIVE` to the archive's full path and run the saved script. The scripts and archives are unsigned. You can [inspect the packages](docs/packages.md) and run the extracted executable directly.
 
-Continue to [your first workspace](#your-first-workspace).
+Continue with the [1.6.0 workspace instructions](https://github.com/skigsy/Okhema/blob/v1.6.0/INSTALL.md#your-first-workspace).
 
 ## Build from source
 
-Use current stable Rust, [Cargo](https://doc.rust-lang.org/cargo/commands/cargo-install.html) and a native C toolchain. Obtain a trusted checkout of the [repository](https://github.com/skigsy/Okhema) at [v1.6.0](https://github.com/skigsy/Okhema/tree/v1.6.0). Keep it separate from the workspace. From the directory containing `Cargo.toml` and `Cargo.lock`, run the following in PowerShell or a Unix shell. Choose unused local paths outside the checkout and cloud sync. Keep any existing installation intact.
+Use current stable Rust, [Cargo](https://doc.rust-lang.org/cargo/commands/cargo-install.html) and a native C toolchain. Obtain a trusted checkout of the [repository](https://github.com/skigsy/Okhema) at the revision you reviewed on [main](https://github.com/skigsy/Okhema/tree/main). Keep it separate from the workspace. From the directory containing `Cargo.toml` and `Cargo.lock`, run the following in PowerShell or a Unix shell. Choose unused local paths outside the checkout and cloud sync. Keep any existing installation intact.
 
 ```sh
 cargo install --path . --locked --root "$HOME/.okhema-source" --target-dir "$HOME/.cache/okhema-build"
@@ -56,7 +58,7 @@ cargo install --path . --locked --root "$HOME/.okhema-source" --target-dir "$HOM
 $okhema = "$HOME/.okhema-source/bin/okhema.exe"
 Get-FileHash -Algorithm SHA256 -LiteralPath $okhema
 & $okhema release
-& $okhema ikhnos --help
+& $okhema recall --help
 ```
 
 On macOS or Linux use the terminal.
@@ -65,7 +67,7 @@ On macOS or Linux use the terminal.
 okhema_bin="$HOME/.okhema-source/bin/okhema"
 if command -v sha256sum >/dev/null; then sha256sum "$okhema_bin"; else shasum -a 256 "$okhema_bin"; fi
 "$okhema_bin" release
-"$okhema_bin" ikhnos --help
+"$okhema_bin" recall --help
 ```
 
 Match the file digest to `sha256` in the release output. Check that help lists both `start` and `automatic`. If either check fails, verify the checkout and executable path before continuing.
@@ -80,7 +82,7 @@ For the source installation above, run `cargo uninstall --root "$HOME/.okhema-so
 
 Leave the checkout and run these commands from a local folder outside cloud sync and other workspaces. Use your verified executable throughout. If you already have a workspace, [check it before making changes](UPDATE.md).
 
-**Preview a new folder.** Pick an unused name. Add `--no-ikhnos` to both `open` commands to start without automatic pickup or review. Check the preview for the setting you want.
+**Preview a new folder.** Pick an unused name. Add `--no-automatic-memory` to both `open` commands to start without automatic pickup or review. Check the preview for the setting you want.
 
 ```sh
 okhema open MyWorkspace
@@ -96,7 +98,7 @@ okhema -C MyWorkspace brief
 
 Look for `Ready` and confirmation that a fresh read-only MCP process could read the brief. Compare the SHA-256 of the new workspace copy at `MyWorkspace/.okhema/bin/okhema` (`.exe` on Windows) with the executable you verified. An empty project list is normal. Open `MyWorkspace/START_HERE.md` for a tour.
 
-**Check your memory settings.** Run `okhema -C MyWorkspace ikhnos automatic status` and `okhema -C MyWorkspace profile status`. A new private Solo workspace normally reports `enabled: true` for pickup and `automatic_active: true` for review with the `rules` provider. Both should be false if you opted out. Use `okhema -C MyWorkspace ikhnos automatic off` to stop both or `okhema -C MyWorkspace ikhnos automatic on` for new work. Turning it on preserves profile settings and separate pauses.
+**Check your memory settings.** Run `okhema -C MyWorkspace recall automatic status` and `okhema -C MyWorkspace profile status`. A new private Solo workspace normally reports `enabled: true` for pickup and `automatic_active: true` for review with the `rules` provider. Both should be false if you opted out. Use `okhema -C MyWorkspace recall automatic off` to stop both or `okhema -C MyWorkspace recall automatic on` for new work. Turning it on preserves profile settings and separate pauses.
 
 **Bring in one project** if you have one. Keep the same terminal open. Replace `"My Project"` with the path to your project, relative to your current folder or absolute. Replace `me` with the name of the person who looks after it.
 
@@ -123,17 +125,17 @@ Treat “set up Okhema” as a request to get one workspace ready. Use the curre
 
 1. **Find the existing home.** Check the selected folder and its parents for an existing workspace. If the user has no existing home, default to a separate local folder named Okhema under their home directory. Keep it outside source checkouts and cloud sync. If that path is occupied by ordinary files, leave them in place. Choose an unused location with the owner.
 2. **Verify the runtime.** Keep an existing workspace with its trusted executable and current settings. For a new private Solo workspace, [install the matching package](#packaged-downloads) or [build from source](#build-from-source) if your platform needs it. Verify the version, executable digest and commands.
-3. **Open the workspace.** Use the verified executable by absolute path. Run `okhema open PATH` to preview a new workspace or check a compatible existing local setup. Preserve any `--no-ikhnos` choice on both preview and creation. For an authorized new workspace repeat the approved command with `--apply`. Check the [workspace and memory settings](#your-first-workspace) and read its instructions. Inspect partial folders without overwriting them. A shared host uses its [own connection procedure](docs/host.md).
+3. **Open the workspace.** Use the verified executable by absolute path. Run `okhema open PATH` to preview a new workspace or check a compatible existing local setup. Preserve any `--no-automatic-memory` choice on both preview and creation. For an authorized new workspace repeat the approved command with `--apply`. Check the [workspace and memory settings](#your-first-workspace) and read its instructions. Inspect partial folders without overwriting them. A shared host uses its [own connection procedure](docs/host.md).
 4. **Bring the work.** If the owner picked an existing project, preview `okhema -C PATH adopt PROJECT OWNER`, including for an ordinary folder of notes. Confirm the intended material before applying. The original stays where it is. Skip unrelated scans, provider enrollment, hooks and history imports.
 5. **Verify actual access.** Use the chosen app’s connection with the owner’s grants. Compare the identity, open the brief from a fresh session and check that it finds the latest permitted work. For older work use `reader history SCOPE`. Report which client and capabilities you verified. A connection snippet alone does not prove the app can read the workspace.
 
-For authorized work in a private Solo owner session, check `okhema ikhnos --help` and, when supported, `okhema -C PATH ikhnos automatic status`. With pickup enabled, run `okhema -C PATH ikhnos start SCOPE --app APP` using the exact workspace-relative project path and actual app ID. Check the [guides, evidence and confirmed preferences](docs/ikhnos.md#start-a-private-session). A new project may have no handoff yet. After the first real checkpoint, repeat the read and verify the source and limits. Skip private pickup in shared, delegated, restricted or uncertain sessions.
+For authorized work in a private Solo owner session, check `okhema recall --help` and, when supported, `okhema -C PATH recall automatic status`. With pickup enabled, run `okhema -C PATH recall start SCOPE --app APP` using the exact workspace-relative project path and actual app ID. Check the [guides, evidence and confirmed preferences](docs/recall.md#start-a-private-session). A new project may have no handoff yet. After the first real checkpoint, repeat the read and verify the source and limits. Skip private pickup in shared, delegated, restricted or uncertain sessions.
 
 The local connection check confirms a new process can read the brief. Separate client configuration, login and access grants remain with each tool. Use [the workspace guide](docs/workspace.md) for custom folder choices and [browse the guides](docs/guides.md) when you want more capabilities.
 
 ## When a binary is needed
 
-Reading the guides needs only the source files. The shared ledger and search require a [verified executable](#install-the-command). In a terminal, `okhema guide` walks through setup. Answer `no-ikhnos` at confirmation to opt out. With `init` or `setup`, include `--no-ikhnos` on both preview and creation to make that choice.
+Reading the guides needs only the source files. The shared ledger and search require a [verified executable](#install-the-command). In a terminal, `okhema guide` walks through setup. Answer `no-automatic-memory` at confirmation to opt out. With `init` or `setup`, include `--no-automatic-memory` on both preview and creation to make that choice.
 
 ## Minimal-touch guardrails (don't over-install)
 

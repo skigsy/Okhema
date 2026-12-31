@@ -1,10 +1,20 @@
 # Review an Okhema update
 
+## Memory folder transition
+
+The current source build uses `Memory/Handoffs` for layout 2 and `.okhema/recall` for optional automatic pickup and learned checks. Packaged builds through 1.6.0 use the [paths documented with that release](https://github.com/skigsy/Okhema/blob/v1.6.0/docs/layout.md). Check the executable’s help before changing anything.
+
+1. Stop writers and keep a verified backup of the entire workspace, including hidden state. Rehearse the change on an isolated copy. Enrolled installations need their own coordinated deployment.
+2. For layout 2, rename the former top-level folder containing `Handoffs` to `Memory`. Layout 1 keeps `Handoffs` at the root. If the old optional state folder exists beside `.okhema/memory`, rename that separate folder to `.okhema/recall`. Keep `.okhema/memory` and its selection receipts intact. Stop on conflicting destinations, links, or uncertain ownership.
+3. Check the reviewed build with `doctor`, `recall automatic status` and a known handoff. Compare its digest, limits and paused state with the backup. Update local scripts and the optional encoder settings in the [recall guide](docs/recall.md). Keep older executables on the original layout. To roll back before resuming work, restore the matching executable and workspace together.
+
+## Review the build
+
 **Moving from an earlier workspace?** Okhema uses `.okhema` and `OKHEMA_*` settings. Keep older state directories with their original executables and backups. Settle pending work there. Start in a separate directory and bring over reviewed project files and notes. Never replay an old action on a new ledger. See [release notes](RELEASES.md).
 
-**Reviewing Ikhnos?** The preview keeps existing Memory selections, restrictions and receipts. Compare a fresh `memory pickup SCOPE` with `ikhnos pickup SCOPE` on a disposable copy before enabling either option. No model or learning enrollment comes with an update. An older executable ignores the learning references.
+**Reviewing Memory?** The preview keeps existing Memory selections, restrictions and receipts. Compare a fresh `memory pickup SCOPE` with `recall pickup SCOPE` on a disposable copy before enabling either option. No model or learning enrollment comes with an update. An older executable ignores the learning references.
 
-**Before restoring a preview workspace**, keep a consistent private backup of the ledger, original handoffs, `.okhema/memory` and `.okhema/ikhnos`. Back up both directories separately from `recovery capture`, which omits them. Start in a disposable location with the encoder disconnected and the optional directories set aside. Verify the ledger and originals, then reconcile current access, pauses, withdrawals and retirements before restoring any selection or policy. An older enabled policy may resume as soon as it can verify its sources. Leave uncertain references out and review them with the owner.
+**Before restoring a preview workspace**, keep a consistent private backup of the ledger, original handoffs, `.okhema/memory` and `.okhema/recall`. Back up both directories separately from `recovery capture`, which omits them. Start in a disposable location with the encoder disconnected and the optional directories set aside. Verify the ledger and originals, then reconcile current access, pauses, withdrawals and retirements before restoring any selection or policy. An older enabled policy may resume as soon as it can verify its sources. Leave uncertain references out and review them with the owner.
 
 Preview the update against your own tools, permissions and local changes. Keep the current version until you have reviewed the plan and tested recovery.
 

@@ -208,10 +208,10 @@ pub fn import(root: &Path, db: &mut Connection, dir: &Path) -> Result<()> {
     );
     let dir = std::path::absolute(dir)?;
     let mut files = vec![];
-    let flat = if dir.join("Ikhnos/Handoffs").is_dir() {
-        setup::check_dir(&dir.join("Ikhnos"))?;
-        setup::check_dir(&dir.join("Ikhnos/Handoffs"))?;
-        dir.join("Ikhnos/Handoffs")
+    let flat = if dir.join("Memory/Handoffs").is_dir() {
+        setup::check_dir(&dir.join("Memory"))?;
+        setup::check_dir(&dir.join("Memory/Handoffs"))?;
+        dir.join("Memory/Handoffs")
     } else if dir.join("Handoffs").is_dir() {
         dir.join("Handoffs")
     } else {

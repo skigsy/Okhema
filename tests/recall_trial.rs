@@ -31,19 +31,19 @@ fn ok(dir: &Path, arguments: &[&str]) -> String {
 fn preview_and_refusals_leave_the_destination_untouched() {
     let parent = tempfile::tempdir().unwrap();
     let d = parent.path();
-    let preview = ok(d, &["trial", "ikhnos", "proof desk"]);
+    let preview = ok(d, &["trial", "badges", "proof desk"]);
     assert!(preview.contains("Preview") && preview.contains("--apply"));
-    assert!(preview.contains("Ikhnos.html") && preview.contains("offline"));
+    assert!(preview.contains("Memory.html") && preview.contains("offline"));
     let destination = d.join("proof desk");
     assert!(
-        !run(d, &["-C", ".", "trial", "ikhnos", "proof desk", "--apply"])
+        !run(d, &["-C", ".", "trial", "badges", "proof desk", "--apply"])
             .status
             .success()
     );
     assert_eq!(fs::read_dir(d).unwrap().count(), 0);
     fs::create_dir(&destination).unwrap();
     assert!(
-        !run(d, &["trial", "ikhnos", "proof desk", "--apply"])
+        !run(d, &["trial", "badges", "proof desk", "--apply"])
             .status
             .success()
     );
@@ -54,33 +54,33 @@ fn preview_and_refusals_leave_the_destination_untouched() {
 fn a_new_process_finds_the_duplicate_and_keeps_the_hold_after_withdrawal() {
     let parent = tempfile::tempdir().unwrap();
     let d = parent.path();
-    let args = ["trial", "ikhnos", "proof desk", "--apply"];
+    let args = ["trial", "badges", "proof desk", "--apply"];
     let log = ok(d, &args);
     for hint in [
-        "Ikhnos.html",
-        "ikhnos pickup Projects/studio",
+        "Memory.html",
+        "recall pickup Projects/studio",
         "Handoffs/proof.md",
         "Printing stays on hold",
     ] {
         assert!(log.contains(hint), "{log}");
     }
     let desk = d.join("proof desk");
-    let story = fs::read_to_string(desk.join("Ikhnos.html")).unwrap();
+    let story = fs::read_to_string(desk.join("Memory.html")).unwrap();
     let proof = fs::read_to_string(desk.join("Handoffs/proof.md")).unwrap();
     assert!(proof.contains("Eight badges confirmed") && proof.contains("Wax pencil"));
     assert!(proof.contains("Hold printing until the proof is signed."));
     assert!(story.contains(proof.trim_end()));
     assert!(story.contains("Advanced Memory"));
-    assert!(story.contains("<title>Ikhnos</title>") && story.contains("id=\"graph\""));
+    assert!(story.contains("<title>Okhema Memory</title>") && story.contains("id=\"graph\""));
     assert!(!story.contains("Orbit") && !story.contains("Handoffs/label.md"));
     assert!(!run(d, &args).status.success());
 
     let pickup = || -> Value {
-        serde_json::from_str(&ok(&desk, &["ikhnos", "pickup", "Projects/studio"])).unwrap()
+        serde_json::from_str(&ok(&desk, &["recall", "pickup", "Projects/studio"])).unwrap()
     };
     let basic = ok(&desk, &["memory", "pickup", "Projects/studio"]);
     assert_eq!(
-        ok(&desk, &["ikhnos", "pickup", "Projects/studio", "--basic"]),
+        ok(&desk, &["recall", "pickup", "Projects/studio", "--basic"]),
         basic
     );
     let before = pickup();
@@ -100,37 +100,37 @@ fn a_new_process_finds_the_duplicate_and_keeps_the_hold_after_withdrawal() {
     assert_eq!(after["handoff"], proof);
     assert_eq!(after["limits"], before["limits"]);
     assert_eq!(after["action_authorized"], false);
-    assert_eq!(fs::read_to_string(desk.join("Ikhnos.html")).unwrap(), story);
+    assert_eq!(fs::read_to_string(desk.join("Memory.html")).unwrap(), story);
 }
 
 #[test]
 fn standalone_graphs_match_the_shared_viewer_and_their_own_notes() {
-    let shell = include_str!("../assets/ikhnos/graph.html")
+    let shell = include_str!("../assets/memory/graph.html")
         .replace(
             "<!-- WORDMARK -->",
-            include_str!("../assets/ikhnos/map/ikhnos.svg").trim_end(),
+            include_str!("../assets/memory/map/wordmark.svg").trim_end(),
         )
         .replace(
             "<!-- STYLE -->",
-            include_str!("../assets/ikhnos/graph.css").trim_end(),
+            include_str!("../assets/memory/graph.css").trim_end(),
         )
         .replace(
             "<!-- SCRIPT -->",
-            include_str!("../assets/ikhnos/graph.js").trim_end(),
+            include_str!("../assets/memory/graph.js").trim_end(),
         );
     for (notes, graph) in [
         (
-            include_str!("../assets/ikhnos/order.html"),
-            include_str!("../examples/ikhnos.html"),
+            include_str!("../assets/memory/order.html"),
+            include_str!("../examples/recall.html"),
         ),
         (
-            include_str!("../assets/ikhnos/memory.html"),
+            include_str!("../assets/memory/memory.html"),
             include_str!("../examples/orbit.html"),
         ),
     ] {
         assert!(
             shell.replace("<!-- NOTES -->", notes.trim_end()) == graph,
-            "Graph is out of date. Run scripts/ikhnos-graph.ps1"
+            "Graph is out of date. Run scripts/recall-graph.ps1"
         );
     }
 }

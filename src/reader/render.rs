@@ -398,7 +398,7 @@ pub(super) fn html(page: &Edition) -> String {
     let mut out = include_str!("head.html").to_owned();
     let guide = guide(page);
     let count = page.entries.len();
-    writeln!(out,"<header id=\"top\" class=\"mast\"><div class=\"imprint\"><div class=\"brand\">Okhema &nbsp; / &nbsp; Ikhnos</div><time>Generated {} UTC</time></div><h1>{}</h1><p>{}</p>",escape(&page.generated_utc),escape(&page.scope),escape(page.notice)).unwrap();
+    writeln!(out,"<header id=\"top\" class=\"mast\"><div class=\"imprint\"><div class=\"brand\">Okhema Memory</div><time>Generated {} UTC</time></div><h1>{}</h1><p>{}</p>",escape(&page.generated_utc),escape(&page.scope),escape(page.notice)).unwrap();
     if let Some(n) = page.next_offset {
         writeln!(
             out,

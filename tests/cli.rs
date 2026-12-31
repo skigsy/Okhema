@@ -719,14 +719,14 @@ fn storage_restore_from_snapshot_and_separately_saved_files() {
         &["init", "Studio", "--storage", "staging", "--apply"],
     );
     let project = "Projects/menu.txt";
-    let receipt = "Ikhnos/Handoffs/done/menu.md";
+    let receipt = "Memory/Handoffs/done/menu.md";
     ok(
         &w,
         &["work", "claim", "menu", "chef", project, "--brief", "Menu"],
     );
     fs::write(w.join(project), "Soup\n").unwrap();
     fs::write(
-        w.join("Ikhnos/Handoffs/menu.md"),
+        w.join("Memory/Handoffs/menu.md"),
         "Added soup.\n\n## Next\n\nCheck prices.\n",
     )
     .unwrap();

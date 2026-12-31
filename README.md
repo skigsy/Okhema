@@ -25,7 +25,7 @@ Goal: Run read-only checks offline.
 Goal: Sync checks to a hosted dashboard.
 ```
 
-**Daily snapshots replace hourly ones.** Ikhnos links the change to its reason and keeps the original in view. Both goals stay open for review. The next agent can follow the exact lines in the same version of the note.
+**Daily snapshots replace hourly ones.** Memory links the change to its reason and keeps the original in view. Both goals stay open for review. The next agent can follow the exact lines in the same version of the note.
 
 <a id="features"></a>
 
@@ -84,23 +84,23 @@ Goal: Sync checks to a hosted dashboard.
 <a href="docs/workspace.md">
 <picture>
   <source media="(max-width: 600px)" srcset="docs/media/workspace-compact.svg">
-  <img src="docs/media/workspace.svg" width="100%" alt="Projects use shared skills from Systems and connect to decisions in Ikhnos. Deliverables holds finished work. Storage keeps archives and caches separate.">
+  <img src="docs/media/workspace.svg" width="100%" alt="Projects use shared skills from Systems and connect to decisions in Memory. Deliverables holds finished work. Storage keeps archives and caches separate.">
 </picture>
 </a>
 
 Keep active work in **Projects**. **Systems** holds the skills and routines that projects share. **Deliverables** keeps finished work easy to find. **Storage** keeps the heavier archives and caches out of your way.
 
-**Ikhnos** takes its name from [ἴχνος](https://atlas.perseus.tufts.edu/dictionaries/entry/urn%3Acite2%3Ascaife-viewer%3Adictionaries.v1%3Alsj-n51530/), Ancient Greek for a *footprint* or *trace*. It keeps project handoffs so you can retrace the decisions behind the work.
+**Memory** keeps project handoffs so you can retrace the decisions behind your work.
 
 ## [Memory you can read and correct](docs/memory.md)
 
-**Pick up the reasoning, too.** In [Ikhnos](docs/ikhnos.md), you can trace a choice to its original note, read why you made it and see which correction changed the plan. Your next agent can follow those same lines. The offline [memory map](docs/reader.md#memory-map) brings related decisions together across the projects you choose.
+**Pick up the reasoning, too.** In [Okhema Memory](docs/recall.md), you can trace a choice to its original note, read why you made it and see which correction changed the plan. Your next agent can follow those same lines. The offline [memory map](docs/reader.md#memory-map) brings related decisions together across the projects you choose.
 
-[![An Ikhnos memory map connects ideas across projects and points back to the notes behind them.](docs/media/knowledge-map.svg)](docs/reader.md#memory-map)
+[![A memory map connects ideas across projects and points back to the notes behind them.](docs/media/knowledge-map.svg)](docs/reader.md#memory-map)
 
 **New private Solo workspaces start with [automatic pickup](docs/memory.md#automatic-pickup) and offline review enabled.** In a private session, your agent can check the latest handoff, find your confirmed preferences and submit individual examples you approve. You decide which suggestions to keep, correct or withdraw. No chat import, timer or model is needed.
 
-Choose `--no-ikhnos` during setup or run `okhema ikhnos automatic off` later. Existing workspaces keep their settings.
+On the current source build, choose `--no-automatic-memory` during setup or run `okhema recall automatic off` later. For the packaged build, follow the [1.6.0 instructions](https://github.com/skigsy/Okhema/blob/v1.6.0/INSTALL.md).
 
 ## [Bring your tools to the same project](docs/walkthrough.md)
 

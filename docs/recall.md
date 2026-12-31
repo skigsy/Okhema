@@ -2,7 +2,7 @@
 
 [Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Memory](memory.md)
 
-# Ikhnos
+# Okhema Memory
 
 Trace a decision back to its source, find related wording and learn from verified work. These offline exercises let you inspect the evidence behind each suggestion.
 
@@ -15,7 +15,7 @@ Trace a decision back to its source, find related wording and learn from verifie
 With [automatic pickup](memory.md#automatic-pickup) enabled, a participating agent can resume one project without a named selection. Confirm private owner access to the project and app first. Skip this step in shared, delegated, restricted or uncertain sessions.
 
 ```sh
-okhema ikhnos start SCOPE --app APP
+okhema recall start SCOPE --app APP
 ```
 
 Use the exact workspace-relative path under the configured projects folder and the current app’s lowercase identifier. Add `--topic` for a subject or include `--alternate` with it for a second wording of the same subject. Leave sensitive text out of arguments.
@@ -30,7 +30,7 @@ With 1.3 or later, ask about a decision with `--topic`. If you have permission t
 
 - `observed_patterns` points to [recurring choices](reader.md#recurring-choices) in the current project. Each remains unconfirmed.
 - `project_guides` lists [original files](reader.md#project-guides) to open and check.
-- `evidence` contains an active checkpoint or a verified completed handoff. Ikhnos looks first for the active job on this exact scope, then for the most recent job outside the waiting queue. Only jobs created after activation with a single original scope and no releases or aliases qualify.
+- `evidence` contains an active checkpoint or a verified completed handoff. Memory looks first for the active job on this exact scope, then for the most recent job outside the waiting queue. Only jobs created after activation with a single original scope and no releases or aliases qualify.
 - `preferences` contains confirmed values and exceptions for this project and app unless the [profile](profile.md) is paused. An app label cannot authenticate the caller.
 
 If the active job has no checkpoint, expect `awaiting_checkpoint`. If the latest job was cancelled or began before activation, `evidence` is empty. A paused or ambiguous selection, a changed handoff or a later job note can block the read. Never fall back to older instructions or bypass a refusal. Verify the source, restrictions, current ownership and holds before acting. When you own the active job, update the original handoff, checkpoint it and repeat the read.
@@ -45,7 +45,7 @@ With Okhema 1.2.0 or later, use the [memory map](reader.md#memory-map) to compar
 
 ## The eighth badge
 
-On GitHub, download the [Ikhnos graph](../examples/ikhnos.html) using **Download raw file** and open it offline. Select **ID check** to see the two sevens and the missing eight. Choose **Withdraw Noon** to remove one of the three earlier orders. The learned check disappears and the print hold remains. **Reset** restores the original graph.
+On GitHub, download the [Memory graph](../examples/recall.html) using **Download raw file** and open it offline. Select **ID check** to see the two sevens and the missing eight. Choose **Withdraw Noon** to remove one of the three earlier orders. The learned check disappears and the print hold remains. **Reset** restores the original graph.
 
 Select a node to read beside the graph, or choose **Notes** to find a note by name. On a phone in portrait the note opens below the graph. Use the arrows in the pane to revisit notes. **Expand note** fills the window. Escape restores the split view, then closes the pane. The × button closes it directly.
 
@@ -58,10 +58,10 @@ The download uses four fictional records and never reads your files. The bundled
 To run the same case in separate processes, start in an empty local folder outside your projects. Preview first. Use a new folder name for every run.
 
 ```sh
-okhema trial ikhnos badge-demo
-okhema trial ikhnos badge-demo --apply
-okhema -C badge-demo ikhnos pickup Projects/studio
-okhema -C badge-demo ikhnos learning status Projects/studio
+okhema trial badges badge-demo
+okhema trial badges badge-demo --apply
+okhema -C badge-demo recall pickup Projects/studio
+okhema -C badge-demo recall learning status Projects/studio
 ```
 
 The writer corrects seven to eight. A water test rules out paper labels. Three earlier orders support checking every ID. A fresh reader finds two copies of 7 and no 8, even though the total is eight. Inspect `Handoffs/proof.md`, the three examples under `Handoffs/done/` and the separate limits in the output. The CLI leaves the mistake in the draft so you can reproduce it.
@@ -69,28 +69,28 @@ The writer corrects seven to eight. A water test rules out paper labels. Three e
 Remove just one example from the check in this disposable workspace.
 
 ```sh
-okhema -C badge-demo ikhnos learning withdraw Projects/studio noon
-okhema -C badge-demo ikhnos pickup Projects/studio
+okhema -C badge-demo recall learning withdraw Projects/studio noon
+okhema -C badge-demo recall pickup Projects/studio
 ```
 
-The `learning` check disappears. The same verified handoff and signature requirement remain. The original Noon file is intact. Only in the example, run `okhema -C badge-demo ikhnos learning observe Projects/studio noon` to admit that example again.
+The `learning` check disappears. The same verified handoff and signature requirement remain. The original Noon file is intact. Only in the example, run `okhema -C badge-demo recall learning observe Projects/studio noon` to admit that example again.
 
 ## Basic Memory
 
-A participating agent keeps the ordinary Markdown handoff current. Ask it to set up [one approved Solo job](memory.md#let-your-agent-handle-it), record corrections and their reasons at normal checkpoints, and verify the next pickup. Existing selections work as they are. `ikhnos` and `memory` share the same `enable`, `status`, `select`, `off`, `resume` and `read` controls. Pausing a name through either command pauses both. An eligible active job can include a separately enabled learned check on `ikhnos start` or `ikhnos pickup`. Use `okhema ikhnos pickup SCOPE --basic` on a named selection to skip learning and semantic search for one read.
+A participating agent keeps the ordinary Markdown handoff current. Ask it to set up [one approved Solo job](memory.md#let-your-agent-handle-it), record corrections and their reasons at normal checkpoints, and verify the next pickup. Existing selections work as they are. `recall` and `memory` share the same `enable`, `status`, `select`, `off`, `resume` and `read` controls. Pausing a name through either command pauses both. An eligible active job can include a separately enabled learned check on `recall start` or `recall pickup`. Use `okhema recall pickup SCOPE --basic` on a named selection to skip learning and semantic search for one read.
 
 ```sh
-okhema -C badge-demo ikhnos pickup Projects/studio --topic "waterproof labels" --alternate "paper labels"
+okhema -C badge-demo recall pickup Projects/studio --topic "waterproof labels" --alternate "paper labels"
 ```
 
 Use the exact active claim. Supply `--with` only for additional approved selections for this audience. Check each original, its SHA-256, later notes, corrections and restrictions. A new job note, an ambiguous selection or a changed handoff can block pickup. Resolve the issue with the job owner. Never drop a failed source to get an answer.
 
 ## Advanced Memory
 
-Only a named `ikhnos pickup` with `--advanced` can call the optional offline encoder. Use this option only in an approved private session when wording differs enough to defeat text lookup. It sends the topic and eligible lines from one verified handoff to the configured local process. Check that subject to the saved restrictions before requesting inference. Omit any secrets. Never send this material to a remote service. It never needs another project. Omit `--advanced` to skip the encoder, including when learning is on.
+Only a named `recall pickup` with `--advanced` can call the optional offline encoder. Use this option only in an approved private session when wording differs enough to defeat text lookup. It sends the topic and eligible lines from one verified handoff to the configured local process. Check that subject to the saved restrictions before requesting inference. Omit any secrets. Never send this material to a remote service. It never needs another project. Omit `--advanced` to skip the encoder, including when learning is on.
 
 ```sh
-okhema -C badge-demo ikhnos pickup Projects/studio --topic "Which marker lasted through a soaking?" --advanced
+okhema -C badge-demo recall pickup Projects/studio --topic "Which marker lasted through a soaking?" --advanced
 ```
 
 A candidate points to the water test by source, hash and line. A similarity score measures closeness, not factual confidence. The reader withholds weak and closely tied leads. Review independent restrictions separately. A weak match can still be wrong.
@@ -115,11 +115,11 @@ Use only trusted, separately provisioned files on a local disk. Set these enviro
 
 | Variable | Required contents |
 | --- | --- |
-| `OKHEMA_IKHNOS_PYTHON` | Python 3.12 executable |
-| `OKHEMA_IKHNOS_PACKAGES` | Import directory for NumPy 2.5.5, ONNX Runtime 1.32.0 and tokenizers 0.21.4 |
-| `OKHEMA_IKHNOS_MODEL` | Directory containing the two pinned BGE files below |
+| `OKHEMA_MEMORY_PYTHON` | Python 3.12 executable |
+| `OKHEMA_MEMORY_PACKAGES` | Import directory for NumPy 2.5.5, ONNX Runtime 1.32.0 and tokenizers 0.21.4 |
+| `OKHEMA_MEMORY_MODEL` | Directory containing the two pinned BGE files below |
 
-The preview uses `BAAI/bge-small-en-v1.5` revision `aa8f8b060edb00e03bfdd08813a2949946c8ba55`. It verifies both files before inference. No model or Python package ships with the executable. See the [embedded offline worker](../src/memory/ikhnos/advanced/encoder.py).
+The preview uses `BAAI/bge-small-en-v1.5` revision `aa8f8b060edb00e03bfdd08813a2949946c8ba55`. It verifies both files before inference. No model or Python package ships with the executable. See the [embedded offline worker](../src/memory/assisted/advanced/encoder.py).
 
 - `model_optimized.onnx` · SHA-256 `51f1bd0addd6e859e42c2c8021a5e5461385bb676a649f4b269aa445449f2431`
 - `tokenizer.json` · SHA-256 `d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66`
@@ -128,7 +128,7 @@ The preview uses `BAAI/bge-small-en-v1.5` revision `aa8f8b060edb00e03bfdd08813a2
 
 Two checks are available. [Ordered procedures](#learn-the-next-step-in-a-procedure) use the steps of independently verified jobs. The ID check asks whether each expected ID occurs exactly once. It works for numbered badges, named files or other batches with explicit identifiers. It compares the recorded lists. A person or agent must still check that those lists describe the actual work.
 
-Enable learning separately for an approved exact scope. Use `ikhnos learning observe SCOPE JOB` only for an independently authorized completed example. The agent can do this after verification. It must never scan history for examples or remove a Memory selection to qualify a job. Normal job completion has no dependency on learning.
+Enable learning separately for an approved exact scope. Use `recall learning observe SCOPE JOB` only for an independently authorized completed example. The agent can do this after verification. It must never scan history for examples or remove a Memory selection to qualify a job. Normal job completion has no dependency on learning.
 
 Include the verified outcome above the final Markdown section. For example, record “Compared the morning order against the signed count sheet.” Then finish the handoff with these fields.
 
@@ -148,7 +148,7 @@ Use only one unaliased scope per job. A queued job qualifies once its original o
 - Check the method against valid lists and deliberately substituted duplicates in both orders. Require improvement over checking totals with no lost controls. A tie leaves guidance withheld. The comparison counts are test results. They do not measure mistakes prevented in ordinary work.
 - On pickup, recheck support before comparing a matching draft. `learning.sources` identifies the supporting jobs and hashes. A missing check says nothing about the draft. Verify the original even on a match.
 
-| Command under `okhema ikhnos learning` | Effect |
+| Command under `okhema recall learning` | Effect |
 | --- | --- |
 | `status SCOPE` | Inspect eligibility, evidence and comparison results. |
 | `enable SCOPE` | Start or resume local checks for this scope. |
@@ -157,17 +157,17 @@ Use only one unaliased scope per job. A queued job qualifies once its original o
 | `off SCOPE` | Pause collection and advice. Basic Memory keeps working. |
 | `regress SCOPE` | Retire a harmful method for that scope. Ordinary enable cannot reverse retirement. |
 
-Keep private state in `.okhema/`. Existing selections remain in `memory/` beneath it. The `ikhnos/` directory holds the automatic pickup setting and any learning state. The `recovery capture` command omits both directories. Back them up separately with the matching ledger and original handoffs. Before restoring enabled policies, reconcile later withdrawals, pauses and retirements against the current owner record. A restored policy can become active as soon as its sources verify. See [the update guide](../UPDATE.md). A result always leaves `action_authorized` false. Access, ownership and approval stay with the original work.
+Keep private state in `.okhema/`. Existing selections remain in `memory/` beneath it. The `recall/` directory holds the automatic pickup setting and any learning state. The `recovery capture` command omits both directories. Back them up separately with the matching ledger and original handoffs. Before restoring enabled policies, reconcile later withdrawals, pauses and retirements against the current owner record. A restored policy can become active as soon as its sources verify. See [the update guide](../UPDATE.md). A result always leaves `action_authorized` false. Access, ownership and approval stay with the original work.
 
 ## Learn the next step in a procedure
 
-Suppose three print jobs passed independent review. Each went through inspection, proofing and sign-off, in that order. With only an inspection recorded on a new job, Ikhnos can point to proofing. If someone skips inspection, the reader stays silent. A suggested step never authorizes signing, printing or sending.
+Suppose three print jobs passed independent review. Each went through inspection, proofing and sign-off, in that order. With only an inspection recorded on a new job, Memory can point to proofing. If someone skips inspection, the reader stays silent. A suggested step never authorizes signing, printing or sending.
 
 Enable the scope and the specific procedure separately. You can use this feature without first training the ID check.
 
 ```sh
-okhema ikhnos learning enable Projects/shop
-okhema ikhnos learning enable Projects/shop --procedure press-proof
+okhema recall learning enable Projects/shop
+okhema recall learning enable Projects/shop --procedure press-proof
 ```
 
 Use the established job workflow. Check the files and record what actually happened in the handoff. An eligible completed example looks like this.
@@ -186,10 +186,10 @@ Result: verified
 After the owner of each job verifies and checkpoints the final handoff, completes the work and checks the archive, admit only approved examples. In these commands, `spring`, `summer` and `winter` stand for three existing job IDs.
 
 ```sh
-okhema ikhnos learning observe Projects/shop spring --procedure press-proof
-okhema ikhnos learning observe Projects/shop summer --procedure press-proof
-okhema ikhnos learning observe Projects/shop winter --procedure press-proof
-okhema ikhnos learning status Projects/shop --procedure press-proof
+okhema recall learning observe Projects/shop spring --procedure press-proof
+okhema recall learning observe Projects/shop summer --procedure press-proof
+okhema recall learning observe Projects/shop winter --procedure press-proof
+okhema recall learning status Projects/shop --procedure press-proof
 ```
 
 Two agreeing examples propose the sequence. A third independent example tests it. The reader compares checking the set of steps with checking their order, using the verified sequence and swaps of neighboring steps. A contradiction in any admitted case withholds advice. Up to 12 cases can support a named procedure. Rewording the same case or reordering its input list cannot add support. Only admit genuinely separate work. Labels alone cannot prove independence.
@@ -210,15 +210,15 @@ Result: draft
 Hold dispatch until the owner signs.
 ```
 
-After checkpointing, `okhema ikhnos pickup Projects/shop` can return `learning.next` as `proof`, with `inspect` under `learning.prerequisites` and the original jobs and hashes under `learning.sources`. Only a nonempty, unfinished sequence that matches the beginning of the learned order can receive advice. Repeated, skipped, reordered or finished steps receive none.
+After checkpointing, `okhema recall pickup Projects/shop` can return `learning.next` as `proof`, with `inspect` under `learning.prerequisites` and the original jobs and hashes under `learning.sources`. Only a nonempty, unfinished sequence that matches the beginning of the learned order can receive advice. Repeated, skipped, reordered or finished steps receive none.
 
 Use 2–32 unique step labels in a completed example. Procedure and step labels follow Memory naming rules. Start with a lowercase ASCII letter or digit, use up to 64 lowercase letters, digits, hyphens or underscores and avoid reserved device names. Case and input labels follow the batch ID grammar above and ignore case. Use a single verification block in each handoff.
 
 To stop a specific check, use `off` with its name. To remove one example, use `withdraw` with its original job ID. To retire a procedure after a regression, use `regress` with its name. Scope-wide pause and retirement take precedence over every procedure. Enabling the scope again cannot clear a named pause or retirement.
 
 ```sh
-okhema ikhnos learning off Projects/shop --procedure press-proof
-okhema ikhnos learning withdraw Projects/shop spring --procedure press-proof
+okhema recall learning off Projects/shop --procedure press-proof
+okhema recall learning withdraw Projects/shop spring --procedure press-proof
 ```
 
 ---

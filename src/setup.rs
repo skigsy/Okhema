@@ -21,7 +21,7 @@ pub struct Plan {
     // Installation choice only. The workspace-bound setting lives outside config.json
     // so legacy configurations and older readers stay compatible.
     #[serde(skip_serializing)]
-    pub(crate) no_ikhnos: bool,
+    pub(crate) no_automatic_memory: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub layout: Option<u8>,
     pub(super) name: String,
@@ -49,7 +49,7 @@ impl Default for Plan {
     fn default() -> Self {
         Self {
             attached: false,
-            no_ikhnos: false,
+            no_automatic_memory: false,
             layout: None,
             name: "Okhema".into(),
             level: "solo".into(),
@@ -75,7 +75,7 @@ impl Plan {
     }
     pub fn handoffs(&self) -> &'static str {
         if self.nested() {
-            "Ikhnos/Handoffs"
+            "Memory/Handoffs"
         } else {
             "Handoffs"
         }
@@ -315,7 +315,7 @@ If another tool manages file reservations, connect it before claiming work.\n"
     };
     install(&dest, plan.clone(), false, Preview::Guide)?;
     let mut confirm = ask(
-        "Create this workspace? Type yes, no, storage to review backups, or no-ikhnos to create without automatic pickup",
+        "Create this workspace? Type yes, no, storage to review backups, or no-automatic-memory to create without automatic pickup",
         "no",
     )?;
     if confirm.eq_ignore_ascii_case("storage") {
@@ -334,12 +334,12 @@ If another tool manages file reservations, connect it before claiming work.\n"
             install(&dest, plan.clone(), false, Preview::Guide)?;
         }
         confirm = ask(
-            "Create this workspace as shown? Type yes to proceed, or no-ikhnos to create without automatic pickup",
+            "Create this workspace as shown? Type yes to proceed, or no-automatic-memory to create without automatic pickup",
             "no",
         )?;
     }
-    plan.no_ikhnos = confirm.eq_ignore_ascii_case("no-ikhnos");
-    if plan.no_ikhnos || matches!(confirm.to_ascii_lowercase().as_str(), "y" | "yes") {
+    plan.no_automatic_memory = confirm.eq_ignore_ascii_case("no-automatic-memory");
+    if plan.no_automatic_memory || matches!(confirm.to_ascii_lowercase().as_str(), "y" | "yes") {
         install(&dest, plan, true, Preview::Quiet)?;
         if let Ok(folder) = fsutil::shell_path(&dest) {
             println!("\nSee your workspace\n  okhema -C {folder} brief");
@@ -356,7 +356,7 @@ pub fn init(
     storage: Vec<storage::Part>,
     apply: bool,
     preview: bool,
-    no_ikhnos: bool,
+    no_automatic_memory: bool,
 ) -> Result<()> {
     use std::io::IsTerminal;
     let root = &std::path::absolute(root)?;
@@ -373,7 +373,7 @@ pub fn init(
     let plan = Plan {
         layout: (!existing).then_some(2),
         name: label.into(),
-        no_ikhnos,
+        no_automatic_memory,
         storage,
         ..Plan::default()
     };
@@ -552,7 +552,7 @@ fn folders<'a>(root: &Path, plan: &'a Plan) -> Result<Vec<(&'a str, &'static str
     ];
     validate_layout(root, plan)?;
     if plan.nested() {
-        check_dir(&root.join("Ikhnos"))?;
+        check_dir(&root.join("Memory"))?;
         check_dir(&root.join("Systems"))?;
         dirs.push(("Deliverables","Keep closed, approved exports here by project. Keep editable originals with their projects. No sharing or sync starts automatically."));
         dirs.push(("Storage","Keep operating data and protected originals separate from temporary files. Back up durable items independently. This folder is excluded from workspace indexing."));
@@ -780,15 +780,15 @@ fn render(t: &Templates, plan: &Plan) -> Result<Vec<(String, String)>> {
                 *path = format!("Systems/{path}");
             }
             *body = body
-                .replace("Handoffs/", "Ikhnos/Handoffs/")
-                .replace("handoff in Handoffs.", "handoff in Ikhnos/Handoffs.")
+                .replace("Handoffs/", "Memory/Handoffs/")
+                .replace("handoff in Handoffs.", "handoff in Memory/Handoffs.")
                 .replace("Skills/", "Systems/Skills/")
                 .replace(
                     "create Recovery for restore notes and Routines",
                     "create Systems/Recovery for restore notes and Systems/Routines",
                 );
             if path == "START_HERE.md" {
-                body.push_str("\n## Workspace layout 2\n\nWork in your project folder. Put approved exports under Deliverables. Open Ikhnos/Handoffs for job notes. Keep the offline recovery guide under Systems/Recovery. Back up durable Storage contents independently.\n\nUse okhema brief for orientation, okhema start for a new reservation, okhema checkpoint to record progress, and okhema finish after checking the result. Check each path with okhema work check before writing.\n");
+                body.push_str("\n## Workspace layout 2\n\nWork in your project folder. Put approved exports under Deliverables. Open Memory/Handoffs for job notes. Keep the offline recovery guide under Systems/Recovery. Back up durable Storage contents independently.\n\nUse okhema brief for orientation, okhema start for a new reservation, okhema checkpoint to record progress, and okhema finish after checking the result. Check each path with okhema work check before writing.\n");
             }
         }
     }
@@ -832,7 +832,7 @@ pub fn install(root: &Path, mut plan: Plan, apply: bool, preview: Preview) -> Re
             "skills",
             "handoffs",
             "storage",
-            "ikhnos",
+            "memory",
             "deliverables",
             "routines",
             "recovery",
@@ -938,17 +938,17 @@ and a private database. Your files stay in place. No services start."
                 "Setup lists source folders without adopting or indexing them. Running run-checks later indexes their Markdown and text files."
             );
         }
-        if plan.private_solo() && !plan.no_ikhnos {
+        if plan.private_solo() && !plan.no_automatic_memory {
             println!(
-                "Automatic Ikhnos on. Private agents can resume one project and review owner examples locally. No chat import, external model or timer. Use --no-ikhnos to opt out."
+                "Automatic Memory on. Private agents can resume one project and review owner examples locally. No chat import, external model or timer. Use --no-automatic-memory to opt out."
             );
         } else {
-            println!("Automatic Ikhnos off.");
+            println!("Automatic Memory off.");
         }
-        if plan.no_ikhnos && (matches!(self, Self::Full) || plan.automation.is_some()) {
+        if plan.no_automatic_memory && (matches!(self, Self::Full) || plan.automation.is_some()) {
             // Copying the preview back into --answers must preserve the opt-out.
             let mut answers = serde_json::to_value(plan)?;
-            answers["no_ikhnos"] = true.into();
+            answers["no_automatic_memory"] = true.into();
             println!("{}", serde_json::to_string_pretty(&answers)?);
         } else if matches!(self, Self::Full) || plan.automation.is_some() {
             println!("{json}");
@@ -989,8 +989,8 @@ fn populate(root: &Path, plan: &Plan, json: &str, all: Vec<Pack>) -> Result<()> 
     }
     let mut db = connect(&root.join(DB), true)?;
     layout(root, plan, &mut db)?;
-    if plan.private_solo() && !plan.no_ikhnos {
-        memory::ikhnos::automatic::enable_new(&db, root)?;
+    if plan.private_solo() && !plan.no_automatic_memory {
+        memory::assisted::automatic::enable_new(&db, root)?;
     }
     if let Some(policy) = &plan.automation
         && policy.hook.is_empty()
@@ -1284,13 +1284,13 @@ fn validate_layout(root: &Path, plan: &Plan) -> Result<()> {
         !root.join(".okhema/layout-transition.json").try_exists()?,
         "interrupted layout transition. Inspect the saved receipt before resuming"
     );
-    if !plan.nested() && root.join("Ikhnos/Handoffs").try_exists()? {
+    if !plan.nested() && root.join("Memory/Handoffs").try_exists()? {
         anyhow::bail!(
             "layout 2 notes exist in a layout 1 workspace. Reconcile the physical paths and config before writing"
         );
     }
     if plan.nested() {
-        check_dir(&root.join("Ikhnos"))?;
+        check_dir(&root.join("Memory"))?;
         check_dir(&root.join("Systems"))?;
         check_dir(&root.join("Storage"))?;
         ensure!(

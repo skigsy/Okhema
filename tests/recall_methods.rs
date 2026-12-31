@@ -32,7 +32,7 @@ fn json(w: &Path, args: &[&str]) -> Value {
 fn policy(w: &Path, action: &str, name: &str) -> Value {
     json(
         w,
-        &["ikhnos", "learning", action, SCOPE, "--procedure", name],
+        &["recall", "learning", action, SCOPE, "--procedure", name],
     )
 }
 
@@ -40,7 +40,7 @@ fn workspace() -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     let w = dir.path();
     cli(w, &["attach", ".", "--apply"], true);
-    cli(w, &["ikhnos", "learning", "enable", SCOPE], true);
+    cli(w, &["recall", "learning", "enable", SCOPE], true);
     dir
 }
 
@@ -81,7 +81,7 @@ fn observe(w: &Path, name: &str, job: &str, success: bool) {
     cli(
         w,
         &[
-            "ikhnos",
+            "recall",
             "learning",
             "observe",
             SCOPE,
@@ -94,7 +94,7 @@ fn observe(w: &Path, name: &str, job: &str, success: bool) {
 }
 
 fn pickup(w: &Path) -> Value {
-    let value = json(w, &["ikhnos", "pickup", SCOPE]);
+    let value = json(w, &["recall", "pickup", SCOPE]);
     assert_eq!(value["limits"], LIMITS);
     assert_eq!(value["action_authorized"], false);
     value
@@ -220,7 +220,7 @@ fn a_limit_on_the_selected_job_prevents_procedure_advice() {
         );
         let basic = json(w, &["memory", "pickup", SCOPE]);
         assert_eq!(basic["limits"], limits);
-        assert_eq!(json(w, &["ikhnos", "pickup", SCOPE]), basic);
+        assert_eq!(json(w, &["recall", "pickup", SCOPE]), basic);
     }
 }
 
@@ -228,7 +228,7 @@ fn withdraw(w: &Path, name: &str, job: &str) -> Value {
     json(
         w,
         &[
-            "ikhnos",
+            "recall",
             "learning",
             "withdraw",
             SCOPE,
@@ -293,20 +293,20 @@ fn scope_pause_dominates_and_retirement_never_crosses_to_another_method() {
     assert_eq!(pickup(w)["learning"]["next"], "stitch");
     assert_eq!(policy(w, "off", first)["state"], "paused");
     assert!(pickup(w).get("learning").is_none());
-    cli(w, &["ikhnos", "learning", "off", SCOPE], true);
+    cli(w, &["recall", "learning", "off", SCOPE], true);
     assert_eq!(policy(w, "status", second)["state"], "paused");
     cli(
         w,
-        &["ikhnos", "learning", "enable", SCOPE, "--procedure", first],
+        &["recall", "learning", "enable", SCOPE, "--procedure", first],
         false,
     );
-    cli(w, &["ikhnos", "learning", "enable", SCOPE], true);
+    cli(w, &["recall", "learning", "enable", SCOPE], true);
     assert!(pickup(w).get("learning").is_none());
     assert_eq!(policy(w, "enable", first)["state"], "active");
     assert_eq!(policy(w, "regress", first)["state"], "retired");
     cli(
         w,
-        &["ikhnos", "learning", "enable", SCOPE, "--procedure", first],
+        &["recall", "learning", "enable", SCOPE, "--procedure", first],
         false,
     );
     assert!(pickup(w).get("learning").is_none());
@@ -316,16 +316,16 @@ fn scope_pause_dominates_and_retirement_never_crosses_to_another_method() {
         &record(second, "other", "scans", "scan", "draft"),
     );
     assert_eq!(pickup(w)["learning"]["next"], "index");
-    cli(w, &["ikhnos", "learning", "regress", SCOPE], true);
+    cli(w, &["recall", "learning", "regress", SCOPE], true);
     assert!(pickup(w).get("learning").is_none());
     cli(
         w,
-        &["ikhnos", "learning", "enable", SCOPE, "--procedure", second],
+        &["recall", "learning", "enable", SCOPE, "--procedure", second],
         false,
     );
     cli(
         w,
-        &["ikhnos", "learning", "enable", SCOPE, "--procedure", "new"],
+        &["recall", "learning", "enable", SCOPE, "--procedure", "new"],
         false,
     );
 }
@@ -338,11 +338,11 @@ fn no_master_no_reused_examples_and_no_disagreement_in_the_proposal() {
     cli(w, &["attach", ".", "--apply"], true);
     cli(
         w,
-        &["ikhnos", "learning", "enable", SCOPE, "--procedure", name],
+        &["recall", "learning", "enable", SCOPE, "--procedure", name],
         false,
     );
-    assert!(!w.join(".okhema/ikhnos").exists());
-    cli(w, &["ikhnos", "learning", "enable", SCOPE], true);
+    assert!(!w.join(".okhema/recall").exists());
+    cli(w, &["recall", "learning", "enable", SCOPE], true);
     policy(w, "enable", name);
     for (case, inputs, steps, accepted) in [
         ("east", "Q1 Q2", "match total round", true),

@@ -128,7 +128,7 @@ pub(crate) fn scope_key(scope: &str) -> Result<String> {
         key.split('/').all(visible)
             && !matches!(
                 key.split('/').next(),
-                Some("storage" | "ikhnos" | "handoffs")
+                Some("storage" | "memory" | "handoffs")
             ),
         "select a visible project scope"
     );
@@ -790,22 +790,22 @@ fn map_html(pages: &[Edition], mut model: serde_json::Value) -> Result<String> {
     // The JSON element is raw text in HTML. Escape '<' even in titles and
     // filenames, and insert the serialized data last to keep it inert.
     let data = serde_json::to_string(&model)?.replace('<', "\\u003c");
-    Ok(include_str!("../assets/ikhnos/map/index.html")
+    Ok(include_str!("../assets/memory/map/index.html")
         .replace(
-            "<span class=\"wordmark\">ikhnos</span>",
+            "<span class=\"wordmark\">Okhema Memory</span>",
             concat!(
                 "<span class=\"wordmark\">",
-                include_str!("../assets/ikhnos/map/ikhnos.svg"),
+                include_str!("../assets/memory/map/wordmark.svg"),
                 "</span>"
             ),
         )
         .replace(
             "<!-- STYLE -->",
-            include_str!("../assets/ikhnos/map/view.css"),
+            include_str!("../assets/memory/map/view.css"),
         )
         .replace(
             "<!-- SCRIPT -->",
-            include_str!("../assets/ikhnos/map/view.js"),
+            include_str!("../assets/memory/map/view.js"),
         )
         .replace("<!-- DATA -->", &data))
 }

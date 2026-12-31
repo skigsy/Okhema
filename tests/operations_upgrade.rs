@@ -218,7 +218,7 @@ fn job_gate_rejects_unrelated_stale_and_failed_results() {
         ],
         true,
     );
-    fs::write(w.join("Ikhnos/Handoffs/publish.md"), "Prepared feed.\n").unwrap();
+    fs::write(w.join("Memory/Handoffs/publish.md"), "Prepared feed.\n").unwrap();
     let gate = ["contract", "gate", "publish", "a", "suite.json"];
     let preview = || {
         output(&w, &gate)["gate_sha256"]

@@ -112,9 +112,9 @@ try {
     if ($LASTEXITCODE -or (Test-Path okhema-demo)) { throw 'Demo preview failed or made changes' }
     & $exe trial swarm okhema-demo --apply
     if ($LASTEXITCODE -or !(Get-Item okhema-demo/studio/Projects/orbit/relic.svg).Length) { throw 'Demo failed' }
-    $isCandidate = (& $exe --version) -cne 'okhema 1.0.0'
-    if ($LASTEXITCODE -or ($StageCommit -and !$isCandidate)) { throw 'Expected the Ikhnos candidate' }
-    & "$PSScriptRoot/test-first-run.ps1" -Executable $exe -RequireIkhnos:$isCandidate
+    $isCandidate = (& $exe --help | Out-String) -cmatch '(?m)^\s*recall\s+Pick up verified work'
+    if ($LASTEXITCODE -or ($StageCommit -and !$isCandidate)) { throw 'Expected the Memory candidate' }
+    & "$PSScriptRoot/test-first-run.ps1" -Executable $exe -RequireRecall:$isCandidate
 
     & $exe init MyWorkspace --preview | Out-Null
     if ($LASTEXITCODE -or (Test-Path MyWorkspace)) { throw 'Workspace preview failed or made changes' }

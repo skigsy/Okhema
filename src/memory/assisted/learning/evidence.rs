@@ -48,7 +48,7 @@ fn warning_sentence(text: &str, draft: bool) -> bool {
             | "don\u{2019}t" | "cannot" | "prohibited" => caution = true,
             "method" | "methods" | "check" | "checks" | "reuse" | "learn" | "learning"
             | "learned" | "guidance" | "procedure" | "procedures" | "step" | "steps"
-            | "sequence" | "ikhnos" | "coverage" => method = true,
+            | "sequence" | "memory" | "coverage" => method = true,
             _ => {}
         }
     }

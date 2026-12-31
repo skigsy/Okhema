@@ -6,7 +6,7 @@ use super::*;
 use serde_json::json;
 
 const SCOPE: &str = "Projects/studio";
-const PICKUP: &[&str] = &["ikhnos", "pickup", SCOPE];
+const PICKUP: &[&str] = &["recall", "pickup", SCOPE];
 const LIMITS: &str = "Draft only. Wait for signed proof before printing.";
 const PROOF: &str = "Eight badges confirmed, one waiting. The earlier count of seven was wrong.
 Paper labels smeared. Wax pencil stayed legible after water exposure.
@@ -34,14 +34,14 @@ pub(super) fn run(destination: &Path, apply: bool) -> Result<()> {
     });
     if !apply {
         println!(
-            "Ikhnos  ·  Preview\n\n\
+            "Okhema Memory  ·  Preview\n\n\
              Try a fictional badge order offline. A new reader will check a draft\n\
              against three earlier orders and look for a missing badge.\n\n\
-             New Solo workspace and Ikhnos.html\n  {}\n\nPreview only. No files created.",
+             New Solo workspace and Memory.html\n  {}\n\nPreview only. No files created.",
             dir.display()
         );
         if let Ok((tool, folder)) = command {
-            println!("\nRun the trial\n  {tool} trial ikhnos {folder} --apply");
+            println!("\nRun the trial\n  {tool} trial badges {folder} --apply");
         } else {
             println!("\nRepeat this command with --apply.");
         }
@@ -120,8 +120,8 @@ pub(super) fn run(destination: &Path, apply: bool) -> Result<()> {
     );
     println!("1. Handoffs/proof.md corrects seven to eight. Wax pencil survived the water test.");
 
-    step(&["ikhnos", "learning", "enable", SCOPE])?;
-    let observe = |job: &str| step(&["ikhnos", "learning", "observe", SCOPE, job]);
+    step(&["recall", "learning", "enable", SCOPE])?;
+    let observe = |job: &str| step(&["recall", "learning", "observe", SCOPE, job]);
     observe("dawn")?;
     observe("noon")?;
     ensure!(
@@ -147,9 +147,9 @@ pub(super) fn run(destination: &Path, apply: bool) -> Result<()> {
     );
     println!("3. The draft needs a correction and a signature. Printing stays on hold.");
 
-    let story = dir.join("Ikhnos.html");
-    fs::write(&story, include_str!("../../examples/ikhnos.html"))?;
-    println!("\nOpen the Ikhnos graph\n  {}", story.display());
+    let story = dir.join("Memory.html");
+    fs::write(&story, include_str!("../../examples/recall.html"))?;
+    println!("\nOpen the Memory graph\n  {}", story.display());
     if let Ok((tool, folder)) = command {
         println!(
             "\nCheck the draft again\n  {tool} -C {folder} {}",

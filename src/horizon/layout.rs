@@ -56,7 +56,7 @@ fn review(root: &Path, to: u8) -> Result<Review> {
         root.join("Systems").is_dir(),
         "prepare a Systems directory before migrating"
     );
-    for name in ["Ikhnos", "Systems", "Storage", "Deliverables"] {
+    for name in ["Memory", "Systems", "Storage", "Deliverables"] {
         setup::check_dir(&root.join(name))?;
     }
     let config = setup::load(root)?;
@@ -96,7 +96,7 @@ fn review(root: &Path, to: u8) -> Result<Review> {
         }
         Ok(())
     };
-    propose(root.join("Handoffs"), root.join("Ikhnos/Handoffs"), true)?;
+    propose(root.join("Handoffs"), root.join("Memory/Handoffs"), true)?;
     for name in ["Skills", "Recovery", "Routines"] {
         propose(root.join(name), root.join("Systems").join(name), false)?;
     }

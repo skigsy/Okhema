@@ -37,7 +37,7 @@ Keep one [workspace host](host.md#who-decides) on infrastructure you control. Co
 
 ## Follow a handoff
 
-These examples assume a new [layout 2 workspace](layout.md). In earlier workspaces, omit the Ikhnos prefix on handoff paths.
+These examples assume a new [layout 2 workspace](layout.md). In earlier workspaces, omit the Memory prefix on handoff paths.
 
 A claim covers a path. Another agent can work on unrelated files while it waits for that path. Try the [handoff from the film](media/okhema.mp4) with two clients or two terminals.
 
@@ -76,14 +76,14 @@ okhema work reply site-a thread-a ship-b "Build lands after the title fix"
 okhema work inbox thread-b
 ```
 
-Each claim created a handoff under Ikhnos, such as Ikhnos/Handoffs/site-a.md. Agent A writes what finished and changed at the top, the checks under `## Verification` and the next step under `## Next`, then checkpoints to record it. When the original writer has stopped, transfer the task. Check the files and actually run verification before recording evidence. These receipts are examples.
+Each claim created a handoff under Memory, such as Memory/Handoffs/site-a.md. Agent A writes what finished and changed at the top, the checks under `## Verification` and the next step under `## Next`, then checkpoints to record it. When the original writer has stopped, transfer the task. Check the files and actually run verification before recording evidence. These receipts are examples.
 
 ```sh
 okhema work checkpoint site-a thread-a "Draft ready. Check the title and run the build."
 okhema work transfer site-a thread-a thread-c "Writer stopped. Continue from draft."
 okhema work show site-a
 okhema work check site-a thread-c Projects/site/index.html
-# Update Ikhnos/Handoffs/site-a.md with the result, then close.
+# Update Memory/Handoffs/site-a.md with the result, then close.
 okhema work done site-a thread-c "Build passed, receipt 12"
 okhema work start ship-b thread-b
 okhema work check ship-b thread-b Projects/site/index.html
@@ -91,7 +91,7 @@ okhema work done ship-b thread-b "Reviewed receipt 12"
 okhema work done docs-b thread-b "Links checked"
 ```
 
-`work show` reports whether the handoff changed since its last checkpoint, what finished, the next step and the claimed files that changed. `work done` refuses until the handoff says what finished, so Agent B writes Ikhnos/Handoffs/ship-b.md and Ikhnos/Handoffs/docs-b.md before closing them. For hard proof, add `"require_verify": true` inside `"work"` in `.okhema/config.json` while keeping `"backend": "local"`. Then `work done` also refuses until every registered or adopted system whose ID matches the claimed path prefix has a latest command-verify check (`okhema verify` or a configured `check_cmd` run by `run-checks`) with state `ok`, recorded at or after the job acquired ownership and still inside that system's check window. Only verify-sourced rows count; manual `observe` and path `probe` health records never satisfy the gate or replace the latest verify. Failed, missing, older or stale checks on matched systems block closure and print the exact `okhema verify NAME -- COMMAND` to run (quoted when the system name contains spaces; other shell-special registered IDs are reported without a copy-paste hint). An unmatched claim lists its paths and tells you to adopt or register a project, pass `--verify NAME` to `work done`, or remove the workspace switch. `work cancel`, `work release` and external `command` work adapters are unchanged. To name proof for a claim that matches no system, pass `--verify NAME` to `work done` with a registered or adopted system whose current passing command check supplies proof. The named system is added to any systems matched from the claimed paths, never replacing them, so the flag cannot skip a matched check. Passing `--verify NAME` also runs the same gate as a one-job opt-in when `work.require_verify` is off. Checkpoint before 30 minutes to renew. An expired owner retains exclusivity. Confirm the writer before renewing. Use `work release ID OWNER PATH EVIDENCE --keep PATH/CHILD` to free siblings. Cancellation leaves dependents blocked. Review them and issue replacement jobs if appropriate.
+`work show` reports whether the handoff changed since its last checkpoint, what finished, the next step and the claimed files that changed. `work done` refuses until the handoff says what finished, so Agent B writes Memory/Handoffs/ship-b.md and Memory/Handoffs/docs-b.md before closing them. For hard proof, add `"require_verify": true` inside `"work"` in `.okhema/config.json` while keeping `"backend": "local"`. Then `work done` also refuses until every registered or adopted system whose ID matches the claimed path prefix has a latest command-verify check (`okhema verify` or a configured `check_cmd` run by `run-checks`) with state `ok`, recorded at or after the job acquired ownership and still inside that system's check window. Only verify-sourced rows count; manual `observe` and path `probe` health records never satisfy the gate or replace the latest verify. Failed, missing, older or stale checks on matched systems block closure and print the exact `okhema verify NAME -- COMMAND` to run (quoted when the system name contains spaces; other shell-special registered IDs are reported without a copy-paste hint). An unmatched claim lists its paths and tells you to adopt or register a project, pass `--verify NAME` to `work done`, or remove the workspace switch. `work cancel`, `work release` and external `command` work adapters are unchanged. To name proof for a claim that matches no system, pass `--verify NAME` to `work done` with a registered or adopted system whose current passing command check supplies proof. The named system is added to any systems matched from the claimed paths, never replacing them, so the flag cannot skip a matched check. Passing `--verify NAME` also runs the same gate as a one-job opt-in when `work.require_verify` is off. Checkpoint before 30 minutes to renew. An expired owner retains exclusivity. Confirm the writer before renewing. Use `work release ID OWNER PATH EVIDENCE --keep PATH/CHILD` to free siblings. Cancellation leaves dependents blocked. Review them and issue replacement jobs if appropriate.
 
 ### Release part of a folder
 
@@ -219,7 +219,7 @@ okhema brief
 
 The preview lists the project's markers, the files to read first and suggested checks, and writes nothing. Applying indexes the project's Markdown and text files, registers `site` on the system map watching its folder, writes Projects/site.md and lists the folder in .okhema/config.json. Nothing inside the project changes. Rerunning keeps the card, owner and restore plan. `verify` runs in the project's folder and records `exit 0` or the failing exit code as the latest observation, so a new chat's `brief` shows the project, its card and a checked result. Use `--name` when the folder name is taken or unclear. Claim work on it as `site` or a path under it.
 
-Open `Systems/map.md` for source roots and a snapshot of ownership, health and dependencies. Use `report` to check freshness. Open and waiting jobs stay in `Ikhnos/Handoffs/`. `work done` and `work cancel` archive them in `Ikhnos/Handoffs/done/`. `work show` and `handoff-read` follow the move. An [approved update](../UPDATE.md) can archive older closed jobs.
+Open `Systems/map.md` for source roots and a snapshot of ownership, health and dependencies. Use `report` to check freshness. Open and waiting jobs stay in `Memory/Handoffs/`. `work done` and `work cancel` archive them in `Memory/Handoffs/done/`. `work show` and `handoff-read` follow the move. An [approved update](../UPDATE.md) can archive older closed jobs.
 
 ## Find a decision and check its dependencies
 

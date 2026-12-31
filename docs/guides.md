@@ -28,7 +28,7 @@ Start with [installation and setup](../INSTALL.md) or explore [all features](../
 ## Remember and improve
 
 - [Project timeline and history](reader.md) · [Project Memory](memory.md)
-- [Ikhnos recall and procedures](ikhnos.md) · [Private profiles and reflection](profile.md)
+- [Memory recall and procedures](recall.md) · [Private profiles and reflection](profile.md)
 - [Skill comparison and rollback](methods.md)
 
 ## Operate and recover

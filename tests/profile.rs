@@ -13,7 +13,7 @@ struct Owner(tempfile::TempDir);
 
 impl Owner {
     fn new() -> Self {
-        Self::create(&["init", "desk", "--no-ikhnos", "--apply"])
+        Self::create(&["init", "desk", "--no-automatic-memory", "--apply"])
     }
     fn create(args: &[&str]) -> Self {
         let dir = tempfile::tempdir().unwrap();
@@ -91,8 +91,8 @@ impl Owner {
     }
 }
 
-const START: &[&str] = &["ikhnos", "start", "Projects/work", "--app", "desk"];
-const AUTOMATIC: &[&str] = &["ikhnos", "automatic", "status"];
+const START: &[&str] = &["recall", "start", "Projects/work", "--app", "desk"];
+const AUTOMATIC: &[&str] = &["recall", "automatic", "status"];
 
 const PATTERN: &[&str] = &["--app", "desk", "--context", "review"];
 const PRIVATE_REVIEW: &[&str] = &["--context", "review", "--condition", "internal"];
@@ -162,7 +162,7 @@ fn pattern_extraction_keeps_qualifications_and_conflicts_are_local() {
     w.get(&["confirm", "Projects/work", &current("desk")]);
     let read = |app: &str| {
         w.read(&[
-            "ikhnos",
+            "recall",
             "start",
             "Projects/work",
             "--app",
@@ -277,12 +277,12 @@ fn owner_patterns_require_independent_examples_and_exact_context() {
         [START, &["--context", "review", "--condition", "external"]].concat(),
         [START, &["--context", "draft", "--condition", "internal"]].concat(),
         [
-            &["ikhnos", "start", "Projects/work", "--app", "other"][..],
+            &["recall", "start", "Projects/work", "--app", "other"][..],
             PRIVATE_REVIEW,
         ]
         .concat(),
         [
-            &["ikhnos", "start", "Projects/other", "--app", "desk"][..],
+            &["recall", "start", "Projects/other", "--app", "desk"][..],
             PRIVATE_REVIEW,
         ]
         .concat(),
@@ -376,7 +376,7 @@ fn pattern_collection_obeys_opt_out_policy_exceptions_and_dismissal() {
     let w = Owner::new();
     pattern(&w, "one", PATTERN, "First line", "Outline the risks", false);
     assert!(!w.root().join("private").exists());
-    w.read(&["ikhnos", "automatic", "on"]);
+    w.read(&["recall", "automatic", "on"]);
     w.get(&["configure", "on-demand"]);
     pattern(&w, "one", PATTERN, "First line", "Outline the risks", false);
     w.get(&["configure", "automatic"]);
@@ -408,7 +408,7 @@ fn pattern_collection_obeys_opt_out_policy_exceptions_and_dismissal() {
         show["suggestions"][0]["id"].as_str().unwrap(),
     ]);
     pattern(&w, "one", PATTERN, "First line", "Outline the risks", false);
-    w.read(&["ikhnos", "automatic", "off"]);
+    w.read(&["recall", "automatic", "off"]);
     pattern(&w, "four", PATTERN, "New line", "Outline the risks", false);
     assert_eq!(w.get(&["status"])["observations"], 0);
 }
@@ -462,18 +462,18 @@ fn new_solo_connections_review_examples_locally_and_only_recall_confirmed_advice
     assert!(!output.to_string().contains("I prefer"));
     for (project, app) in [("Projects/another", "desk"), ("Projects/work", "other")] {
         assert_eq!(
-            w.read(&["ikhnos", "start", project, "--app", app])["preferences"],
+            w.read(&["recall", "start", project, "--app", app])["preferences"],
             serde_json::json!([])
         );
     }
     w.get(&["pause"]);
     assert_eq!(w.read(START)["preferences"], serde_json::json!([]));
-    w.read(&["ikhnos", "automatic", "off"]);
+    w.read(&["recall", "automatic", "off"]);
     assert_eq!(w.read(START)["enabled"], false);
-    w.read(&["ikhnos", "automatic", "on"]);
+    w.read(&["recall", "automatic", "on"]);
     assert_eq!(w.read(START)["preferences"], serde_json::json!([]));
     w.get(&["resume"]);
-    w.read(&["ikhnos", "automatic", "off"]);
+    w.read(&["recall", "automatic", "off"]);
     assert_eq!(w.get(&["status"])["automatic_active"], false);
     w.call(
         &["note", "projects/work", "third", "tone", "--app", "desk"],
@@ -481,13 +481,13 @@ fn new_solo_connections_review_examples_locally_and_only_recall_confirmed_advice
         false,
     );
     assert_eq!(w.get(&["status"])["observations"], 2);
-    w.read(&["ikhnos", "automatic", "on"]);
+    w.read(&["recall", "automatic", "on"]);
     w.get(&["withdraw", "projects/work", "one"]);
     assert_eq!(w.read(START)["preferences"], serde_json::json!([]));
 }
 
 #[test]
-fn no_ikhnos_leaves_no_private_store_and_reopening_respects_the_choice() {
+fn no_automatic_memory_leaves_no_private_store_and_reopening_respects_the_choice() {
     let w = Owner::new();
     assert_eq!(w.read(AUTOMATIC)["enabled"], false);
     let output = Command::new(env!("CARGO_BIN_EXE_okhema"))

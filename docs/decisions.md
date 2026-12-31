@@ -25,7 +25,7 @@ One Rust binary bundles SQLite, the installer, templates, search and the work le
 
 One machine owns a database. Immediate transactions serialize competing reservations. Owners are cooperative labels, without authentication. Prerequisites refer to existing jobs, which keeps the graph acyclic. Expiry blocks writes and preserves the hold until a known writer reconciles it. Checkpoint and transfer history remains queryable with the job.
 
-A job is the unit of handoff. Its claim, messages and history live in the ledger. Anyone with access can read the Markdown file in `Ikhnos/Handoffs/` (layout 2) or `Handoffs/` (layout 1) without the binary. The ledger records the file's SHA-256 at claim, checkpoint, snapshot, ordinary transfer, done and cancellation. A takeover with `--writer-stopped` preserves the earlier fingerprint so an interrupted draft stays visibly uncheckpointed. The template starts with what finished and changed, followed by Verification and Next. Closing requires a lead line in the handoff. Review approvals bound to a revision are deferred until real use calls for them. In practice most handoffs are a single short file that no one formally approves.
+A job is the unit of handoff. Its claim, messages and history live in the ledger. Anyone with access can read the Markdown file in `Memory/Handoffs/` (layout 2) or `Handoffs/` (layout 1) without the binary. The ledger records the file's SHA-256 at claim, checkpoint, snapshot, ordinary transfer, done and cancellation. A takeover with `--writer-stopped` preserves the earlier fingerprint so an interrupted draft stays visibly uncheckpointed. The template starts with what finished and changed, followed by Verification and Next. Closing requires a lead line in the handoff. Review approvals bound to a revision are deferred until real use calls for them. In practice most handoffs are a single short file that no one formally approves.
 
 ### Optional hard-proof closure
 
@@ -270,7 +270,7 @@ user), launchd or systemd user timer per workspace; add `--apply` separately.
 
 [Automatic pickup](memory.md#automatic-pickup) is a creation default in Okhema 1.2.0 for private Solo workspaces with a local ledger. Attached, Team and Operations installations are excluded. Opening an existing workspace or refreshing instructions never enables it.
 
-The workspace-bound setting in `.okhema/ikhnos/automatic.json` records the ledger position at activation. An absent setting means off. Re-enabling excludes jobs created before that point, including those begun during a pause. [Startup](ikhnos.md#start-a-private-session) checks one exact scope and respects existing selection limits. A conflicting or unverified record cannot justify using an older job. Startup neither reserves work nor grants access.
+The workspace-bound setting in `.okhema/recall/automatic.json` records the ledger position at activation. An absent setting means off. Re-enabling excludes jobs created before that point, including those begun during a pause. [Startup](recall.md#start-a-private-session) checks one exact scope and respects existing selection limits. A conflicting or unverified record cannot justify using an older job. Startup neither reserves work nor grants access.
 
 Immediate [profile review](profile.md#review-timing) uses only built-in rules. The agent supplies approved examples individually. Confirmed preferences stay in the private profile outside the ledger. Model adapters, timers and procedure learning require separate configuration.
 
@@ -280,7 +280,7 @@ Supply completed work only. Use a source outside any workspace’s top-level
 and its snapshot have been recorded. Check the job history before retrying.
 Okhema indexes `ID.md`, `done/ID.md` and
 `runs/ID/stages/*/outputs/handoff.md` at their source. It keeps a snapshot in
-the receiving workspace’s `Ikhnos/Handoffs/done/` or `Handoffs/done/`, depending
+the receiving workspace’s `Memory/Handoffs/done/` or `Handoffs/done/`, depending
 on the layout. Multiple stages get stage suffixes. Conflicting IDs stop the
 import. Identical reruns are safe. Blank templates are skipped.
 

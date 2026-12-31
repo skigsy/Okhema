@@ -30,13 +30,13 @@ Use workspace instructions for decisions that apply everywhere. Keep a project�
 
 ## Find finished work
 
-Use [Deliverables](#where-finished-files-go) for the files you want to hand over. Keep working originals in Projects, decisions in Ikhnos and archives and caches in Storage. That separation makes it easier to choose a finished file without exposing the working folder.
+Use [Deliverables](#where-finished-files-go) for the files you want to hand over. Keep working originals in Projects, decisions in Memory and archives and caches in Storage. That separation makes it easier to choose a finished file without exposing the working folder.
 
 ---
 
 ## Working with folders
 
-`Projects` tells you where things live, `Ikhnos/Handoffs` shows where work stopped, and `Systems` maps the connections. One Rust binary and a local SQLite database handle the bookkeeping.
+`Projects` tells you where things live, `Memory/Handoffs` shows where work stopped, and `Systems` maps the connections. One Rust binary and a local SQLite database handle the bookkeeping.
 
 Run `okhema init Studio --preview` from the parent directory. If `Studio` already exists, review which projects the plan would index and which maps it would import. Replace `--preview` with `--apply` only if you want the whole plan.
 
@@ -57,7 +57,7 @@ Studio/
 │   │   └── README.md         Hermes starts here
 │   └── Docs/
 │       └── guide.md          Claude Code can edit this at the same time
-└── Ikhnos/Handoffs/
+└── Memory/Handoffs/
     └── app.md                Codex reads this before resuming App
 ```
 
@@ -101,7 +101,7 @@ Studio/
 ├── .github/, .cursor/                  Tool-specific instruction pointers
 ├── Projects/    README.md              New projects and adopted project cards
 ├── Deliverables/                      Approved exports
-├── Ikhnos/Handoffs/                   Open jobs
+├── Memory/Handoffs/                   Open jobs
 ├── Storage/                           Local operating data
 ├── Systems/Skills/                    13 skill folders with SKILL.md
 ├── Systems/     README.md, map.md      Systems, dependencies, and source roots
@@ -109,7 +109,7 @@ Studio/
 └── .okhema/                            Local CLI, settings, and database
 ```
 
-Finished and cancelled jobs move to `Ikhnos/Handoffs/done/`. Older handoffs may still be at the top level. Solo adds `Systems/Recovery/` and `Systems/Routines/` when you need them.
+Finished and cancelled jobs move to `Memory/Handoffs/done/`. Older handoffs may still be at the top level. Solo adds `Systems/Recovery/` and `Systems/Routines/` when you need them.
 
 </details>
 

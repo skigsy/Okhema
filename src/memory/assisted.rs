@@ -40,7 +40,7 @@ fn state_dir(root: &Path, create: bool) -> Result<PathBuf> {
     let state = root.join(".okhema");
     check_dir(root)?;
     check_dir(&state)?;
-    let dir = state.join("ikhnos");
+    let dir = state.join("recall");
     if create
         && let Err(e) = fs::create_dir(&dir)
         && e.kind() != ErrorKind::AlreadyExists
@@ -180,7 +180,7 @@ mod tests {
             "work", "claim", "proof", "sam", "badges", "--brief", "Proof",
         ])?;
         action(&[
-            "ikhnos",
+            "recall",
             "enable",
             "desk",
             "proof",

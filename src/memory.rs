@@ -16,7 +16,7 @@ use std::{
 
 mod context;
 pub(crate) use context::iso;
-pub mod ikhnos;
+pub mod assisted;
 mod pickup;
 mod recall;
 

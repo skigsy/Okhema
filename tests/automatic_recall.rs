@@ -4,8 +4,8 @@
 use serde_json::Value;
 use std::{fs, path::Path, process::Command};
 
-const START: &[&str] = &["ikhnos", "start", "Projects/shop", "--app", "editor"];
-const STATUS: &[&str] = &["ikhnos", "automatic", "status"];
+const START: &[&str] = &["recall", "start", "Projects/shop", "--app", "editor"];
+const STATUS: &[&str] = &["recall", "automatic", "status"];
 
 fn run(root: &Path, args: &[&str], success: bool) -> String {
     let base = if root.join(".okhema").is_dir() {
@@ -54,7 +54,7 @@ fn checkpoint(w: &Path, job: &str, scope: &str) {
         true,
     );
     fs::write(
-        w.join(format!("Ikhnos/Handoffs/{job}.md")),
+        w.join(format!("Memory/Handoffs/{job}.md")),
         "Paper labels smeared. Wax pencil passed the water test.\n\n## Next\nHold printing.",
     )
     .unwrap();
@@ -163,7 +163,7 @@ fn automatic_topic_can_point_to_a_later_amendment_without_copying_the_guide() {
     let current = &updated["project_guides"][0];
     assert_ne!(current["sha256"], guide["sha256"]);
     assert!(current["review_lines"].as_array().unwrap().is_empty());
-    run(&root, &["ikhnos", "automatic", "off"], true);
+    run(&root, &["recall", "automatic", "off"], true);
     assert!(json(&root, &args).get("project_guides").is_none());
 }
 
@@ -202,7 +202,7 @@ fn a_private_topic_links_the_explanation_and_later_correction_without_exporting_
         &[&args[..], &["--journal", "../DECISIONS.md"]].concat(),
         false,
     );
-    run(&root, &["ikhnos", "automatic", "off"], true);
+    run(&root, &["recall", "automatic", "off"], true);
     assert!(json(&root, &with).get("project_guides").is_none());
 }
 
@@ -270,14 +270,14 @@ fn automatic_start_reuses_exact_evidence_and_never_falls_back_on_conflict() {
     let temp = tempfile::tempdir().unwrap();
     let dir = temp.path();
     let preview = run(dir, &["init", "desk", "--preview"], true);
-    assert!(preview.contains("Automatic Ikhnos on") && preview.contains("--no-ikhnos"));
+    assert!(preview.contains("Automatic Memory on") && preview.contains("--no-automatic-memory"));
     assert!(!dir.join("desk").exists());
     run(dir, &["init", "desk", "--apply"], true);
     let root = dir.join("desk");
     let w = root.as_path();
     let instructions = fs::read_to_string(w.join("SOUL.md")).unwrap();
-    assert!(instructions.contains("ikhnos start SCOPE --app APP"));
-    assert!(instructions.contains("ikhnos automatic off"));
+    assert!(instructions.contains("recall start SCOPE --app APP"));
+    assert!(instructions.contains("recall automatic off"));
     assert!(instructions.contains("profile note SCOPE ID TOPIC --app APP"));
     fs::create_dir(w.join("Projects/shop")).unwrap();
     fs::write(
@@ -306,7 +306,7 @@ fn automatic_start_reuses_exact_evidence_and_never_falls_back_on_conflict() {
     assert!(!result.to_string().contains("extra.md"));
     assert!(!w.join(".okhema/memory").exists());
     assert!(!w.join(".okhema/profile-receipt").exists());
-    let elsewhere = json(w, &["ikhnos", "start", "Projects/other", "--app", "editor"]);
+    let elsewhere = json(w, &["recall", "start", "Projects/other", "--app", "editor"]);
     assert!(elsewhere["evidence"].is_null());
     assert_eq!(elsewhere["project_guides"], serde_json::json!([]));
     let alias = w.join("Projects/shop/README.md");
@@ -319,7 +319,7 @@ fn automatic_start_reuses_exact_evidence_and_never_falls_back_on_conflict() {
         "Projects/../outside",
         "Systems/private",
     ] {
-        run(w, &["ikhnos", "start", scope, "--app", "editor"], false);
+        run(w, &["recall", "start", scope, "--app", "editor"], false);
     }
     run(w, &["work", "note", "proof", "other", "Hold"], true);
     run(w, START, false);
@@ -331,8 +331,8 @@ fn automatic_start_reuses_exact_evidence_and_never_falls_back_on_conflict() {
     run(w, &["work", "done", "proof", "writer", "tested"], true);
     let done = json(w, START);
     assert_eq!(done["evidence"]["state"], "done");
-    assert_eq!(done["evidence"]["source"], "Ikhnos/Handoffs/done/proof.md");
-    fs::write(w.join("Ikhnos/Handoffs/done/proof.md"), "Changed").unwrap();
+    assert_eq!(done["evidence"]["source"], "Memory/Handoffs/done/proof.md");
+    fs::write(w.join("Memory/Handoffs/done/proof.md"), "Changed").unwrap();
     run(w, START, false);
     checkpoint(w, "next", "Projects/shop");
     run(
@@ -357,10 +357,10 @@ fn old_work_and_mixed_jobs_never_gain_automatic_visibility() {
     let root = dir.join("desk");
     let w = root.as_path();
     assert_eq!(json(w, STATUS)["enabled"], true);
-    run(w, &["ikhnos", "automatic", "off"], true);
+    run(w, &["recall", "automatic", "off"], true);
     checkpoint(w, "prior", "Projects/shop");
     assert_eq!(json(w, START)["enabled"], false);
-    run(w, &["ikhnos", "automatic", "on"], true);
+    run(w, &["recall", "automatic", "on"], true);
     assert!(json(w, START)["evidence"].is_null());
     run(w, &["work", "done", "prior", "writer", "checked"], true);
     run(
@@ -397,10 +397,13 @@ fn old_work_and_mixed_jobs_never_gain_automatic_visibility() {
 fn opt_out_survives_instruction_refresh_and_shared_installations_stay_disconnected() {
     let temp = tempfile::tempdir().unwrap();
     let dir = temp.path();
-    assert!(run(dir, &["setup", "plain", "--no-ikhnos"], true).contains("\"no_ikhnos\": true"));
+    assert!(
+        run(dir, &["setup", "plain", "--no-automatic-memory"], true)
+            .contains("\"no_automatic_memory\": true")
+    );
     for args in [
-        &["open", "quiet", "--no-ikhnos", "--apply"][..],
-        &["setup", "plain", "--no-ikhnos", "--apply"],
+        &["open", "quiet", "--no-automatic-memory", "--apply"][..],
+        &["setup", "plain", "--no-automatic-memory", "--apply"],
         &[
             "setup",
             "team",
@@ -437,14 +440,14 @@ fn opt_out_survives_instruction_refresh_and_shared_installations_stay_disconnect
             );
             assert_eq!(json(&w, STATUS)["enabled"], false);
         }
-        assert!(!w.join(".okhema/ikhnos/automatic.json").exists());
+        assert!(!w.join(".okhema/recall/automatic.json").exists());
         assert!(!w.join(".okhema/profile-receipt").exists());
     }
     let adopted = dir.join("adopted");
     fs::create_dir(&adopted).unwrap();
     run(dir, &["attach", "adopted", "--apply"], true);
     assert_eq!(json(&adopted, STATUS)["enabled"], false);
-    run(&adopted, &["ikhnos", "automatic", "on"], false);
+    run(&adopted, &["recall", "automatic", "on"], false);
 }
 
 #[test]

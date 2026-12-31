@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ikhnos · Memory map</title>
+<title>Okhema Memory · Memory map</title>
 <style>
 /* Copyright (C) 2026 Micah Robertson · SPDX-License-Identifier: MIT */
 :root{
@@ -38,7 +38,7 @@ a:hover{text-decoration:underline}
 header,.row,.bar,.searchbox,nav,label,.meta,.item,.item>div,.rel-head,.rel-title{display:flex;align-items:center}
 header{height:62px;padding:0 20px;border-bottom:1px solid var(--line);gap:14px}
 .wordmark{display:flex;align-items:center;flex:none;color:#858888}
-.wordmark svg{height:36px;width:auto;display:block}
+.wordmark svg{height:29px;width:auto;display:block}
 .dark .wordmark{color:#9fa6a6}
 header a{font-size:13px}
 .subtitle{border-left:1px solid var(--line);padding-left:14px;color:var(--muted)}
@@ -213,7 +213,7 @@ h1.long{font-size:22px;line-height:1.29;letter-spacing:-.25px;text-wrap:pretty}
 </head>
 <body>
 <header>
-  <span class="wordmark"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ikhnos" viewBox="0 0 865 267"><g fill="currentColor" transform="translate(38 0) skewX(-11)"><path transform="translate(0 0)" fill-rule="evenodd" d="M0 180C16 150 31 134 50 134C68 134 71 147 66 168L54 219C48 247 63 254 99 201L104 205C82 241 64 253 47 253C29 253 21 241 26 220L39 166C45 138 30 146 6 183ZM47 104C47 94 55 85 66 85C76 85 82 92 81 101C80 111 72 119 62 119C52 119 46 113 47 104Z"/><path transform="translate(80 0)" fill-rule="evenodd" d="M0 253L14 177C19 145 22 94 55 54C85 18 124 31 119 67C113 103 78 132 46 153L38 188C68 142 90 128 111 135C139 146 109 186 67 191C108 192 87 248 112 237C123 231 132 218 146 199L152 204C130 240 115 253 94 253C57 253 82 196 49 196L34 207L28 249ZM48 187C76 187 109 147 94 144C85 141 62 163 48 187ZM49 142C78 121 112 83 111 58C109 25 71 47 49 142Z"/><path transform="translate(215 0)" fill-rule="evenodd" d="M0 253L14 177C24 128 38 48 68 22C92 1 115 17 103 49C90 86 65 120 45 149L40 179C58 150 76 134 95 134C114 134 118 148 113 168L102 219C96 247 110 254 146 201L151 205C129 241 111 253 94 253C76 253 69 241 74 220L86 165C92 133 58 154 38 204L28 249ZM48 135C72 102 96 55 96 33C96 10 76 15 48 135Z"/><path transform="translate(340 0)" fill-rule="evenodd" d="M0 180C15 151 31 134 49 134C68 134 72 147 68 166L66 177C82 150 99 134 118 134C137 134 141 148 136 168L125 219C119 247 133 254 169 201L174 205C152 241 134 253 117 253C99 253 92 241 97 220L109 165C115 133 81 154 61 204L51 249L22 253L40 166C46 138 30 146 6 183Z"/><path transform="translate(498 0)" fill-rule="evenodd" d="M6 207C6 164 37 134 77 134C105 134 119 149 119 179C119 215 89 253 49 253C19 253 6 236 6 207ZM34 220C34 239 42 247 53 247C79 247 96 201 96 170C96 152 91 141 79 141C54 141 34 190 34 220Z"/><path transform="translate(498 0)" fill-rule="evenodd" d="M93 158C96 180 124 180 153 151L157 157C127 190 89 190 84 166Z"/><path transform="translate(613 0)" d="M29 159C54 135 62 125 64 109C70 104 83 104 88 108C79 125 75 140 83 158C93 180 106 197 97 218C121 208 137 176 165 179C186 181 206 203 232 178C207 209 188 197 166 191C141 185 119 219 90 229C78 246 57 253 36 253C12 253 -2 242 0 225C1 214 10 206 19 208C26 210 31 216 27 225C24 232 17 232 15 235C18 249 63 251 69 218C75 195 59 178 62 139L35 166Z"/></g></svg>
+  <span class="wordmark"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Okhema Memory" viewBox="0 0 178 34"><text x="1" y="24" fill="currentColor" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" letter-spacing="-.65">Okhema Memory</text></svg>
 </span><span class="subtitle">Memory map</span>
   <span class="grow"></span>
   <button id="overview" aria-haspopup="dialog">Overview</button>
@@ -790,7 +790,7 @@ h1.long{font-size:22px;line-height:1.29;letter-spacing:-.25px;text-wrap:pretty}
       }
     } else cursor = index;
     current = n;
-    document.title = n.title + ' · ikhnos';
+    document.title = n.title + ' · Okhema Memory';
     if (index === undefined) {
       const write = visits.length === 1 || location.hash.slice(1) === n.id ? 'replaceState' : 'pushState';
       history[write](state(),'', '#'+n.id);

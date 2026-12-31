@@ -193,7 +193,7 @@ provide the worker command as `bridge`. It receives `op: "work"` and has
    handoff, then the verification receipt. Report blockers instead of claiming success.
 3. Run `work done JOB OWNER "verification evidence"` and exit successfully.
    A local worker needs no JSON reply and has no app thread to archive.
-   Closing moves the note to `Ikhnos/Handoffs/done/` in [layout 2](layout.md)
+   Closing moves the note to `Memory/Handoffs/done/` in [layout 2](layout.md)
    or `Handoffs/done/` in layout 1. If the workspace sets
    `work.require_verify`, run a current `okhema verify` command check for
    every matched project system after taking ownership or closure is refused;

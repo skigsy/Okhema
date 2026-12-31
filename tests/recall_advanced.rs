@@ -60,7 +60,7 @@ fn lookup(w: &Path, question: &str) -> Command {
     cli(
         w,
         &[
-            "ikhnos",
+            "recall",
             "pickup",
             "studio",
             "--topic",
@@ -80,19 +80,19 @@ fn missing_encoder_preserves_the_entire_verified_pickup() {
     )))
     .unwrap();
     let mut cmd = lookup(w, QUESTION);
-    cmd.env_remove("OKHEMA_IKHNOS_PYTHON")
-        .env_remove("OKHEMA_IKHNOS_PACKAGES")
-        .env_remove("OKHEMA_IKHNOS_MODEL");
+    cmd.env_remove("OKHEMA_MEMORY_PYTHON")
+        .env_remove("OKHEMA_MEMORY_PACKAGES")
+        .env_remove("OKHEMA_MEMORY_MODEL");
     let mut result: Value = serde_json::from_slice(&run(&mut cmd)).unwrap();
     let detail = result.as_object_mut().unwrap().remove("advanced").unwrap();
     assert_eq!(detail["state"], "unavailable");
     assert!(detail.get("lead").is_none());
     assert_eq!(result, basic);
-    assert!(!w.join(".okhema/ikhnos").exists());
+    assert!(!w.join(".okhema/recall").exists());
 }
 
 #[test]
-#[ignore = "requires explicitly configured offline Ikhnos Python, packages and pinned BGE files"]
+#[ignore = "requires explicitly configured offline Memory Python, packages and pinned BGE files"]
 fn real_encoder_returns_a_source_line_or_abstains() {
     let dir = setup();
     let w = dir.path();
@@ -115,18 +115,18 @@ fn real_encoder_returns_a_source_line_or_abstains() {
     assert_eq!(absent["advanced"]["state"], "no_match");
     assert!(absent["advanced"].get("lead").is_none());
     assert_eq!(selected["receipt"], absent["receipt"]);
-    assert!(!w.join(".okhema/ikhnos").exists());
+    assert!(!w.join(".okhema/recall").exists());
 }
 
 #[test]
-#[ignore = "requires explicitly configured offline Ikhnos Python and packages"]
+#[ignore = "requires explicitly configured offline Memory Python and packages"]
 fn changed_model_files_do_not_get_a_vote() {
     let dir = setup();
     let model = tempfile::tempdir().unwrap();
     fs::write(model.path().join("tokenizer.json"), "{}").unwrap();
     fs::write(model.path().join("model_optimized.onnx"), "invalid").unwrap();
     let mut cmd = lookup(dir.path(), QUESTION);
-    cmd.env("OKHEMA_IKHNOS_MODEL", model.path());
+    cmd.env("OKHEMA_MEMORY_MODEL", model.path());
     let result: Value = serde_json::from_slice(&run(&mut cmd)).unwrap();
     assert_eq!(result["advanced"]["state"], "unavailable");
     assert!(result["advanced"].get("lead").is_none());
@@ -165,7 +165,7 @@ BlueLake radio order
         "historical radio order",
     ] {
         let mut request = lookup(w, topic);
-        request.env_remove("OKHEMA_IKHNOS_PYTHON");
+        request.env_remove("OKHEMA_MEMORY_PYTHON");
         let result: Value = serde_json::from_slice(&run(&mut request)).unwrap();
         assert_eq!(result["advanced"]["state"], "no_match", "{topic}");
         assert_eq!(result["advanced"]["eligible_lines"], 0);
@@ -178,10 +178,10 @@ BlueLake radio order
 fn basic_override_ignores_optional_state_and_cannot_be_combined_with_advanced() {
     let dir = setup();
     let w = dir.path();
-    fs::create_dir(w.join(".okhema/ikhnos")).unwrap();
+    fs::create_dir(w.join(".okhema/recall")).unwrap();
     let basic = run(&mut cli(w, &["memory", "pickup", "studio"]));
     assert_eq!(
-        run(&mut cli(w, &["ikhnos", "pickup", "studio", "--basic"])),
+        run(&mut cli(w, &["recall", "pickup", "studio", "--basic"])),
         basic
     );
     let output = lookup(w, QUESTION).arg("--basic").output().unwrap();
@@ -197,7 +197,7 @@ fn a_basic_only_selection_prevents_encoding_even_with_an_explicit_flag() {
     ] {
         let dir = setup_with_limits(limits);
         let mut cmd = lookup(dir.path(), QUESTION);
-        cmd.env_remove("OKHEMA_IKHNOS_PYTHON");
+        cmd.env_remove("OKHEMA_MEMORY_PYTHON");
         let result: Value = serde_json::from_slice(&run(&mut cmd)).unwrap();
         assert_eq!(result["advanced"]["state"], "withheld");
         assert_eq!(result["advanced"]["model_calls"], 0);

@@ -92,10 +92,10 @@ function Test-Transfer([string]$Workspace, [string]$Expected) {
         (& $local -C $Workspace doctor | Out-String) -notmatch 'Ready') { throw 'Transfer mismatch' }
 }
 Test-Transfer $root $current
-if ((& "$root/$binary" -C $root ikhnos @pickup) -cne $baseline -or
-    !(Select-String -LiteralPath "$root/SOUL.md" -SimpleMatch 'ikhnos start SCOPE --app APP') -or
-    !(Select-String -LiteralPath "$root/SOUL.md" -SimpleMatch 'ikhnos pickup') -or
-    (Test-Path -LiteralPath "$root/.okhema/ikhnos")) { throw 'Upgrade changed recall or enrolled learning' }
+if ((& "$root/$binary" -C $root recall @pickup) -cne $baseline -or
+    !(Select-String -LiteralPath "$root/SOUL.md" -SimpleMatch 'recall start SCOPE --app APP') -or
+    !(Select-String -LiteralPath "$root/SOUL.md" -SimpleMatch 'recall pickup') -or
+    (Test-Path -LiteralPath "$root/.okhema/recall")) { throw 'Upgrade changed recall or enrolled learning' }
 
 # Rebuild a separate workspace from the verified originals and unchanged files.
 $rollback = "$trial/restored"

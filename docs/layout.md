@@ -1,12 +1,14 @@
 # One workspace across releases
 
+For workspaces made by packaged versions through 1.6.0, review the [Memory folder transition](../UPDATE.md#memory-folder-transition) before switching binaries.
+
 Okhema 1.0 keeps Solo schema 13. A separate layout number describes where files live. Look in the workspace’s private `.okhema/config.json`. An absent number or `"layout":1` means the original layout. New folders created with `init`, `guide` or `setup` use layout 2. Existing `attach` folders and previously saved JSON answers retain their conventions. Add `"layout":2` when composing a new answers file.
 
 | Purpose | Layout 1 | Layout 2 |
 | --- | --- | --- |
 | Editable work | Projects | Projects |
 | Finished exports | Deliverables when needed | Deliverables |
-| Current and closed job notes | Handoffs and Handoffs/done | Ikhnos/Handoffs and Ikhnos/Handoffs/done |
+| Current and closed job notes | Handoffs and Handoffs/done | Memory/Handoffs and Memory/Handoffs/done |
 | Skills | Skills | Systems/Skills |
 | Optional instructions | Recovery and Routines | Systems/Recovery and Systems/Routines |
 | Operating data | Selected folders beside the workspace | Storage inside the workspace |
@@ -24,7 +26,7 @@ okhema start proof editor Projects/cover --brief "Verify cover artwork"
 okhema work check proof editor Projects/cover
 ```
 
-Check the actual path before writing. A waiting reservation grants no rights. Do the work, write the result in `Ikhnos/Handoffs/proof.md` and record how to verify it. After checking the destination, continue with the real evidence.
+Check the actual path before writing. A waiting reservation grants no rights. Do the work, write the result in `Memory/Handoffs/proof.md` and record how to verify it. After checking the destination, continue with the real evidence.
 
 ```sh
 okhema checkpoint proof editor "Export complete, verifying the file"

@@ -89,7 +89,7 @@ enum Action {
         destination: PathBuf,
         /// Create a workspace without automatic local pickup or reflection
         #[arg(long)]
-        no_ikhnos: bool,
+        no_automatic_memory: bool,
         #[arg(long)]
         apply: bool,
     },
@@ -126,7 +126,7 @@ enum Action {
         destination: PathBuf,
         /// Create a workspace without automatic local pickup or reflection
         #[arg(long)]
-        no_ikhnos: bool,
+        no_automatic_memory: bool,
         /// New workspace only: create selected folders inside Storage (comma separated)
         #[arg(long, value_delimiter = ',')]
         storage: Vec<storage::Part>,
@@ -164,7 +164,7 @@ enum Action {
         destination: PathBuf,
         /// Create a workspace without automatic local pickup or reflection
         #[arg(long)]
-        no_ikhnos: bool,
+        no_automatic_memory: bool,
         #[arg(long, default_value = r#"{"layout":2}"#)]
         answers: String,
         #[arg(long)]
@@ -332,7 +332,7 @@ enum Action {
     Memory(memory::Command),
     /// Pick up verified work with optional local search and learned checks
     #[command(subcommand)]
-    Ikhnos(memory::ikhnos::Command),
+    Recall(memory::assisted::Command),
     /// Coordinate work through the installed adapter on an enrolled host
     #[command(subcommand)]
     Shared(enrolled::Shared),
@@ -564,10 +564,10 @@ fn run_cli() -> Result<()> {
         Action::Open {
             destination,
             apply,
-            no_ikhnos,
+            no_automatic_memory,
         } => {
             standalone()?;
-            return onboarding::run(destination, apply, no_ikhnos);
+            return onboarding::run(destination, apply, no_automatic_memory);
         }
         Action::Audit(args) => {
             standalone()?;
@@ -706,8 +706,8 @@ fn run_cli() -> Result<()> {
             storage,
             apply,
             preview,
-            no_ikhnos,
-        } => return setup::init(&destination, storage, apply, preview, no_ikhnos),
+            no_automatic_memory,
+        } => return setup::init(&destination, storage, apply, preview, no_automatic_memory),
         Action::Attach {
             destination, apply, ..
         } => return setup::attach(&destination, apply),
@@ -716,10 +716,10 @@ fn run_cli() -> Result<()> {
             destination,
             answers,
             apply,
-            no_ikhnos,
+            no_automatic_memory,
         } => {
             let mut plan: setup::Plan = serde_json::from_str(&answers)?;
-            plan.no_ikhnos |= no_ikhnos;
+            plan.no_automatic_memory |= no_automatic_memory;
             return setup::install(&destination, plan, apply, setup::Preview::Full);
         }
         Action::Guide => return setup::guide(cli.root.as_deref().unwrap_or(&cwd)),
@@ -831,7 +831,7 @@ fn execute(root: &Path, mut db: Connection, command: Action) -> Result<()> {
         Action::App(cmd) => app::run(&mut db, root, cmd),
         Action::Work(cmd) => work::run(&mut db, root, cmd),
         Action::Memory(cmd) => memory::run(&mut db, root, cmd),
-        Action::Ikhnos(cmd) => memory::ikhnos::run(&mut db, root, cmd),
+        Action::Recall(cmd) => memory::assisted::run(&mut db, root, cmd),
         Action::Doctor => setup::doctor(root, &db),
         Action::Snapshot { ref file } => {
             setup::prepare_output(root, file)?;

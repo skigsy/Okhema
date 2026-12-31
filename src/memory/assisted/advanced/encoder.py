@@ -1,7 +1,7 @@
 # Copyright (C) 2026 Micah Robertson
 # SPDX-License-Identifier: MIT
 
-"""Embedded offline worker for one explicitly requested Ikhnos pickup."""
+"""Embedded offline worker for one explicitly requested Memory pickup."""
 import hashlib
 import json
 import os

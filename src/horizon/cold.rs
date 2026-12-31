@@ -404,7 +404,7 @@ pub fn coverage(
         "verified_at_utc":verified,
         "restore_verified_at_utc":restored.map(|_|&verified),
         "files":files,
-        "handoff_files":count("files/Handoffs/")+count("files/Ikhnos/Handoffs/"),
+        "handoff_files":count("files/Handoffs/")+count("files/Memory/Handoffs/"),
         "selected_skill_files":count("files/Systems/Skills/")+count("files/Skills/"),
         "separate_sources":config.sources,
         "missing_expected_files":missing,

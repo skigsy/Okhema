@@ -5,7 +5,7 @@
 <a id="pick-up-where-another-agent-stopped"></a>
 # Memory you can read and correct
 
-**The most useful thing a workspace can remember is why you changed your mind.** Ikhnos keeps decisions close to their sources, so you can follow the reasoning and see what still applies.
+**The most useful thing a workspace can remember is why you changed your mind.** Memory keeps decisions close to their sources, so you can follow the reasoning and see what still applies.
 
 ![Memory you can read and correct](media/reflection.svg)
 
@@ -17,16 +17,16 @@ Open [Decisions](reader.md#decision-trails) to retrace the thinking behind your 
 
 ## Automatic pickup
 
-**New private Solo workspaces in Okhema 1.2.0 and later enable automatic pickup and offline review by default.** Opening or updating an existing workspace preserves its settings. Check `okhema ikhnos --help` for `start` and `automatic` before using the new commands.
+**New private Solo workspaces in Okhema 1.2.0 and later enable automatic pickup and offline review by default.** Opening or updating an existing workspace preserves its settings. Check `okhema recall --help` for `start` and `automatic` before using the new commands.
 
-A participating agent in your private owner session runs `okhema ikhnos start SCOPE --app APP` for the exact project and current app. It can find the [project guides](reader.md#project-guides), verify a recent handoff and return confirmed preferences with their exceptions. Only use this with permission to read those sources. Skip shared, delegated or restricted sessions. [Check what the agent receives](ikhnos.md#start-a-private-session).
+A participating agent in your private owner session runs `okhema recall start SCOPE --app APP` for the exact project and current app. It can find the [project guides](reader.md#project-guides), verify a recent handoff and return confirmed preferences with their exceptions. Only use this with permission to read those sources. Skip shared, delegated or restricted sessions. [Check what the agent receives](recall.md#start-a-private-session).
 
 | Your choice | Control |
 | --- | --- |
-| Check the workspace | `okhema ikhnos automatic status` shows eligibility and whether pickup is enabled. |
-| Create without automatic pickup or review | Add `--no-ikhnos` to `open`, `init` or `setup` when creating the workspace. In `guide`, answer `no-ikhnos` at confirmation. |
-| Stop automatic pickup and immediate review | `okhema ikhnos automatic off` preserves your originals, selections and profile. |
-| Turn it on for new work | `okhema ikhnos automatic on` leaves earlier jobs, separate pauses and existing profile settings alone. |
+| Check the workspace | `okhema recall automatic status` shows eligibility and whether pickup is enabled. |
+| Create without automatic pickup or review | Add `--no-automatic-memory` to `open`, `init` or `setup` when creating the workspace. In `guide`, answer `no-automatic-memory` at confirmation. |
+| Stop automatic pickup and immediate review | `okhema recall automatic off` preserves your originals, selections and profile. |
+| Turn it on for new work | `okhema recall automatic on` leaves earlier jobs, separate pauses and existing profile settings alone. |
 | Check or pause the profile only | Use `okhema profile status` or `okhema profile pause`. Project handoffs stay available. |
 
 Automatic pickup relies on an agent following the workspace instructions. It runs locally without a service, model, timer or chat import. Named selections and separately configured review schedules have their own controls.
@@ -51,7 +51,7 @@ Search indexed files locally and go straight to the passage behind a decision. E
 
 ## Search by meaning
 
-Sometimes you remember the idea and forget the exact phrase. [Advanced Memory](ikhnos.md#advanced-memory) can use an optional local model to find related wording in a selected handoff. A strong match points you back to the original line. Weak or ambiguous matches stay out of the results.
+Sometimes you remember the idea and forget the exact phrase. [Advanced Memory](recall.md#advanced-memory) can use an optional local model to find related wording in a selected handoff. A strong match points you back to the original line. Weak or ambiguous matches stay out of the results.
 
 ## Choose what apps learn
 
@@ -63,7 +63,7 @@ Automatic review uses offline rules on individual examples you approve about det
 
 ## Learn the next step
 
-With learning enabled separately, Ikhnos learns the order of a [procedure](ikhnos.md#learn-the-next-step-in-a-procedure) from independently verified jobs. It can suggest the next step in unfinished work and show which jobs support that advice. A separate [batch check](ikhnos.md#self-improvement) catches missing or repeated IDs even when the total looks right.
+With learning enabled separately, Memory learns the order of a [procedure](recall.md#learn-the-next-step-in-a-procedure) from independently verified jobs. It can suggest the next step in unfinished work and show which jobs support that advice. A separate [batch check](recall.md#self-improvement) catches missing or repeated IDs even when the total looks right.
 
 ---
 
@@ -72,7 +72,7 @@ With learning enabled separately, Ikhnos learns the order of a [procedure](ikhno
 [Automatic pickup](#automatic-pickup) works without a named selection for eligible new work. To follow a specific active job with explicit limits, use a named selection. [Set it up with your agent](#let-your-agent-handle-it). The commands below continue to work on their documented versions.
 
 <a id="explore-orbit"></a>
-## Explore Ikhnos
+## Explore Memory
 
 [Download the Memory graph](../examples/orbit.html) using **Download raw file** and open it offline. Select a node to read alongside the graph, or choose **Notes** to browse the available notes. Follow a link and use the arrows to go back or forward. **Expand note** fills the window. Press Escape to restore the graph, then Escape again to close the pane.
 
@@ -98,7 +98,7 @@ okhema trial memory badge-demo --apply
 
 Separate CLI processes save the first count, record a review note and verify that the old handoff is withheld. The writer corrects the handoff, checkpoints and stops. The trial transfers the job, checks that the former writer can no longer edit through the work protocol and verifies the new reader’s pickup. No AI account is involved.
 
-Open the HTML file named in the output. Okhema 1.2.0 writes `badge-demo/Ikhnos.html`. Earlier releases may use a different filename. To check the evidence from a new terminal, start in the same **parent** directory.
+Open the HTML file named in the output. Okhema 1.2.0 writes `badge-demo/Memory.html`. Earlier releases may use a different filename. To check the evidence from a new terminal, start in the same **parent** directory.
 
 ```sh
 okhema -C badge-demo memory pickup Projects/studio --with Projects/materials
@@ -132,7 +132,7 @@ okhema memory enable studio proof --limits "Draft only. Wait for signed proof be
 okhema work check proof writer Projects/studio
 ```
 
-Confirm that the writer owns the scope. Create the folder `Projects/studio` and a fictional `count.md` inside it with the line **8 May · Eight confirmed, one waiting. Count approved. Print proof unsigned.** Replace the contents of `Ikhnos/Handoffs/proof.md` with the writer's update.
+Confirm that the writer owns the scope. Create the folder `Projects/studio` and a fictional `count.md` inside it with the line **8 May · Eight confirmed, one waiting. Count approved. Print proof unsigned.** Replace the contents of `Memory/Handoffs/proof.md` with the writer's update.
 
 ```markdown
 Studio badge order · 8 May · See [the count sheet](../../Projects/studio/count.md). Eight badges confirmed, one waiting. The earlier count of seven was wrong.
@@ -162,7 +162,7 @@ On alpha.6, or when the approved name is already known, use the named read.
 okhema memory read studio
 ```
 
-The JSON includes the full update, the note’s path (`Ikhnos/Handoffs/proof.md` here), its SHA-256, the checkpoint time in UTC, limits, a receipt and `action_authorized: false`. The reader can report that badge eight needs wax pencil and printing stays on hold. The original writer still owns the job. Verify the transfer and check ownership before editing. Try editing the file without checkpointing. Read again and the stale answer disappears.
+The JSON includes the full update, the note’s path (`Memory/Handoffs/proof.md` here), its SHA-256, the checkpoint time in UTC, limits, a receipt and `action_authorized: false`. The reader can report that badge eight needs wax pencil and printing stays on hold. The original writer still owns the job. Verify the transfer and check ownership before editing. Try editing the file without checkpointing. Read again and the stale answer disappears.
 
 ## Let your agent handle it
 

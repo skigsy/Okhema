@@ -60,7 +60,7 @@ fn identity_survives_an_app_switch_and_a_relabel() {
         ],
         false,
     );
-    assert!(!w.join("Ikhnos/Handoffs/blocked.md").exists());
+    assert!(!w.join("Memory/Handoffs/blocked.md").exists());
 }
 
 #[test]

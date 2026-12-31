@@ -76,9 +76,9 @@ pub(super) fn withheld(limits: &str) -> bool {
 
 fn infer(root: &Path, rows: &[&str]) -> Result<Vec<f64>> {
     let root = fsutil::normalized_path(root)?;
-    let python = external(&root, "OKHEMA_IKHNOS_PYTHON")?;
-    let packages = external(&root, "OKHEMA_IKHNOS_PACKAGES")?;
-    let model = external(&root, "OKHEMA_IKHNOS_MODEL")?;
+    let python = external(&root, "OKHEMA_MEMORY_PYTHON")?;
+    let packages = external(&root, "OKHEMA_MEMORY_PACKAGES")?;
+    let model = external(&root, "OKHEMA_MEMORY_MODEL")?;
     let dir = Path::new(&packages);
     ensure!(dir.is_dir(), "missing encoder packages");
     for file in ["tokenizer.json", "model_optimized.onnx"] {

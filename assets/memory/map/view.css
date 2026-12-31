@@ -30,7 +30,7 @@ a:hover{text-decoration:underline}
 header,.row,.bar,.searchbox,nav,label,.meta,.item,.item>div,.rel-head,.rel-title{display:flex;align-items:center}
 header{height:62px;padding:0 20px;border-bottom:1px solid var(--line);gap:14px}
 .wordmark{display:flex;align-items:center;flex:none;color:#858888}
-.wordmark svg{height:36px;width:auto;display:block}
+.wordmark svg{height:29px;width:auto;display:block}
 .dark .wordmark{color:#9fa6a6}
 header a{font-size:13px}
 .subtitle{border-left:1px solid var(--line);padding-left:14px;color:var(--muted)}

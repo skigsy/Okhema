@@ -12,9 +12,9 @@ fn cli(root: &Path, args: &[&str], pass: bool) -> Vec<u8> {
     let out = Command::new(env!("CARGO_BIN_EXE_okhema"))
         .current_dir(root)
         .args(args)
-        .env_remove("OKHEMA_IKHNOS_MODEL")
-        .env_remove("OKHEMA_IKHNOS_PYTHON")
-        .env_remove("OKHEMA_IKHNOS_PACKAGES")
+        .env_remove("OKHEMA_MEMORY_MODEL")
+        .env_remove("OKHEMA_MEMORY_PYTHON")
+        .env_remove("OKHEMA_MEMORY_PACKAGES")
         .output()
         .unwrap();
     assert_eq!(
@@ -86,16 +86,16 @@ fn existing_selection_has_identical_basic_output_and_shared_pause() {
         let record: Value = serde_json::from_slice(&old).unwrap();
         assert_eq!(record["limits"], LIMITS);
         assert_eq!(record["action_authorized"], false);
-        args[0] = "ikhnos";
+        args[0] = "recall";
         assert_eq!(cli(w, &args, true), old);
     }
     assert_eq!(fs::read(&saved).unwrap(), reference);
-    assert!(!w.join(".okhema/ikhnos").exists());
-    cli(w, &["ikhnos", "off", "studio"], true);
+    assert!(!w.join(".okhema/recall").exists());
+    cli(w, &["recall", "off", "studio"], true);
     cli(w, &["memory", "pickup", SCOPE], false);
-    cli(w, &["ikhnos", "pickup", SCOPE], false);
+    cli(w, &["recall", "pickup", SCOPE], false);
     cli(w, &["memory", "resume", "studio", "--limits", LIMITS], true);
-    cli(w, &["ikhnos", "pickup", SCOPE], true);
+    cli(w, &["recall", "pickup", SCOPE], true);
 }
 
 #[test]
@@ -103,18 +103,18 @@ fn advanced_never_expands_scope_or_revives_stale_evidence() {
     let dir = setup();
     let w = dir.path();
     let advanced = [
-        "ikhnos",
+        "recall",
         "pickup",
         SCOPE,
         "--topic",
         "water test",
         "--advanced",
     ];
-    cli(w, &["ikhnos", "pickup", SCOPE, "--advanced"], false);
+    cli(w, &["recall", "pickup", SCOPE, "--advanced"], false);
     cli(
         w,
         &[
-            "ikhnos",
+            "recall",
             "pickup",
             SCOPE,
             "--with",
@@ -128,7 +128,7 @@ fn advanced_never_expands_scope_or_revives_stale_evidence() {
     cli(
         w,
         &[
-            "ikhnos",
+            "recall",
             "pickup",
             "Projects",
             "--topic",
@@ -186,22 +186,22 @@ fn private_solo_boundary_covers_every_entry_point() {
     config["work"] = serde_json::json!({"backend":"command","command":["absent-adapter"]});
     fs::write(path, serde_json::to_vec(&config).unwrap()).unwrap();
     for args in [
-        &["ikhnos", "learning", "enable", SCOPE][..],
-        &["ikhnos", "learning", "status", SCOPE],
+        &["recall", "learning", "enable", SCOPE][..],
+        &["recall", "learning", "status", SCOPE],
         &[
-            "ikhnos",
+            "recall",
             "pickup",
             SCOPE,
             "--topic",
             "water test",
             "--advanced",
         ],
-        &["ikhnos", "status", "studio"],
-        &["ikhnos", "read", "studio"],
-        &["ikhnos", "off", "studio"],
+        &["recall", "status", "studio"],
+        &["recall", "read", "studio"],
+        &["recall", "off", "studio"],
         &["memory", "pickup", SCOPE],
     ] {
         cli(w, args, false);
     }
-    assert!(!w.join(".okhema/ikhnos").exists());
+    assert!(!w.join(".okhema/recall").exists());
 }

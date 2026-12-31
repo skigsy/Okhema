@@ -30,11 +30,11 @@ fn read(root: &Path, args: &[&str]) -> Value {
 }
 
 fn learning(root: &Path, action: &str) -> Value {
-    read(root, &["ikhnos", "learning", action, SCOPE])
+    read(root, &["recall", "learning", action, SCOPE])
 }
 
 fn observe(root: &Path, job: &str, ok: bool) {
-    cli(root, &["ikhnos", "learning", "observe", SCOPE, job], ok);
+    cli(root, &["recall", "learning", "observe", SCOPE, job], ok);
 }
 
 fn batch(name: &str, ids: &str) -> String {
@@ -84,7 +84,7 @@ fn with_limits(limits: &str) -> tempfile::TempDir {
 }
 
 fn pickup(root: &Path) -> Value {
-    read(root, &["ikhnos", "pickup", SCOPE])
+    read(root, &["recall", "pickup", SCOPE])
 }
 
 #[test]
@@ -156,12 +156,12 @@ fn matching_scope_and_new_batch_are_required_and_feedback_is_reversible() {
     observe(w, "red", false);
     assert_eq!(learning(w, "enable")["state"], "active");
     assert_eq!(pickup(w)["learning"]["outcome"], "mismatch");
-    cli(w, &["ikhnos", "learning", "withdraw", SCOPE, "blue"], true);
+    cli(w, &["recall", "learning", "withdraw", SCOPE, "blue"], true);
     assert_eq!(learning(w, "status")["state"], "collecting");
     assert!(pickup(w).get("learning").is_none());
     observe(w, "blue", true);
     assert_eq!(learning(w, "regress")["state"], "retired");
-    cli(w, &["ikhnos", "learning", "enable", SCOPE], false);
+    cli(w, &["recall", "learning", "enable", SCOPE], false);
     assert!(pickup(w).get("learning").is_none());
 }
 
@@ -300,7 +300,7 @@ fn compare_both_orders_and_keep_manual_review_on_a_tie() {
     assert_eq!(tie["state"], "withheld");
     assert_eq!(tie["comparison"]["controls"], 3);
     assert_eq!(tie["comparison"]["wins"], 0);
-    cli(w, &["ikhnos", "learning", "withdraw", SCOPE, "c"], true);
+    cli(w, &["recall", "learning", "withdraw", SCOPE, "c"], true);
     claim(w, "d", SCOPE, &batch("d", "four five"));
     finish(w, "d");
     observe(w, "d", true);

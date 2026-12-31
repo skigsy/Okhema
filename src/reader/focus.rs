@@ -83,9 +83,7 @@ fn terms(text: &str) -> std::collections::BTreeSet<String> {
             )
         })
         .map(|w| match w.as_str() {
-            "graph" | "graphs" | "brain" | "recall" | "ikhnos" | "reflection" | "memories" => {
-                "memory".into()
-            }
+            "graph" | "graphs" | "brain" | "recall" | "reflection" | "memories" => "memory".into(),
             "modular" | "complexity" | "simplify" => "architecture".into(),
             "status" | "progress" | "checkpoint" | "verdict" | "update" => "updates".into(),
             "readme" | "showcase" | "promo" | "film" | "video" => "presentation".into(),

@@ -10,7 +10,7 @@ Choose an app for each project preference. You can see the source, make a correc
 
 **New private Solo workspaces in Okhema 1.2.0 and later** default to [automatic pickup](memory.md#automatic-pickup) and immediate offline review of approved examples. Existing workspaces keep their previous settings.
 
-Check `okhema profile status` first. `automatic_active: true` with `provider: rules` means immediate local review is active. The [agent startup command](ikhnos.md#start-a-private-session) returns applicable confirmed preferences for the exact project and app. Use `--topic` at startup to highlight matching topics while retaining each applicable exception. Use `--skip-preferences` to omit profile advice for one request. Single-topic preview covers general preferences only.
+Check `okhema profile status` first. `automatic_active: true` with `provider: rules` means immediate local review is active. The [agent startup command](recall.md#start-a-private-session) returns applicable confirmed preferences for the exact project and app. Use `--topic` at startup to highlight matching topics while retaining each applicable exception. Use `--skip-preferences` to omit profile advice for one request. Single-topic preview covers general preferences only.
 
 ## Make it yours
 
@@ -73,12 +73,12 @@ Omit `except` when there is no exception. Omit `value` to extract the wording af
 ```text
 okhema profile show SCOPE
 okhema profile confirm SCOPE SUGGESTION_ID
-okhema ikhnos start SCOPE --app APP --context ACTIVITY [--condition CURRENT_CONDITION]
+okhema recall start SCOPE --app APP --context ACTIVITY [--condition CURRENT_CONDITION]
 ```
 
 Startup returns the confirmed pattern and source IDs only for the matching activity. With an exception, omit the condition if unknown. A missing or excluded condition withholds the pattern.
 
-Disagreement immediately suspends the pattern. For an explicit correction, repeat `--supersedes SOURCE_ID` on the new example for each source it replaces. Use `profile withdraw SCOPE SOURCE_ID` to remove a source and any advice based on it. Review and confirm any new suggestion. **Opt out** with `okhema ikhnos automatic off` to stop automatic pickup and pattern collection without deleting your profile.
+Disagreement immediately suspends the pattern. For an explicit correction, repeat `--supersedes SOURCE_ID` on the new example for each source it replaces. Use `profile withdraw SCOPE SOURCE_ID` to remove a source and any advice based on it. Review and confirm any new suggestion. **Opt out** with `okhema recall automatic off` to stop automatic pickup and pattern collection without deleting your profile.
 
 ### Review timing
 
@@ -90,7 +90,7 @@ Disagreement immediately suspends the pattern. For an explicit correction, repea
 | `profile configure scheduled` | An owner timer can call `profile tick` for a daily review. |
 | `profile configure continuous` | The same timer can review changes in batches every five minutes. |
 
-`okhema ikhnos automatic off` stops automatic pickup and immediate collection. It preserves the profile policy and any separately configured timer. Use `profile configure off` to stop reviews under any policy. Turning pickup back on respects a profile pause and keeps your chosen policy.
+`okhema recall automatic off` stops automatic pickup and immediate collection. It preserves the profile policy and any separately configured timer. Use `profile configure off` to stop reviews under any policy. Turning pickup back on respects a profile pause and keeps your chosen policy.
 
 For scheduled or continuous review, set `--interval-minutes` to change the interval. Schedule `okhema -C WORKSPACE profile tick` using the trusted owner account and an absolute executable path. The CLI does not install a timer. The first eligible tick can run immediately. Each batch uses up to 24 new, approved observations from one project and app. Quiet ticks skip inference. Manual reviews can run between ticks.
 

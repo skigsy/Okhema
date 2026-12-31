@@ -99,19 +99,19 @@ fn enrolled_commands_require_the_installed_adapter_and_never_open_solo() {
     // No Solo reader, grant or inferred step may cross into the shared ledger.
     fs::remove_file(root.join("invocation")).unwrap();
     for args in [
-        &["ikhnos", "pickup", "Projects/shop"][..],
-        &["ikhnos", "pickup", "Projects/shop", "--basic"],
+        &["recall", "pickup", "Projects/shop"][..],
+        &["recall", "pickup", "Projects/shop", "--basic"],
         &[
-            "ikhnos",
+            "recall",
             "pickup",
             "Projects/shop",
             "--topic",
             "paper order",
             "--advanced",
         ],
-        &["ikhnos", "learning", "enable", "Projects/shop"],
+        &["recall", "learning", "enable", "Projects/shop"],
         &[
-            "ikhnos",
+            "recall",
             "learning",
             "observe",
             "Projects/shop",
@@ -119,7 +119,7 @@ fn enrolled_commands_require_the_installed_adapter_and_never_open_solo() {
             "--procedure",
             "proof",
         ],
-        &["ikhnos", "status", "shop"],
+        &["recall", "status", "shop"],
         &["memory", "pickup", "Projects/shop"],
     ] {
         let refusal = invoke(args, false);
@@ -127,7 +127,7 @@ fn enrolled_commands_require_the_installed_adapter_and_never_open_solo() {
             refusal.contains("unsupported on an enrolled workspace"),
             "{args:?} {refusal}"
         );
-        assert!(!root.join(".okhema/ikhnos").exists());
+        assert!(!root.join(".okhema/recall").exists());
         assert!(!root.join("invocation").exists());
     }
     let empty = invoke(&["brief"], true);

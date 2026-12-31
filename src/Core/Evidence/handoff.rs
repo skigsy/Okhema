@@ -16,9 +16,16 @@ pub fn dir(root: &Path) -> Result<&'static str> {
     let plan = setup::load(root)?;
     let dir = plan.handoffs();
     if plan.nested() {
-        setup::check_dir(&root.join("Ikhnos"))?;
+        setup::check_dir(&root.join("Memory"))?;
     }
     setup::check_dir(&root.join(dir))?;
+    // Never start a second history beside a previous layout 2 folder.
+    if plan.nested() {
+        ensure!(
+            root.join(dir).try_exists()?,
+            "missing Memory/Handoffs. Follow the folder transition in UPDATE.md before writing"
+        );
+    }
     Ok(dir)
 }
 

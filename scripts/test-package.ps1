@@ -34,7 +34,7 @@ try {
     if ((& $exe release | Out-String) -notmatch $build.sha256) { throw 'Runtime digest mismatch' }
     # Exercise the extracted binary on every native package host before upload.
     & $exe trial swarm okhema-demo --apply > demo.txt
-    & "$PSScriptRoot/test-first-run.ps1" -Executable $exe -RequireIkhnos
+    & "$PSScriptRoot/test-first-run.ps1" -Executable $exe -RequireRecall
 
     & $exe init Studio --preview > preview.txt
     if (Test-Path Studio) { throw 'Preview wrote the workspace' }
@@ -44,7 +44,7 @@ try {
     if ((Get-FileHash $local).Hash -ne $build.sha256) { throw 'Workspace binary mismatch' }
     & $local brief > ../brief.txt
     $path = 'Projects/checkout/total.ps1'
-    $note = 'Ikhnos/Handoffs/checkout.md'
+    $note = 'Memory/Handoffs/checkout.md'
     & $local work claim checkout first Projects/checkout --brief 'Round a cash payment' | Out-Null
     & $local work check checkout first $path | Out-Null
     New-Item -ItemType Directory Projects/checkout | Out-Null

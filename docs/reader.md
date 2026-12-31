@@ -2,15 +2,15 @@
 
 [Okhema](../README.md)  ·  [Features](../README.md#features)  ·  [Guides](guides.md)  ·  [Memory](memory.md)
 
-# Read a project with Ikhnos
+# Read a project with Memory
 
 A timeline puts decisions, corrections and the original notes together. Follow either end of a connection to see why the work changed. The same selection produces a local reading page, plain text or structured data for an agent.
 
 ## Project guides
 
-In a private Solo workspace with [automatic pickup](memory.md#automatic-pickup) enabled, the [agent startup command](ikhnos.md#start-a-private-session) looks for three guides in the specified project folder. It checks `AGENTS.md`, `STATUS.md` and `README.md` without scanning subfolders.
+In a private Solo workspace with [automatic pickup](memory.md#automatic-pickup) enabled, the [agent startup command](recall.md#start-a-private-session) looks for three guides in the specified project folder. It checks `AGENTS.md`, `STATUS.md` and `README.md` without scanning subfolders.
 
-You can pick up a decision even when a later note changes the wording. Ask about a topic and Ikhnos points to the original line and nearby or related passages worth checking. Holds and exceptions get priority, with room for a later correction.
+You can pick up a decision even when a later note changes the wording. Ask about a topic and Memory points to the original line and nearby or related passages worth checking. Holds and exceptions get priority, with room for a later correction.
 
 Each entry in `project_guides` identifies the file and its SHA-256. The returned line numbers refer to that exact revision.
 
@@ -51,7 +51,7 @@ The selected source's `direction` in `reader view --json` groups `current`, `ear
 
 **Keep a project-specific check close to its instructions.** Ask your agent to add a short reviewed reminder to the project's `AGENTS.md`. Private Solo startup points to line one only while the exact project path and the rest of the guide still match. Review the new instructions before renewing a stale reminder.
 
-For the agent, place `Local guidance [PROJECT / SHA256]: REMINDER` on the first line. Use the exact project path supplied to `ikhnos start`. Hash the remaining UTF-8 guide after converting CRLF to LF, including its final newline if present. Use lowercase hexadecimal. Keep the reminder under 241 characters, starting with a letter. Use letters, digits, spaces, commas, hyphens and an optional final period. Keep the rest of the guide nonempty and omit duplicate markers.
+For the agent, place `Local guidance [PROJECT / SHA256]: REMINDER` on the first line. Use the exact project path supplied to `recall start`. Hash the remaining UTF-8 guide after converting CRLF to LF, including its final newline if present. Use lowercase hexadecimal. Keep the reminder under 241 characters, starting with a letter. Use letters, digits, spaces, commas, hyphens and an optional final period. Keep the rest of the guide nonempty and omit duplicate markers.
 
 The inner hash excludes the reminder itself. Verify the whole file against `project_guides[].sha256` before following `local_guidance.line`. A digest checks consistency. It cannot establish who approved a change. The reminder grants no access.
 
@@ -72,7 +72,7 @@ Okhema 1.3 reads ordinary Markdown. A short label gives the reader a clear relat
 
 Keep supporting lines directly below the record, without a blank line. Short sentences with explicit wording such as “because” or “so that I can” can carry their own explanation. Unambiguous reported relationships can form a sequence of up to five links. Intent stays separate. A sequence alone cannot establish cause.
 
-For a project journal, select the file with `--note DECISIONS.md` in the map or add `--journal DECISIONS.md` to a private [topic lookup](ikhnos.md#start-a-private-session). The second supported journal path for pickup is `docs/DECISIONS.md`. Leave out the flag to keep the standard guide selection.
+For a project journal, select the file with `--note DECISIONS.md` in the map or add `--journal DECISIONS.md` to a private [topic lookup](recall.md#start-a-private-session). The second supported journal path for pickup is `docs/DECISIONS.md`. Leave out the flag to keep the standard guide selection.
 
 A topic lookup returns up to eight relevant `decision_trails` per source. Follow `line`, an optional `prior` and the supporting `links` at the given revision. Automatic guide results contain line references only. A short, eligible handoff can include the same pointers. The map JSON includes the selected text in `insight` on the mapped records.
 

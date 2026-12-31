@@ -5,22 +5,22 @@
 use super::*;
 use serde_json::Value;
 use std::process::Command;
-#[path = "ikhnos.rs"]
-mod ikhnos;
 #[path = "memory.rs"]
 mod memory;
+#[path = "recall.rs"]
+mod recall;
 #[path = "swarm.rs"]
 mod swarm;
 
 #[derive(Subcommand)]
 pub enum Trial {
     /// Recall a corrected count and catch a repeated ID using three verified orders
-    Ikhnos {
+    Badges {
         destination: PathBuf,
         #[arg(long)]
         apply: bool,
     },
-    /// Pass a fictional order to a new reader and explore the evidence in Ikhnos
+    /// Pass a fictional order to a new reader and explore the evidence in Memory
     Memory {
         destination: PathBuf,
         #[arg(long)]
@@ -48,7 +48,7 @@ pub enum Trial {
 pub fn trial(action: Trial) -> Result<()> {
     let consumer = matches!(action, Trial::Read { .. });
     match action {
-        Trial::Ikhnos { destination, apply } => ikhnos::run(&destination, apply),
+        Trial::Badges { destination, apply } => recall::run(&destination, apply),
         Trial::Memory { destination, apply } => memory::run(&destination, apply),
         Trial::Swarm { destination, apply } => swarm::run(&destination, apply),
         Trial::Read { file } | Trial::Produce { file } => {

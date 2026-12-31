@@ -1,26 +1,28 @@
 # Okhema 1.6.0 · See what needs you · schema 13
 
-**Open Overview in the offline Ikhnos map.** See what needs review, compare the preferences you wrote with patterns across projects, and follow a dependency back to the line that explains it. Switch projects without losing your place. The [three views](docs/reader.md#overview) use only the sources you selected. Your private profile store stays out of the export.
+Command examples here follow the current source. For an existing binary, use its versioned instructions, including the [1.6.0 release notes](https://github.com/skigsy/Okhema/blob/v1.6.0/RELEASES.md).
+
+**Open Overview in the offline Memory map.** See what needs review, compare the preferences you wrote with patterns across projects, and follow a dependency back to the line that explains it. Switch projects without losing your place. The [three views](docs/reader.md#overview) use only the sources you selected. Your private profile store stays out of the export.
 
 **Pick up one loose end.** Private Solo startup can highlight a single correction, conflict or follow-up across the project guides. The hint points to a line in a checked revision. It creates no task and grants no permission.
 
 **Updating from 1.5.0.** Schema 13 is unchanged. No migration, new dependency or model is required. Existing permissions and opt-outs stay in place. Follow [UPDATE.md](UPDATE.md), preview with `update-plan` and regenerate maps to get Overview. Managed installations follow their own deployment procedure.
 
-**Verify and roll back.** Check the executable hash and source revision against the package receipt. Run `release`, `doctor` and `ikhnos automatic status`. Open a reference from Overview. To roll back, stop writers, preserve newer work and verify 1.5.0 with its matching backup in a separate folder. Recheck exclusions and withdrawals before resuming.
+**Verify and roll back.** Check the executable hash and source revision against the package receipt. Run `release`, `doctor` and `recall automatic status`. Open a reference from Overview. To roll back, stop writers, preserve newer work and verify 1.5.0 with its matching backup in a separate folder. Recheck exclusions and withdrawals before resuming.
 
 # Okhema 1.5.0 · Follow the thread · schema 13
 
 **Keep your place in the map.** The browser and the map now share one navigation trail. Reload restores the selected record and reading view. Long labels have more room, short screens keep the results reachable, and resizing preserves zoom. Smaller groups on wide screens show how records connect. Pins remain local to the open page.
 
-**Find the guidance that fits the task.** Private startup highlights matching topics among the preferences already approved for the project, app and activity. It points to relevant lines among current goals and corrections. Exceptions stay attached. Use `--skip-preferences` to leave current profile advice and observed patterns out of a request. [See the reader guide](docs/ikhnos.md#start-a-private-session).
+**Find the guidance that fits the task.** Private startup highlights matching topics among the preferences already approved for the project, app and activity. It points to relevant lines among current goals and corrections. Exceptions stay attached. Use `--skip-preferences` to leave current profile advice and observed patterns out of a request. [See the reader guide](docs/recall.md#start-a-private-session).
 
 **Updating from 1.4.0.** Schema 13 is unchanged. No data migration, new dependency or model is required. Keep your existing permissions and opt-outs. Read [UPDATE.md](UPDATE.md) and preview changes with `update-plan`. Rebuild offline maps from approved sources to get the new controls. Managed workspaces follow their own deployment procedure.
 
-**Verify and roll back.** Compare the executable SHA-256 and source revision with the package receipt. Run `release`, `doctor` and `ikhnos automatic status`. Check a saved preference and a source link. To roll back, stop writers, preserve newer work and verify 1.4.0 with its matching backup in a separate folder. Recheck exclusions and withdrawals before resuming.
+**Verify and roll back.** Compare the executable SHA-256 and source revision with the package receipt. Run `release`, `doctor` and `recall automatic status`. Check a saved preference and a source link. To roll back, stop writers, preserve newer work and verify 1.4.0 with its matching backup in a separate folder. Recheck exclusions and withdrawals before resuming.
 
 # Okhema 1.4.0 · Keep the current plan in sight · schema 13
 
-**See what still applies.** Ikhnos separates current priorities from earlier plans, disputed changes and possible follow-ups. Open Decisions on the offline map or follow the links in the timeline to check the original lines.
+**See what still applies.** Memory separates current priorities from earlier plans, disputed changes and possible follow-ups. Open Decisions on the offline map or follow the links in the timeline to check the original lines.
 
 - Compare different choices across projects and find subjects that keep coming up in your selected notes. Each comparison links to its evidence and leaves confirmed preferences alone.
 - Private Solo pickup points to a project's written priorities, changes and open questions. An optional workflow reminder retires when the rest of its guide changes. [Learn how the reader works](docs/reader.md#current-priorities).
@@ -28,31 +30,31 @@
 
 **Updating from 1.3.0.** Schema 13 and the workspace layout stay the same. No migration, model or new dependency is needed. Existing settings and exclusions carry forward. Read [UPDATE.md](UPDATE.md) and preview the updated instructions with `update-plan`. Managed workspaces keep their own update process.
 
-**Verify and roll back.** Check the source revision and executable SHA-256 against the release receipt. Run `release`, `doctor` and `ikhnos automatic status`. Follow a changed priority to both lines in a private reading copy. For rollback, stop writers, preserve newer work and verify the previous executable with its matching backup in a separate folder. Rebuild offline copies from approved sources.
+**Verify and roll back.** Check the source revision and executable SHA-256 against the release receipt. Run `release`, `doctor` and `recall automatic status`. Follow a changed priority to both lines in a private reading copy. For rollback, stop writers, preserve newer work and verify the previous executable with its matching backup in a separate folder. Rebuild offline copies from approved sources.
 
 # Okhema 1.3.0 · Remember why you chose it · schema 13
 
-**Follow a decision back to the reason behind it.** Open Decisions in the offline Ikhnos map. Read the original choice, its purpose and any reported outcome. Follow a correction back to the line it replaced. Inspect the same evidence in `reader view --map --json`.
+**Follow a decision back to the reason behind it.** Open Decisions in the offline Memory map. Read the original choice, its purpose and any reported outcome. Follow a correction back to the line it replaced. Inspect the same evidence in `reader view --map --json`.
 
 - Find recurring choices across selected notes. Each suggestion links to its sources and stays separate from your confirmed preferences.
-- Give a private Solo agent a topic with `ikhnos start`. The agent gets references to relevant decisions, corrections and explanations. Add `--journal DECISIONS.md` or `--journal docs/DECISIONS.md` to include that project journal.
+- Give a private Solo agent a topic with `recall start`. The agent gets references to relevant decisions, corrections and explanations. Add `--journal DECISIONS.md` or `--journal docs/DECISIONS.md` to include that project journal.
 - Processing stays local and uses the selected text. A reason needs explicit evidence. A statement of intent alone cannot establish a result. Keep map exports private.
 
 **Updating from 1.2.0.** Schema 13 and the layout are unchanged. No data migration, new dependency or model is required. Existing opt-outs and selections stay in place. Review [UPDATE.md](UPDATE.md) and the read-only `update-plan` before accepting the refreshed instructions. Enrolled hosts keep their managed update route.
 
-**Verify and roll back.** Compare the executable digest and source revision with the release record. Check `release`, `doctor`, `ikhnos automatic status` and `profile status`. Follow a decision to its original line in a map. To reverse an update, stop writers, preserve newer work, then test the previous executable and its matching backup in a separate folder. Regenerate reading copies from the appropriate sources.
+**Verify and roll back.** Compare the executable digest and source revision with the release record. Check `release`, `doctor`, `recall automatic status` and `profile status`. Follow a decision to its original line in a map. To reverse an update, stop writers, preserve newer work, then test the previous executable and its matching backup in a separate folder. Regenerate reading copies from the appropriate sources.
 
 # Okhema 1.2.0 · Follow the thread across projects · schema 13
 
 **See where a decision came from and where it matters now.** Open selected notes in one offline map with `okhema reader view` and `--map`. Search, pin a topic, follow a connection to its source or trace changes on the timeline. Add `--json` for the same relationships in an agent. Keep exported maps private. They contain the selected text.
 
-- Start a private session with `okhema ikhnos start`. A participating agent can pick up recent work, find relevant lines in project guides and see confirmed preferences alongside corrections and exceptions.
+- Start a private session with `okhema recall start`. A participating agent can pick up recent work, find relevant lines in project guides and see confirmed preferences alongside corrections and exceptions.
 - Keep a preference specific to an activity. Review suggestions before accepting them. Earlier decisions and their supporting passages remain available for comparison.
-- New private Solo workspaces start with automatic pickup and local rules for reviewing approved examples. Choose `--no-ikhnos` during creation to opt out. No model, background service or chat import is required.
+- New private Solo workspaces start with automatic pickup and local rules for reviewing approved examples. Choose `--no-automatic-memory` during creation to opt out. No model, background service or chat import is required.
 
 **Updating from 1.1.0.** Solo schema 13 is unchanged. No database migration or folder move is required. Existing workspaces keep their settings. Review [UPDATE.md](UPDATE.md) and preview `update-plan` before applying any change. Keep the trusted executable, instructions, private profile and a verified checkpoint together. Enrolled installations keep their managed update procedure.
 
-**Verify and roll back.** Match the executable digest and source revision to the release record. Check `release`, `doctor`, `ikhnos automatic status` and `profile status`. Open a known note with `reader view` and verify a source line. To reverse an update, stop writers, preserve newer work and use the previous executable with its matching restored state in a separate location.
+**Verify and roll back.** Match the executable digest and source revision to the release record. Check `release`, `doctor`, `recall automatic status` and `profile status`. Open a known note with `reader view` and verify a source line. To reverse an update, stop writers, preserve newer work and use the previous executable with its matching restored state in a separate location.
 
 # Okhema 1.1.0 · A workspace that remembers the work · schema 13
 
@@ -68,7 +70,7 @@
 
 # Okhema 1.0.0 · One place to pick up the work · schema 13
 
-New workspaces created with init or guide use layout 2. Open Ikhnos/Handoffs for active notes and done for closed work. Systems contains Skills and the optional Recovery and Routines folders. Keep exports under Deliverables and operating data in Storage. A normal workspace index skips its own Storage tree. A project's Storage subfolder remains searchable.
+New workspaces created with init or guide use layout 2. Open Memory/Handoffs for active notes and done for closed work. Systems contains Skills and the optional Recovery and Routines folders. Keep exports under Deliverables and operating data in Storage. A normal workspace index skips its own Storage tree. A project's Storage subfolder remains searchable.
 
 Start with brief, then use start, checkpoint and finish. These commands use the existing owner and verification checks. On enrolled hosts they use the approved shared adapter. A ready request still needs acquisition and a fresh path check.
 
@@ -76,19 +78,19 @@ The Solo database schema stays at 13. Existing installations retain their curren
 
 Review [layout and rollback](docs/layout.md) and [the update procedure](UPDATE.md). Verify doctor, the installed executable hash, a disposable handoff, notes from before the change and recovery readback. Before returning to an older executable, restore the earlier layout and its matching configuration with all subsequent changes reconciled. Never start two writers.
 
-# Okhema 0.5.0-alpha.13 · The Ikhnos graph · schema 13
+# Okhema 0.5.0-alpha.13 · The Memory graph · schema 13
 
-**Follow a handoff through the graph.** Open [Ikhnos](docs/ikhnos.md#the-eighth-badge), select **Badge order** and follow the links to the draft, ID check and printing hold. Read a note beside the graph or expand it, then return to the same view. Search by title, drag a note or zoom in to explore a connection. The graph respects reduced motion.
+**Follow a handoff through the graph.** Open [Memory](docs/recall.md#the-eighth-badge), select **Badge order** and follow the links to the draft, ID check and printing hold. Read a note beside the graph or expand it, then return to the same view. Search by title, drag a note or zoom in to explore a connection. The graph respects reduced motion.
 
-**Since alpha.12** — Both `trial ikhnos` and `trial memory` now create `Ikhnos.html` in a fresh trial folder. Earlier copies of `Orbit.html` still open. Each example contains fictional notes and works offline. The viewer does not read your workspace. Memory selections, restrictions, optional learning and encoder settings are unchanged.
+**Since alpha.12** — Both `trial badges` and `trial memory` now create `Memory.html` in a fresh trial folder. Earlier copies of `Orbit.html` still open. Each example contains fictional notes and works offline. The viewer does not read your workspace. Memory selections, restrictions, optional learning and encoder settings are unchanged.
 
-**Verification and rollback** — No schema migration or new dependency. Verify the executable digest against the build receipt. Preview `okhema trial ikhnos badge-demo`, then add `--apply` in a disposable location. Open the graph and withdraw Noon. Confirm that the learned check disappears and printing still requires a signature. Keep the previous executable and its matching workspace and backups. Review [UPDATE.md](UPDATE.md) before changing or restoring a workspace.
+**Verification and rollback** — No schema migration or new dependency. Verify the executable digest against the build receipt. Preview `okhema trial badges badge-demo`, then add `--apply` in a disposable location. Open the graph and withdraw Noon. Confirm that the learned check disappears and printing still requires a signature. Keep the previous executable and its matching workspace and backups. Review [UPDATE.md](UPDATE.md) before changing or restoring a workspace.
 
-## Okhema 0.5.0-alpha.12 · Ikhnos · schema 13
+## Okhema 0.5.0-alpha.12 · Okhema Memory · schema 13
 
-**[Ikhnos](docs/ikhnos.md) brings Memory and self-improvement to Solo.** Recover a correction, follow an optional local search lead and catch a duplicate ID that a correct total concealed. Try the complete example with `okhema trial ikhnos badge-demo`, then repeat with `--apply` in a disposable location.
+**[Memory](docs/recall.md) brings Memory and self-improvement to Solo.** Recover a correction, follow an optional local search lead and catch a duplicate ID that a correct total concealed. Try the complete example with `okhema trial badges badge-demo`, then repeat with `--apply` in a disposable location.
 
-**Since alpha.11** — Existing Memory commands and references continue to work. In Ikhnos, Advanced Memory takes an explicit request and a separately configured offline encoder. Self-Improvement can check each expected ID or suggest the next step in an ordered procedure. Both require independent verification in the same scope. A named procedure needs separate approval. Use `--basic` for the original Memory result. Advanced lookup and learning are off by default. Workspace creation commands now reject `-C` instead of silently ignoring it. Supply the destination as a positional argument.
+**Since alpha.11** — Existing Memory commands and references continue to work. In Memory, Advanced Memory takes an explicit request and a separately configured offline encoder. Self-Improvement can check each expected ID or suggest the next step in an ordered procedure. Both require independent verification in the same scope. A named procedure needs separate approval. Use `--basic` for the original Memory result. Advanced lookup and learning are off by default. Workspace creation commands now reject `-C` instead of silently ignoring it. Supply the destination as a positional argument.
 
 **Verification and rollback** — No schema migration or additional Rust dependency. Verify the executable hash against the release receipt, compare both pickup commands, test a paused source, withdraw one example and check that the draft restriction survives. Back up the ledger, handoffs, Memory selections and learning references together. Review current withdrawals before restoring a policy. Keep the prior executable with its matching workspace and guides. See [UPDATE.md](UPDATE.md) before upgrading or restoring.
 

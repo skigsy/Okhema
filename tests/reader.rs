@@ -74,7 +74,7 @@ fn find_first_of_six_in_both_layouts() {
             "Handoffs"
         } else {
             run(tmp.path(), &["init", "Studio", "--apply"], true);
-            "Ikhnos/Handoffs"
+            "Memory/Handoffs"
         };
         let w = &tmp.path().join("Studio");
 
@@ -217,28 +217,28 @@ fn actual_notes_and_corrections_are_shared_between_views() {
     fs::write(project.join("Revisions.md"),format!("# Revised <script>never()</script>\nProposed update.\n{}\nCorrects: [First](Drafts/Original.md)\nSource: job:revision\nBlocked: Hold for corrections.","word ".repeat(4100))).unwrap();
     completed(
         w,
-        "Ikhnos/Handoffs",
+        "Memory/Handoffs",
         "revision",
         "Projects/Book",
         "New decision.\nSupersedes: job:early",
     );
     completed(
         w,
-        "Ikhnos/Handoffs",
+        "Memory/Handoffs",
         "early",
         "Projects/Book/outline",
         "Old decision.",
     );
     completed(
         w,
-        "Ikhnos/Handoffs",
+        "Memory/Handoffs",
         "other",
         "Projects/Bookcase",
         "Not intended.",
     );
     completed(
         w,
-        "Ikhnos/Handoffs",
+        "Memory/Handoffs",
         "hidden",
         "Projects/Book/private",
         "Private project material.",
@@ -287,7 +287,7 @@ fn actual_notes_and_corrections_are_shared_between_views() {
     let solo: Value = serde_json::from_str(&solo).unwrap();
     assert_eq!(solo["connections"].as_array().unwrap().len(), 1);
     fs::write(
-        w.join("Ikhnos/Handoffs/done/revision.md"),
+        w.join("Memory/Handoffs/done/revision.md"),
         "New draft material.",
     )
     .unwrap();
@@ -425,14 +425,14 @@ fn later_hold_invalidates_prior_source_and_connections() {
     let w = &temp.path().join("Studio");
     completed(
         w,
-        "Ikhnos/Handoffs",
+        "Memory/Handoffs",
         "order",
         "Projects/Book",
         "The first order is ready.",
     );
     completed(
         w,
-        "Ikhnos/Handoffs",
+        "Memory/Handoffs",
         "proof",
         "Projects/Book",
         "New proof.\nDepends on: job:order",

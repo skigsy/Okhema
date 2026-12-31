@@ -34,7 +34,7 @@ fn five_folders_and_verified_lifecycle() {
     );
     let root = &parent.join("desk");
     for name in [
-        "Ikhnos/Handoffs",
+        "Memory/Handoffs",
         "Systems/Skills",
         "Projects",
         "Storage/Cache",
@@ -48,7 +48,7 @@ fn five_folders_and_verified_lifecycle() {
     assert!(
         fs::read_to_string(root.join("START_HERE.md"))
             .unwrap()
-            .contains("Ikhnos/Handoffs")
+            .contains("Memory/Handoffs")
     );
     run(
         root,
@@ -62,7 +62,7 @@ fn five_folders_and_verified_lifecycle() {
         ],
         true,
     );
-    let note = root.join("Ikhnos/Handoffs/order.md");
+    let note = root.join("Memory/Handoffs/order.md");
     fs::write(
         &note,
         "Proof exported.\n\n## Verification\nChecked by reader.\n",
@@ -73,7 +73,7 @@ fn five_folders_and_verified_lifecycle() {
     run(root, &["finish", "order", "editor", "checked"], true);
     assert!(!note.exists());
     assert!(run(root, &["handoff-read", "order"], true).contains("Proof exported"));
-    assert!(root.join("Ikhnos/Handoffs/done/order.md").is_file());
+    assert!(root.join("Memory/Handoffs/done/order.md").is_file());
     fs::write(root.join("Storage/Archive/hidden.md"), "secretarchivevalue").unwrap();
     fs::create_dir_all(root.join("Projects/Example/Storage")).unwrap();
     fs::write(
@@ -89,10 +89,10 @@ fn five_folders_and_verified_lifecycle() {
         &["recovery", "capture", "desk", "set", "--apply"],
         true,
     );
-    assert!(set.contains("Ikhnos/Handoffs/done/order.md") && !set.contains("hidden.md"));
+    assert!(set.contains("Memory/Handoffs/done/order.md") && !set.contains("hidden.md"));
     assert!(
         parent
-            .join("set/files/Ikhnos/Handoffs/done/order.md")
+            .join("set/files/Memory/Handoffs/done/order.md")
             .is_file()
     );
 }
@@ -165,10 +165,32 @@ fn legacy_transition_rejects_drift_and_reverses_with_current_notes() {
     fs::create_dir(root.join("Handoffs")).unwrap();
     run(root, &["brief"], false);
     fs::remove_dir(root.join("Handoffs")).unwrap();
-    finish("new", "Ikhnos/Handoffs");
+    finish("new", "Memory/Handoffs");
     apply("1", &plan("1"), true);
     run(root, &["doctor"], true);
     assert!(root.join("Handoffs/done/old.md").is_file());
     assert!(root.join("Handoffs/done/new.md").is_file());
     assert_eq!(fs::read_to_string(archive).unwrap(), "updated");
+}
+
+#[test]
+fn a_missing_memory_folder_cannot_split_the_handoff_history() {
+    let parent = tempfile::tempdir().unwrap();
+    run(parent.path(), &["init", "desk", "--apply"], true);
+    let root = parent.path().join("desk");
+    fs::rename(root.join("Memory"), root.join("Older notes")).unwrap();
+    run(
+        &root,
+        &[
+            "start",
+            "proof",
+            "editor",
+            "Projects/art",
+            "--brief",
+            "Proof",
+        ],
+        false,
+    );
+    assert!(!root.join("Memory").exists());
+    assert!(root.join("Older notes/Handoffs").is_dir());
 }

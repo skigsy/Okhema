@@ -531,7 +531,7 @@ pub fn run(db: &rusqlite::Connection, root: &Path, cmd: Command) -> Result<()> {
     )
     .then(|| rusqlite::Transaction::new_unchecked(db, rusqlite::TransactionBehavior::Immediate))
     .transpose()?;
-    let automatic = crate::memory::ikhnos::automatic::enabled(db, root)?;
+    let automatic = crate::memory::assisted::automatic::enabled(db, root)?;
     if let Pattern(args) = &cmd {
         ensure!(automatic, "automatic collection is off");
         args.validate_project(root)?;
