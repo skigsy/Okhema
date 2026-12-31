@@ -69,6 +69,9 @@ def graph(page_path):
             # Block network traffic without disabling local file navigation in WebKit.
             page.route(re.compile(r"^https?://"), lambda route: route.abort())
             page.goto(page_path.as_uri())
+            wordmark = page.locator("#brand svg")
+            assert wordmark.is_visible() and wordmark.get_attribute("aria-label") == "Memory"
+            assert wordmark.locator("text:visible").all_text_contents() == ["Memory"]
             node = page.locator("#graph .node:visible").first
             node.wait_for()
             title = node.text_content()

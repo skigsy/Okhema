@@ -10,6 +10,10 @@ On a clean account with PowerShell and no Rust, use the reviewed checkout's test
 
 For a manual check, extract the archive, run the included okhema executable with `release`, then `init Studio --preview` for a new directory. Review the plan before applying. Keep older workspaces with their original binaries. Follow UPDATE.md before touching any real workspace. Never rewind an active ledger to reproduce the test.
 
+## Memory artwork
+
+Run `python scripts/test-artwork.py` with the Chromium headless shell and Playwright version in [CI](../.github/workflows/ci.yml). This compares the rendered map label with Memory and checks the decoded pixels around both chart headings. For an intentional redesign, inspect the new artwork at both widths before updating the crop coordinates or digests. Changing the SVG title alone leaves the visible label untouched.
+
 ## Native workspace checks
 
 Run [Native workspace checks](../.github/workflows/platforms.yml) on a reviewed revision. It uses the pinned installers, creates temporary workspaces and tests [platform behavior](platforms.md) on five hosted runners. It also tests the optional encoder from source against the pinned model. Only the hosted jobs register and remove native timers. No tag or release is created.
@@ -36,6 +40,6 @@ To rehearse a trusted native build locally before updating the installer, use th
 ./scripts/test-install.ps1 -Archive <file> -StageCommit <full-build-commit> -StageSha256 <verified-archive-sha256>
 ```
 
-Okhema 1.7.0 ships on Windows x64, Linux x64 and ARM64, and macOS on Apple silicon and Intel. Both workflows require all five native packages from one run. Verify the Apple silicon archive, installer and upgrade recovery on `macos-26`. A shell running under Rosetta should select the ARM64 build. Keep the [download guide](../INSTALL.md#packaged-downloads) on the last verified release until every platform passes.
+Okhema 1.7.1 ships on Windows x64, Linux x64 and ARM64, and macOS on Apple silicon and Intel. Both workflows require all five native packages from one run. Verify the Apple silicon archive, installer and upgrade recovery on `macos-26`. A shell running under Rosetta should select the ARM64 build. Keep the [download guide](../INSTALL.md#packaged-downloads) on the last verified release until every platform passes.
 
 After updating pins on a later commit, test the same package run ID again. Point both raw installer links in the download guide at the verified installer commit in a separate documentation commit. This time the workflow requires the checked-in installer to accept the archive. After publication, leave the input empty to test the public commands on fresh runners. Check each platform and the files people can download before announcing a release.

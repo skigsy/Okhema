@@ -1,3 +1,11 @@
+# Okhema 1.7.1 · Memory on the map · schema 13
+
+**Open a fresh graph.** The offline graph, project reader and preview now use the same name, Memory. Regenerate saved HTML files to see the new heading. Existing exports still work.
+
+**Updating from 1.7.0.** No folder or schema migration is required. Basic Memory stays offline without a model. For optional semantic search on Intel Macs, the download now supports ONNX Runtime 1.23.2. If you use 1.6.0 or earlier, follow the [Memory folder transition](UPDATE.md#memory-folder-transition) first.
+
+**Verify and roll back.** Check the package revision and executable hash, run `release`, preview with `update-plan` and run `doctor` on a test copy. Open the graph from `okhema trial badges`. To roll back, stop writers, preserve newer work and restore the previous executable with its matching workspace backup. Recheck permissions and paused selections before resuming.
+
 # Okhema 1.7.0 · One home for Memory · schema 13
 
 **Find your handoffs in Memory.** New layout 2 workspaces use `Memory/Handoffs`. Run `okhema memory pickup SCOPE` for a saved selection or `okhema recall pickup SCOPE` for assisted pickup. Try a correction with `okhema trial badges`.
