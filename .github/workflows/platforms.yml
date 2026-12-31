@@ -1,0 +1,81 @@
+# Copyright (C) 2026 Micah Robertson
+# SPDX-License-Identifier: MIT
+name: Native workspace checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'verify/native-platforms-*']
+    paths:
+      - '.github/workflows/platforms.yml'
+      - 'scripts/test-platforms.py'
+      - 'install.sh'
+      - 'install.ps1'
+      - 'src/memory/assisted/advanced/**'
+      - 'src/memory/assisted/advanced.rs'
+      - 'tests/recall_advanced.rs'
+  pull_request:
+    paths:
+      - '.github/workflows/platforms.yml'
+      - 'scripts/test-platforms.py'
+      - 'install.sh'
+      - 'install.ps1'
+      - 'src/memory/assisted/advanced/**'
+      - 'src/memory/assisted/advanced.rs'
+      - 'tests/recall_advanced.rs'
+permissions:
+  contents: read
+jobs:
+  workspace:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-latest, arch: X64}
+          - {os: ubuntu-24.04, arch: X64}
+          - {os: ubuntu-24.04-arm, arch: ARM64}
+          - {os: macos-26, arch: ARM64}
+          - {os: macos-26-intel, arch: X64}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Prepare headless browsers
+        shell: bash
+        run: |
+          test "$RUNNER_ARCH" = "${{ matrix.arch }}"
+          python -m pip install playwright==1.56.0
+          python -m playwright install --only-shell chromium
+          if [ "$RUNNER_OS" = macOS ]; then python -m playwright install webkit; fi
+      - name: Exercise the installed release on a local disk
+        env:
+          TMPDIR: ${{ runner.temp }}
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: python -X utf8 -u scripts/test-platforms.py --browser --upgrade
+      - name: Prepare the optional offline encoder
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $packages = Join-Path $env:RUNNER_TEMP 'packages'
+          $model = Join-Path $env:RUNNER_TEMP 'model'
+          $ort = if ($IsMacOS -and $env:RUNNER_ARCH -eq 'X64') { '1.23.2' } else { '1.32.0' }
+          python -m pip install --target $packages --only-binary=:all: numpy==2.5.5 "onnxruntime==$ort" tokenizers==0.21.4
+          New-Item -ItemType Directory -Path $model | Out-Null
+          $source = 'https://huggingface.co/Qdrant/bge-small-en-v1.5-onnx-Q/resolve/aa8f8b060edb00e03bfdd08813a2949946c8ba55'
+          foreach ($file in 'tokenizer.json','model_optimized.onnx') {
+            Invoke-WebRequest "$source/$file" -OutFile "$model/$file" -MaximumRetryCount 2
+          }
+          # The worker verifies both digests before it runs inference.
+          $python = python -c 'import os,sys; print(os.path.realpath(sys.executable))'
+          "OKHEMA_MEMORY_PYTHON=$python" >> $env:GITHUB_ENV
+          "OKHEMA_MEMORY_PACKAGES=$packages" >> $env:GITHUB_ENV
+          "OKHEMA_MEMORY_MODEL=$model" >> $env:GITHUB_ENV
+      - name: Check the source build against the real model and damaged files
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: cargo test --locked --test recall_advanced -- --ignored

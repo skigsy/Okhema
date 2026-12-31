@@ -32,8 +32,11 @@ def scores():
     import tokenizers
 
     ort.disable_telemetry_events()
+    # The 1.32.0 macOS wheel is ARM64 only. Keep an exact pin for Intel Python.
+    intel_mac = sys.platform == "darwin" and os.uname().machine == "x86_64"
+    runtime = "1.23.2" if intel_mac else "1.32.0"
     if (np.__version__, ort.__version__, tokenizers.__version__) != (
-        "2.5.5", "1.32.0", "0.21.4"
+        "2.5.5", runtime, "0.21.4"
     ):
         raise RuntimeError("unexpected encoder versions")
 
