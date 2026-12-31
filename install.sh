@@ -4,7 +4,7 @@
 # Run as a script or pipe to sh. All writes stay in the chosen bin directory.
 (
     set -eu
-    version='1.6.0'
+    version='1.7.0'
     fail() { printf 'Okhema: %s\n' "$*" >&2; exit 1; }
 
     os=$(uname -s)
@@ -24,17 +24,17 @@
     esac
     case "$target" in
         aarch64-unknown-linux-gnu)
-            archive_sha=a28c18f73f39b69e7b4f7deb6d797914cbfdd1670f185903ad6f08e7051a4d83
-            exe_sha=a9c89b920de586ca571402c987c425d1c958eb156271a6482faa1ddffaa91050 ;;
+            archive_sha=cff9b870093a693a7ee50a91d2e2de81cda77e945304cd6cedbb24cc3f3464d5
+            exe_sha=e971a6426a2b479a2ad40e8f0757efdb770de6550b6b5ecc104a9ec4675089ec ;;
         x86_64-unknown-linux-gnu)
-            archive_sha=20b736029bfcbb2cea2ce3b918653a031703c2c23a762309b865a1a600a2c11c
-            exe_sha=8c4e490be9ae030d6afdc815105fbd600d680dcf8297818c70e491a7755036ff ;;
+            archive_sha=a97617524277c41c41ea4059706838cefbbd15ba70ea303aaad0f733daf824ed
+            exe_sha=5bfcb8bf7aaf0408250700b9f18ea3bb0f15466b25ce75ff8378585756b7f607 ;;
         aarch64-apple-darwin)
-            archive_sha=96c7d706795abd17504e24825f91761a257d9224d0c783a7875648c8489d5a62
-            exe_sha=a0d73925a7e2105f58e9a5fcd849b35aabeea8f8aaf5864497afeb056fe33a16 ;;
+            archive_sha=f726721347c62f27954d7a1749c2846155395b635bdf93d0d54011d831514514
+            exe_sha=954de6d685c2ff1cf26227849fae7d98996b0c624cf97796482cbe6f4926fae1 ;;
         x86_64-apple-darwin)
-            archive_sha=842a26c4a770c6cdce5b6c02a23411074b43974397e39ab9c969c9249e611974
-            exe_sha=563c991795deef9e3196d6d9933825b7e88ec37847585a4a3ef20a6467ccd5f4 ;;
+            archive_sha=0f045285fdd874361f46c772686a0e8b966f042fb3831d18f5b9832302277d3a
+            exe_sha=ca9bf5007a4b280423ba7f70d43ced1336c5d2952d116901f32731528e69ae0d ;;
     esac
 
     # A candidate installer must wait for verified native package hashes.

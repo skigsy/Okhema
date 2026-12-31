@@ -67,7 +67,7 @@ foreach ($item in Get-ChildItem -LiteralPath $root -File -Recurse -Force) {
 $folders = Get-ChildItem -LiteralPath $root -Directory -Recurse -Force
 $review = & $Candidate -C $root update-plan --instructions @include | ConvertFrom-Json -AsHashtable
 $plan = $review.plan
-$allowed = @($binary, $previous, $build, '.okhema/instructions.json', 'SOUL.md', '.okhema/updates/START_HERE.md')
+$allowed = @($binary, $previous, $build, '.okhema/UPDATE.md', '.okhema/instructions.json', 'SOUL.md', '.okhema/updates/START_HERE.md')
 if ($plan.blockers.Count -or $plan.migrations.Count -or $plan.schema -ne 13 -or
     $plan.installed.sha256 -ne $original -or $plan.candidate.sha256 -ne $current -or
     $plan.changes[$binary].write.sha256 -ne $current -or $plan.changes[$previous].write.sha256 -ne $original -or
