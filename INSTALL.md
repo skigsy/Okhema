@@ -10,34 +10,33 @@
 
 ## Install the command
 
-**Use the [1.5.0 download](#packaged-downloads) for Windows x64, Intel Mac, Linux x64 or Linux ARM64.** No compiler is needed. On Apple silicon, [build from source](#build-from-source) to use 1.5.0.
+**Use the [1.6.0 download](#packaged-downloads) for Windows x64, macOS (Apple silicon or Intel), Linux x64 or Linux ARM64.** No compiler is needed.
 
 New private Solo workspaces enable [automatic pickup](docs/memory.md#automatic-pickup) and immediate offline review of approved examples. Use `--no-ikhnos` during setup to opt out. No background service, model or chat import is required.
 
 ## Packaged downloads
 
-Run the command for your system or choose an archive from the [1.5.0 release](https://github.com/skigsy/Okhema/releases/tag/v1.5.0). The installer checks SHA-256 for both the archive and executable, runs a version check and installs only the command. It leaves an identical copy alone and refuses to replace a different file. It never creates a workspace.
+Run the command for your system or choose an archive from the [1.6.0 release](https://github.com/skigsy/Okhema/releases/tag/v1.6.0). The installer checks SHA-256 for both the archive and executable, runs a version check and installs only the command. It leaves an identical copy alone and refuses to replace a different file. It never creates a workspace.
 
 | System | Default location |
 | --- | --- |
 | Windows x64, PowerShell | `%LOCALAPPDATA%\Programs\Okhema\okhema.exe` |
-| macOS, Intel | `~/.local/bin/okhema` |
-| macOS, Apple silicon | [Build from source](#build-from-source) for 1.5.0. |
+| macOS, Apple silicon or Intel | `~/.local/bin/okhema` |
 | Linux, x64 or ARM64 with glibc | `~/.local/bin/okhema` |
 
 **Windows · PowerShell**
 
 ```powershell
-irm https://raw.githubusercontent.com/skigsy/Okhema/07ef3c3d79ecd639799be449ca545bd43a8e188f/install.ps1 | iex
+irm https://raw.githubusercontent.com/skigsy/Okhema/56834e1705acde6769f7520e7e28827d490035a2/install.ps1 | iex
 ```
 
-**Intel Mac or Linux · Terminal**
+**macOS or Linux · Terminal**
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/skigsy/Okhema/07ef3c3d79ecd639799be449ca545bd43a8e188f/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/skigsy/Okhema/56834e1705acde6769f7520e7e28827d490035a2/install.sh | sh
 ```
 
-Check that `okhema --version` prints `okhema 1.5.0`. On Windows the default installer adds its directory to the current session and the user PATH when possible. On macOS and Linux the installer leaves shell profiles alone. If your terminal can't find the command, use `"$HOME/.local/bin/okhema" guide` or run `export PATH="$HOME/.local/bin:$PATH"` in that terminal.
+Check that `okhema --version` prints `okhema 1.6.0`. On Windows the default installer adds its directory to the current session and the user PATH when possible. On macOS and Linux the installer leaves shell profiles alone. If your terminal can't find the command, use `"$HOME/.local/bin/okhema" guide` or run `export PATH="$HOME/.local/bin:$PATH"` in that terminal.
 
 For a different folder, set `OKHEMA_INSTALL_DIR` to an absolute local path before installing. This leaves PATH alone. For an offline install, save the matching installer and archive, set `OKHEMA_ARCHIVE` to the archive's full path and run the saved script. The scripts and archives are unsigned. You can [inspect the packages](docs/packages.md) and run the extracted executable directly.
 
@@ -45,7 +44,7 @@ Continue to [your first workspace](#your-first-workspace).
 
 ## Build from source
 
-Use current stable Rust, [Cargo](https://doc.rust-lang.org/cargo/commands/cargo-install.html) and a native C toolchain. Obtain a trusted checkout of the [repository](https://github.com/skigsy/Okhema) at [v1.5.0](https://github.com/skigsy/Okhema/tree/v1.5.0). Keep it separate from the workspace. From the directory containing `Cargo.toml` and `Cargo.lock`, run the following in PowerShell or a Unix shell. Choose unused local paths outside the checkout and cloud sync. Keep any existing installation intact.
+Use current stable Rust, [Cargo](https://doc.rust-lang.org/cargo/commands/cargo-install.html) and a native C toolchain. Obtain a trusted checkout of the [repository](https://github.com/skigsy/Okhema) at [v1.6.0](https://github.com/skigsy/Okhema/tree/v1.6.0). Keep it separate from the workspace. From the directory containing `Cargo.toml` and `Cargo.lock`, run the following in PowerShell or a Unix shell. Choose unused local paths outside the checkout and cloud sync. Keep any existing installation intact.
 
 ```sh
 cargo install --path . --locked --root "$HOME/.okhema-source" --target-dir "$HOME/.cache/okhema-build"

@@ -144,7 +144,7 @@ Give your agent one request.
 
 > Set up https://github.com/skigsy/Okhema for me. Reuse my existing workspace and settings if I have one. Otherwise, install the latest release and create a private Solo workspace. Verify that a fresh session can pick up the work.
 
-[Okhema 1.5.0](INSTALL.md#packaged-downloads) keeps your place in the memory map and highlights the guidance relevant to your task. On Apple silicon, [build from source](INSTALL.md#build-from-source).
+[Okhema 1.6.0](INSTALL.md#packaged-downloads) brings priorities, preferences and project relationships together in the offline map. Native downloads include Apple silicon and Intel Macs.
 
 [Setup guide](INSTALL.md) · [All guides](docs/guides.md)
 
