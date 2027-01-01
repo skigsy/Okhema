@@ -150,7 +150,7 @@ Give your agent one request.
 
 > Set up https://github.com/skigsy/Okhema for me. Reuse my existing workspace and settings if I have one. Otherwise, install the latest release and create a private Solo workspace. Verify that a fresh session can pick up the work.
 
-[Okhema 1.8.1](INSTALL.md#packaged-downloads) lets you [switch assistants](docs/connectors.md) while keeping the project, its evidence and the next step in your workspace. If you use 1.6.0 or earlier, review the [folder transition](UPDATE.md#memory-folder-transition) first.
+[Okhema 1.8.2](INSTALL.md#packaged-downloads) adds an [offline check](docs/checkup.md) for tools, local copies and handoff evidence. You can also [compare two readers](docs/connectors.md) before switching assistants. If you use 1.6.0 or earlier, review the [folder transition](UPDATE.md#memory-folder-transition) first.
 
 [Setup guide](INSTALL.md) · [All guides](docs/guides.md)
 
