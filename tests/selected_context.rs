@@ -213,7 +213,26 @@ fn a_paused_selection_cannot_be_recovered_via_job_status() {
     };
     assert_eq!(pickup(true)["next"], "Ask the printer.");
     assert_eq!(work(true)["outcome"], "unverified");
+    w.grant(
+        "second",
+        &[
+            "--job",
+            "book",
+            "--capability",
+            "work_context",
+            "--capability",
+            "memory_pickup",
+        ],
+    );
+    let preview = switch(&w, "reader", "second");
+    assert_eq!(preview["ready"], true);
+    assert_eq!(
+        preview["checks"],
+        json!({"memory_pickup":1,"work_context":1})
+    );
+    assert_eq!(preview["review_required"], true);
     w.run(&["memory", "off", "saved"]);
+    assert_eq!(switch(&w, "reader", "second")["ready"], false);
     pickup(false);
     work(false);
     w.run(&[
@@ -372,6 +391,142 @@ fn profile_is_bound_to_the_recipient_and_topic() {
     preview(true);
     w.run(&["profile", "forget", SCOPE, "layout"]);
     preview(false);
+}
+
+fn switch(w: &Workspace, from: &str, to: &str) -> Value {
+    let reply: Value = serde_json::from_str(&w.run(&["client", "switch", from, to])).unwrap();
+    assert_eq!(reply["action_authorized"], false);
+    assert_eq!(reply["app_verified"], false);
+    assert_eq!(reply["preview_only"], true);
+    assert_ne!(reply["ready"], reply["blocked"]);
+    assert!(!reply["stays_behind"].as_array().unwrap().is_empty());
+    reply
+}
+
+#[test]
+fn switch_compares_selected_reads_without_moving_access() {
+    let w = Workspace::new();
+    let note = w.root.join("Projects/one/STATUS.md");
+    let body = "Decision: Print the draft.\nCorrection: replaces L1 with print the proof except inserts.\nReason: Updated version.\nPriority: Send copies.\nHold: L4 until reviewed.\n";
+    fs::write(&note, body).unwrap();
+    fs::create_dir_all(w.root.join("Roles")).unwrap();
+    fs::write(w.root.join("Roles/editor.md"), "Check the edition.").unwrap();
+    let options = [
+        "--source",
+        "STATUS.md",
+        "--capability",
+        "memory_focus",
+        "--role",
+        "editor",
+    ];
+    w.grant("first", &options);
+    w.grant("second", &options);
+    let preview = switch(&w, "first", "second");
+    assert_eq!(preview["ready"], true);
+    assert_eq!(preview["review_required"], true);
+    assert_eq!(preview["checks"], json!({"memory_focus":1, "role_read":1}));
+    for private in ["Check the edition", "inserts", ".pass", "STATUS.md"] {
+        assert!(!preview.to_string().contains(private));
+    }
+    let read = |id| w.read(id, "memory_focus", json!({"scope":SCOPE}), true);
+    let answer = read("first");
+    assert_eq!(answer, read("second"));
+    let evidence = &answer["evidence"][0];
+    assert_eq!(evidence["decisions"][0]["corrected_by"], json!([2]));
+    assert_eq!(evidence["decisions"][1]["review_required"], true);
+    assert_eq!(evidence["decisions"][1]["links"][0]["line"], 3);
+    assert_eq!(evidence["current"], json!([]));
+    assert!(evidence["review"].to_string().contains("until reviewed"));
+    assert_eq!(switch(&w, "first", "first")["reason"], "same_reader");
+    w.grant("limited", &["--role", "editor"]);
+    assert_eq!(
+        switch(&w, "first", "limited")["reason"],
+        "different_capabilities"
+    );
+    let outside = w.secret("outside");
+    let outside_args = [
+        "client",
+        "add",
+        "outside",
+        "--scope",
+        "Projects/two",
+        "--secret-file",
+        outside.to_str().unwrap(),
+        "--role",
+        "editor",
+    ];
+    let draft: Value = serde_json::from_str(&w.run(&outside_args)).unwrap();
+    let mut args = outside_args.to_vec();
+    args.extend(["--apply", draft["preview_digest"].as_str().unwrap()]);
+    w.run(&args);
+    assert_eq!(
+        switch(&w, "limited", "outside")["reason"],
+        "different_scope"
+    );
+    fs::write(&note, "Withdrawn: L1\n").unwrap();
+    assert_eq!(switch(&w, "first", "second")["ready"], false);
+    fs::write(&note, body).unwrap();
+    w.run(&["client", "revoke", "first"]);
+    assert_eq!(
+        switch(&w, "first", "second")["reason"],
+        "origin_unavailable"
+    );
+    assert_eq!(answer, read("second"));
+}
+
+#[test]
+fn a_valid_key_alone_cannot_prove_preference_access() {
+    let w = Workspace::new();
+    w.run(&["profile", "init"]);
+    for id in ["one", "two", "third"] {
+        w.grant(
+            id,
+            &["--capability", "profile_preview", "--topic", "layout"],
+        );
+    }
+    let set = |extra: &[&str], ok| {
+        let mut args = vec![
+            "profile", "set", SCOPE, "layout", "--app", "one", "--except", "Tables",
+        ];
+        args.extend_from_slice(extra);
+        w.invoke(&args, None, "Short paragraphs", ok);
+    };
+    let read = |id, ok| {
+        w.read(
+            id,
+            "profile_preview",
+            json!({"scope":SCOPE,"topic":"layout"}),
+            ok,
+        )
+    };
+    set(&[], true);
+    let test: Value = serde_json::from_str(&w.run(&["client", "test", "two"])).unwrap();
+    assert_eq!(test["connected"], true);
+    assert_eq!(switch(&w, "one", "two")["reason"], "receiver_read_failed");
+    set(&["--also-app", "two"], true);
+    let paired = switch(&w, "one", "two");
+    assert_eq!(paired["ready"], true);
+    assert_eq!(paired["review_required"], false);
+    assert!(!paired.to_string().contains("Short paragraphs"));
+    assert_eq!(
+        read("one", true)["preference"],
+        read("two", true)["preference"]
+    );
+    assert_eq!(read("two", true)["preference"]["except"], "Tables");
+    read("third", false);
+    set(&["--also-app", "one"], false);
+    assert_eq!(switch(&w, "two", "one")["ready"], true);
+    w.run(&["profile", "pause"]);
+    assert_eq!(switch(&w, "one", "two")["ready"], false);
+    w.run(&["profile", "resume"]);
+    set(&[], true);
+    read("two", false);
+    set(&["--also-app", "two"], true);
+    w.run(&["client", "revoke", "two"]);
+    read("one", true);
+    read("two", false);
+    w.run(&["profile", "forget", SCOPE, "layout"]);
+    read("one", false);
 }
 
 fn enroll(w: &Workspace) {

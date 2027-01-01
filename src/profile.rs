@@ -38,6 +38,9 @@ pub enum Command {
         topic: String,
         #[arg(long)]
         app: String,
+        /// Replace this topic for exactly the named apps. Repeat for more recipients.
+        #[arg(long = "also-app")]
+        also_app: Vec<String>,
         #[arg(long, default_value = "owner")]
         source: String,
         #[arg(long)]
@@ -337,12 +340,18 @@ impl State {
                 scope,
                 topic,
                 app,
+                also_app,
                 source,
                 except,
             } => {
                 let scope = scope_key(&scope)?;
                 identifier(&topic)?;
-                identifier(&app)?;
+                ensure!(also_app.len() < 16, "select at most 16 recipients");
+                let mut recipients = std::collections::BTreeSet::new();
+                for recipient in std::iter::once(app).chain(also_app) {
+                    identifier(&recipient)?;
+                    ensure!(recipients.insert(recipient), "duplicate recipient");
+                }
                 check_text(&source)?;
                 if let Some(e) = &except {
                     check_text(e)?;
@@ -350,18 +359,21 @@ impl State {
                 let value = input.context("provide the preference on standard input")?;
                 self.forget(&scope, &topic);
                 self.serial += 1;
-                self.confirmed.push(Preference {
-                    scope,
-                    topic,
-                    app,
-                    value,
-                    source,
-                    except,
-                    confirmed_at: timestamp(),
-                    revision: self.serial,
-                    evidence: vec![],
-                    context: None,
-                });
+                let confirmed_at = timestamp();
+                for app in recipients {
+                    self.confirmed.push(Preference {
+                        scope: scope.clone(),
+                        topic: topic.clone(),
+                        app,
+                        value: value.clone(),
+                        source: source.clone(),
+                        except: except.clone(),
+                        confirmed_at,
+                        revision: self.serial,
+                        evidence: vec![],
+                        context: None,
+                    });
+                }
             }
             Confirm { scope, id } | Dismiss { scope, id } => {
                 let scope = scope_key(&scope)?;

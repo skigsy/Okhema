@@ -15,6 +15,8 @@ use std::io::Write;
 mod state;
 #[path = "suggestions.rs"]
 mod suggestions;
+#[path = "switch.rs"]
+mod switch;
 pub use state::{active, store};
 
 #[derive(Subcommand)]
@@ -25,6 +27,11 @@ pub enum Client {
     /// Test the settings and credential and print client configuration
     Test {
         id: String,
+    },
+    /// Preview selected reads from two local grants. Never moves or revokes access.
+    Switch {
+        from: String,
+        to: String,
     },
     /// Replace the credential, ending old sessions and subscriptions
     Rotate {
@@ -379,6 +386,7 @@ fn manage(root: &Path, cmd: Client) -> Result<Value> {
                 "configuration":harness::scoped_server(root,&id,&g.secret_file,&g.capabilities.iter().filter(|c|schema(c).is_some()).cloned().collect::<Vec<_>>())?}),
             )
         }
+        Client::Switch { from, to } => Ok(switch::preview(root, &from, &to)),
         Client::List => state::list(root),
         Client::Suggestions(cmd) => suggestions::review(root, cmd),
         Client::Call { .. } => bail!("invalid command"),
@@ -457,11 +465,14 @@ pub struct Session {
 }
 impl Session {
     pub fn open(root: &Path, id: &str) -> Result<Self> {
+        let key = env::var_os("OKHEMA_CLIENT_SECRET_FILE").context("unavailable")?;
+        Self::authenticate(root, id, Some(key.into()))
+    }
+
+    fn authenticate(root: &Path, id: &str, key: Option<PathBuf>) -> Result<Self> {
         let db = store(root)?;
         let g = active(root, &db, id)?;
-        let key: PathBuf = env::var_os("OKHEMA_CLIENT_SECRET_FILE")
-            .context("unavailable")?
-            .into();
+        let key = key.unwrap_or_else(|| g.secret_file.clone());
         let verifier = state::credential(&db, &g, &key)?;
         Ok(Self {
             root: root.into(),

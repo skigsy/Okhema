@@ -257,6 +257,22 @@ fn analyze(note: &Note, date: &str, topic: Option<&str>) -> Result<Value> {
             trails.push(json!({"line":row["line"],"kind":row["kind"],"text":row["text"],"prior":row["prior"],"links":row["links"]}));
         }
     }
+    // Annotate only retained records. Never infer that a conditional
+    // replacement is safe to act on, or reintroduce withdrawn evidence.
+    let mut corrections = std::collections::BTreeMap::<u64, Vec<u64>>::new();
+    for row in &trails {
+        if row["kind"] == "correction"
+            && let Some(prior) = row["prior"].as_u64()
+        {
+            let line = row["line"].as_u64().context(MISSING)?;
+            corrections.entry(prior).or_default().push(line);
+        }
+    }
+    for row in &mut trails {
+        if let Some(lines) = corrections.get(&row["line"].as_u64().context(MISSING)?) {
+            row["corrected_by"] = json!(lines);
+        }
+    }
     view["decisions"] = json!(trails);
     view["source_ref"] = json!(note.reference);
     view["revision"] = json!(note.revision);
@@ -289,6 +305,18 @@ fn focus(root: &Path, db: &Connection, grant: &Grant, topic: Option<&str>) -> Re
                 note["review"].as_array_mut().context(MISSING)?.push(row);
             } else {
                 note["current"].as_array_mut().context(MISSING)?.push(row);
+            }
+        }
+        let current_lines: BTreeSet<_> = note["current"]
+            .as_array()
+            .context(MISSING)?
+            .iter()
+            .filter_map(|item| item["line"].as_u64())
+            .collect();
+        for row in note["decisions"].as_array_mut().context(MISSING)? {
+            if row["kind"] == "correction" {
+                row["review_required"] =
+                    json!(!current_lines.contains(&row["line"].as_u64().context(MISSING)?));
             }
         }
     }
