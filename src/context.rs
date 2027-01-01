@@ -211,8 +211,8 @@ fn today(db: &Connection) -> Result<String> {
 
 // Withdrawals invalidate the complete chain, including evidence and reasons.
 // Keep the line coordinates for inspection without returning withdrawn text.
-fn analyze(note: &Note, date: &str, topic: Option<&str>) -> Result<Value> {
-    let mut view = reader::selected_focus(date, &note.body, topic);
+fn analyze(note: &Note, date: &str) -> Result<Value> {
+    let mut view = reader::selected_focus(date, &note.body);
     ensure!(view["incomplete"] == false, MISSING);
     let decisions = insights::selected(&note.body).context(MISSING)?;
     let mut withdrawn = BTreeSet::new();
@@ -284,29 +284,34 @@ fn focus(root: &Path, db: &Connection, grant: &Grant, topic: Option<&str>) -> Re
     let date = today(db)?;
     let mut rows: Vec<_> = approved(root, grant)?
         .iter()
-        .map(|n| analyze(n, &date, topic))
+        .map(|n| analyze(n, &date))
         .collect::<Result<_>>()?;
     // Two selected documents are peers. A newer date or a later filename
     // must never break a tie between different goals.
-    let subject = |row: &Value| row.get("subject").unwrap_or(&row["kind"]).to_string();
+    let subject = |row: &Value| row["comparison"][0].to_string();
     let mut current = std::collections::BTreeMap::<String, BTreeSet<String>>::new();
     for note in &rows {
         for row in note["current"].as_array().context(MISSING)? {
             current
                 .entry(subject(row))
                 .or_default()
-                .insert(row["text"].to_string());
+                .insert(row["comparison"][1].as_str().context(MISSING)?.to_owned());
         }
     }
     for note in &mut rows {
         let prior = std::mem::take(note["current"].as_array_mut().context(MISSING)?);
         for mut row in prior {
-            if current[&subject(&row)].len() > 1 {
+            let conflicting = current[&subject(&row)].len() > 1;
+            row.as_object_mut().context(MISSING)?.remove("comparison");
+            if conflicting {
                 row["reason"] = json!("conflict");
                 note["review"].as_array_mut().context(MISSING)?.push(row);
             } else {
                 note["current"].as_array_mut().context(MISSING)?.push(row);
             }
+        }
+        if let Some(topic) = topic {
+            note["matching_lines"] = json!(reader::selected_matches(note, topic));
         }
         let current_lines: BTreeSet<_> = note["current"]
             .as_array()
@@ -471,7 +476,7 @@ fn checkpoint(view: &mut Value, selected: &Value, date: &str) -> Result<()> {
         .context(MISSING)?
         .push(stamp);
     let summary = handoff::summarize(body);
-    let directions = reader::selected_focus(date, body, None);
+    let directions = reader::selected_focus(date, body);
     ensure!(directions["incomplete"] == false, MISSING);
     ensure!(
         !directions["earlier"]

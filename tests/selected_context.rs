@@ -81,7 +81,14 @@ impl Workspace {
         assert!(!text.contains(HIDDEN) && !err.contains(HIDDEN));
         assert_eq!(out.status.success(), ok, "{args:?}: {err} {text}");
         if !ok {
-            assert!(!err.contains("winter guide") && !text.contains("winter guide"));
+            for value in [
+                "winter guide",
+                "Old material",
+                "protected material",
+                "Private reason",
+            ] {
+                assert!(!err.contains(value) && !text.contains(value));
+            }
         }
         text
     }
@@ -535,9 +542,33 @@ fn a_valid_key_alone_cannot_prove_preference_access() {
     // credential must still fail, even with the same profile topic.
     let old = w.secret("retired");
     fs::rename(w.secret("two"), &old).unwrap();
+    w.invoke(
+        &[
+            "client",
+            "add",
+            "two",
+            "--scope",
+            SCOPE,
+            "--secret-file",
+            w.secret("two").to_str().unwrap(),
+            "--capability",
+            "profile_preview",
+            "--topic",
+            "layout",
+        ],
+        None,
+        "",
+        false,
+    );
     w.grant(
         "two",
-        &["--capability", "profile_preview", "--topic", "layout"],
+        &[
+            "--capability",
+            "profile_preview",
+            "--topic",
+            "layout",
+            "--reuse-profile",
+        ],
     );
     assert_eq!(
         read("one", true)["preference"],
@@ -684,6 +715,82 @@ fn switch_requires_current_local_readers() {
     fs::rename(&w.root, &moved).unwrap();
     w.root = moved;
     assert_eq!(switch(&w, "long", "other")["ready"], false);
+}
+
+#[test]
+fn selection_boundary_withdrawal_aliases_hide_decisions_and_reasons() {
+    let w = Workspace::new();
+    let mut body = String::new();
+    for (i, label) in [
+        "Withdrawn",
+        "Withdrawal",
+        "Revoked",
+        "Cancelled",
+        "Canceled",
+    ]
+    .iter()
+    .enumerate()
+    {
+        body.push_str(&format!(
+            "Decision: Private material.\nReason: Private reason.\n{label}: L{}.\n",
+            i * 3 + 1
+        ));
+    }
+    fs::write(w.root.join(SCOPE).join("STATUS.md"), body).unwrap();
+    w.grant(
+        "reader",
+        &["--source", "STATUS.md", "--capability", "memory_focus"],
+    );
+    let response = w.read("reader", "memory_focus", json!({"scope":SCOPE}), true);
+    assert_eq!(response["evidence"][0]["decisions"], json!([]));
+    assert!(!response.to_string().contains("Private"));
+}
+
+#[test]
+fn selection_boundary_highlights_only_agreed_effective_goals() {
+    let w = Workspace::new();
+    let folder = w.root.join(SCOPE);
+    fs::write(
+        folder.join("STATUS.md"),
+        "Goal: Print red.\nCorrection: replaces L1 with print blue.\n",
+    )
+    .unwrap();
+    for (id, text, agrees) in [
+        ("aligned", "Goal: PRINT BLUE", true),
+        ("conflict", "Goal: Print green.", false),
+    ] {
+        fs::write(folder.join("plan.md"), text).unwrap();
+        w.grant(
+            id,
+            &[
+                "--source",
+                "STATUS.md",
+                "--source",
+                "plan.md",
+                "--capability",
+                "memory_focus",
+            ],
+        );
+        let reply = w.read(
+            id,
+            "memory_focus",
+            json!({"scope":SCOPE,"topic":"blue"}),
+            true,
+        );
+        assert!(!reply.to_string().contains("comparison"));
+        assert_eq!(reply["status"], if agrees { "ready" } else { "review" });
+        let notes = reply["evidence"].as_array().unwrap();
+        for (index, note) in notes.iter().enumerate() {
+            assert_eq!(
+                note["matching_lines"],
+                if agrees {
+                    json!([2 - index])
+                } else {
+                    json!([])
+                }
+            );
+        }
+    }
 }
 
 fn enroll(w: &Workspace) {

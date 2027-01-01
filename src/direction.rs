@@ -198,6 +198,14 @@ fn same(a: &str, b: &str) -> bool {
 }
 
 pub(crate) fn direction(today: &str, body: &str) -> Value {
+    parse(today, body, false)
+}
+
+pub(crate) fn selected(today: &str, body: &str) -> Value {
+    parse(today, body, true)
+}
+
+fn parse(today: &str, body: &str, compare: bool) -> Value {
     let mut entries: Vec<Entry<'_>> = Vec::new();
     let mut choices = std::collections::BTreeSet::new();
     let mut fence: Option<&str> = None;
@@ -390,8 +398,10 @@ pub(crate) fn direction(today: &str, body: &str) -> Value {
             }
             State::Open => follow_ups.push(item),
             State::Current(subject) => {
-                if r.kind == "correction" {
-                    item["subject"] = json!(subject);
+                if compare {
+                    // Internal comparison key, removed before returning any evidence.
+                    item["comparison"] =
+                        json!([subject, r.value.trim_end_matches('.').to_ascii_lowercase()]);
                 }
                 current.push(item);
             }

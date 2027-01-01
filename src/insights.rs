@@ -234,7 +234,7 @@ fn label(name: &str) -> Option<&'static str> {
         "owner direction" | "current direction" => "direction",
         "observation" => "observation",
         "correction" => "correction",
-        "withdrawn" | "withdrawal" => "withdrawn",
+        "withdrawn" | "withdrawal" | "revoked" | "cancelled" | "canceled" => "withdrawn",
         "exception" => "exception",
         "hold" | "blocked" | "restriction" => "hold",
         "why" | "reason" | "rationale" => "reason",

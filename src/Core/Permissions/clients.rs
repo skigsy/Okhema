@@ -81,6 +81,9 @@ pub struct Add {
     capabilities: Vec<String>,
     #[arg(long = "event-type")]
     event_types: Vec<String>,
+    /// Explicitly restore access to this revoked app ID's selected profile topics
+    #[arg(long)]
+    reuse_profile: bool,
     /// Unix time in seconds
     #[arg(long)]
     expires: Option<i64>,
@@ -357,7 +360,7 @@ fn manage(root: &Path, cmd: Client) -> Result<Value> {
                 .map(|id| role_text(root, id).map(digest))
                 .transpose()?;
             grant.revisions = context::revisions(root, &grant)?;
-            state::authorize(root, grant, false, a.apply)
+            state::authorize(root, grant, false, a.reuse_profile, a.apply)
         }
         Client::Rotate {
             id,
@@ -366,7 +369,7 @@ fn manage(root: &Path, cmd: Client) -> Result<Value> {
         } => {
             let mut g = active(root, &store(root)?, &id)?;
             g.secret_file = secret_file;
-            state::authorize(root, g, true, apply)
+            state::authorize(root, g, true, false, apply)
         }
         Client::Reset { apply } => state::reset(root, apply),
         Client::Revoke { id } => state::revoke(root, &id),

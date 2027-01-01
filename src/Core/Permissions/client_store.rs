@@ -276,6 +276,7 @@ pub(super) fn authorize(
     root: &Path,
     mut g: Grant,
     rotate: bool,
+    reuse_profile: bool,
     apply: Option<String>,
 ) -> Result<Value> {
     check_key(root, &g)?;
@@ -300,7 +301,12 @@ pub(super) fn authorize(
     g.validate(root)?;
     let policy = serde_json::to_string(&g)?;
     let before = old.as_ref().map(|(o, _)| o);
-    let approval = digest(serde_json::to_vec(&(before, &g, rotate))?);
+    let reissuing = !rotate && before.is_some() && g.allows("profile_preview");
+    ensure!(
+        reissuing == reuse_profile,
+        "Use a new app ID or explicitly approve --reuse-profile only for the same returning profile reader"
+    );
+    let approval = digest(serde_json::to_vec(&(before, &g, rotate, reuse_profile))?);
     if apply.is_none() {
         let text = g
             .role

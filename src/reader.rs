@@ -292,13 +292,14 @@ struct Filter {
 // reservation, including those later released, under its original policy.
 /// Share the local reader's parsing rules with a selected client. A topic
 /// highlights lines inside an approved document. It never removes a hold.
-pub(crate) fn selected_focus(today: &str, body: &str, topic: Option<&str>) -> serde_json::Value {
-    let mut report = crate::direction::direction(today, body);
+pub(crate) fn selected_focus(today: &str, body: &str) -> serde_json::Value {
+    let mut report = crate::direction::selected(today, body);
     attention::annotate(today, &mut report);
-    if let Some(topic) = topic {
-        report["matching_lines"] = serde_json::json!(focus::relevant(&report, topic));
-    }
     report
+}
+
+pub(crate) fn selected_matches(report: &serde_json::Value, topic: &str) -> Vec<u64> {
+    focus::relevant(report, topic)
 }
 
 // A changed policy must never introduce a new path to old work.
