@@ -862,6 +862,49 @@ fn selected_decision_chain_preserves_the_exception_and_suppresses_retired_reason
     assert!(output.contains("until confirmed") && output.contains("Recheck the proof"));
 }
 
+#[test]
+fn cited_check_is_distinct_from_the_referenced_statement() {
+    let w = Workspace::new();
+    let folder = w.root.join(SCOPE);
+    fs::write(folder.join("minutes.md"), "Decision: The sample is blue.\n").unwrap();
+    for (id, body, check) in [
+        ("read", "Decision: Review minutes.md before sealing.", true),
+        (
+            "lookalike",
+            "Decision: Review minutes.md.bak before sealing.",
+            false,
+        ),
+        ("other", "Decision: Use red despite minutes.md.", false),
+    ] {
+        fs::write(folder.join("STATUS.md"), body).unwrap();
+        w.grant(
+            id,
+            &[
+                "--source",
+                "STATUS.md",
+                "--source",
+                "minutes.md",
+                "--capability",
+                "memory_focus",
+            ],
+        );
+        let reply = w.read(id, "memory_focus", json!({"scope":SCOPE}), true);
+        assert_eq!(reply["action_authorized"], false);
+        if check {
+            assert_eq!(reply["status"], "ready");
+            assert_eq!(
+                reply["evidence"][0]["current"][0]["check_source"],
+                "minutes.md"
+            );
+            assert_eq!(reply["evidence"][1]["current"][0]["line"], 1);
+            assert!(reply.get("outcome").is_none());
+        } else {
+            assert_eq!(reply["status"], "review");
+            assert_eq!(reply["evidence"][0]["review"][0]["reason"], "conflict");
+        }
+    }
+}
+
 fn enroll(w: &Workspace) {
     let root = &w.root;
     let adapter = root.join(format!("observer{}", std::env::consts::EXE_SUFFIX));

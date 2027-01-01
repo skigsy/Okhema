@@ -336,12 +336,50 @@ fn analyze(note: &Note, date: &str) -> Result<Value> {
     Ok(view)
 }
 
+// A request to check a selected document and that document's own statement
+// answer different questions. Require the exact selected path as the object
+// of a review verb. Mere mention of another file never resolves a conflict.
+fn check_reference<'a>(text: &str, own: &str, sources: &'a [String]) -> Option<&'a str> {
+    let (_, body) = text.split_once(':')?;
+    let (verb, rest) = body.trim().split_once(char::is_whitespace)?;
+    if !matches!(
+        verb.to_ascii_lowercase().as_str(),
+        "inspect" | "read" | "review" | "verify" | "check" | "consult" | "compare"
+    ) {
+        return None;
+    }
+    let object = rest.trim_start();
+    let mut matches = sources.iter().filter(|source| {
+        source.as_str() != own
+            && object.strip_prefix(source.as_str()).is_some_and(|tail| {
+                tail.is_empty()
+                    || tail == "."
+                    || tail.starts_with(char::is_whitespace)
+                    || tail.starts_with(',')
+            })
+    });
+    let source = matches.next()?;
+    matches.next().is_none().then_some(source)
+}
+
 fn focus(root: &Path, db: &Connection, grant: &Grant, topic: Option<&str>) -> Result<Vec<Value>> {
     let date = today(db)?;
     let mut rows: Vec<_> = approved(root, grant)?
         .iter()
         .map(|n| analyze(n, &date))
         .collect::<Result<_>>()?;
+    for note in &mut rows {
+        let own = note["label"].as_str().context(MISSING)?.to_owned();
+        for row in note["current"].as_array_mut().context(MISSING)? {
+            if row["kind"] == "decision"
+                && let Some(source) =
+                    check_reference(row["text"].as_str().context(MISSING)?, &own, &grant.sources)
+            {
+                row["check_source"] = json!(source);
+                row["comparison"][0] = json!("document_check");
+            }
+        }
+    }
     // Two selected documents are peers. A newer date or a later filename
     // must never break a tie between different goals.
     let subject = |row: &Value| row["comparison"][0].to_string();
