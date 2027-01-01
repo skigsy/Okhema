@@ -14,6 +14,7 @@ use std::{
 mod app;
 mod automation;
 mod blueprint;
+mod checkup;
 #[path = "Core/Permissions/clients.rs"]
 mod clients;
 mod context;
@@ -122,6 +123,8 @@ enum Action {
     Methods(methods::Command),
     /// Inspect an explicit project without adopting it or reading an agent profile
     Audit(harness::Audit),
+    /// Check local pins, recent copies and reviewed inbox evidence without changing a workspace
+    Checkup(checkup::Options),
     /// Try an offline handoff or test a change across two sample projects
     #[command(subcommand)]
     Trial(portfolio::Trial),
@@ -589,6 +592,10 @@ fn run_cli() -> Result<()> {
         } => {
             standalone()?;
             return onboarding::run(destination, apply, no_automatic_memory);
+        }
+        Action::Checkup(args) => {
+            standalone()?;
+            return checkup::run(args);
         }
         Action::Audit(args) => {
             standalone()?;

@@ -56,6 +56,8 @@ On hosts with independent enrollment, use `--enrolled` only for a verified local
 
 ## Preview a switch
 
+When a handoff includes files or an exported queue, [check local evidence](checkup.md) before testing the receiving application.
+
 From the workspace, run the following as the owner with two distinct, approved connection IDs.
 
 ```sh
