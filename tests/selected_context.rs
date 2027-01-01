@@ -68,7 +68,18 @@ impl Workspace {
         if let Some(id) = secret {
             cmd.env("OKHEMA_CLIENT_SECRET_FILE", self.secret(id));
         }
-        let mut child = cmd.spawn().unwrap();
+        // A parallel fork can briefly keep a writable handle to the fresh copy on Linux.
+        // Retry only a refused exec, never a command that has started.
+        let mut delay = 10;
+        let mut child = loop {
+            match cmd.spawn() {
+                Err(e) if e.kind() == std::io::ErrorKind::ExecutableFileBusy && delay <= 160 => {
+                    std::thread::sleep(std::time::Duration::from_millis(delay));
+                    delay *= 2;
+                }
+                result => break result.unwrap(),
+            }
+        };
         child
             .stdin
             .take()
