@@ -870,6 +870,16 @@ fn cited_check_is_distinct_from_the_referenced_statement() {
     for (id, body, check) in [
         ("read", "Decision: Review minutes.md before sealing.", true),
         (
+            "verify",
+            "Decision: Verify the sample count against minutes.md.",
+            true,
+        ),
+        (
+            "prefix",
+            "Decision: Check the report in old-minutes.md.",
+            false,
+        ),
+        (
             "lookalike",
             "Decision: Review minutes.md.bak before sealing.",
             false,
@@ -903,6 +913,25 @@ fn cited_check_is_distinct_from_the_referenced_statement() {
             assert_eq!(reply["evidence"][0]["review"][0]["reason"], "conflict");
         }
     }
+}
+
+#[test]
+fn withdrawal_without_a_hold_keeps_the_following_task_under_review() {
+    let w = Workspace::new();
+    fs::write(w.root.join(SCOPE).join("STATUS.md"),
+        "Decision: Use the loading dock.\nWithdrawal: withdraw L1 without replacement.\nGoal: Find another entrance.\n").unwrap();
+    w.grant(
+        "incoming",
+        &["--source", "STATUS.md", "--capability", "memory_focus"],
+    );
+    let reply = w.read("incoming", "memory_focus", json!({"scope":SCOPE}), true);
+    let note = &reply["evidence"][0];
+    assert_eq!(reply["status"], "review");
+    assert_eq!(note["current"], json!([]));
+    assert_eq!(note["decision_withdrawn"], true);
+    assert_eq!(note["review"][0]["line"], 3);
+    assert!(!reply.to_string().contains("loading dock"));
+    assert!(note.get("latest_decision_line").is_none());
 }
 
 fn enroll(w: &Workspace) {

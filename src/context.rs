@@ -251,6 +251,9 @@ fn analyze(note: &Note, date: &str) -> Result<Value> {
             }
         }
     }
+    let retired_choice = decisions.iter().any(|row| {
+        row["kind"] == "decision" && row["line"].as_u64().is_some_and(|n| withdrawn.contains(&n))
+    });
     let mut standalone = BTreeSet::new();
     let mut trails = Vec::new();
     for row in decisions {
@@ -295,6 +298,11 @@ fn analyze(note: &Note, date: &str) -> Result<Value> {
         .iter()
         .filter(|row| row["kind"] == "decision")
         .collect();
+    if retired_choice && choices.is_empty() {
+        // The remaining instructions can depend on the withdrawn choice.
+        // Expose a review signal without quoting the retired record.
+        view["decision_withdrawn"] = json!(true);
+    }
     if let [choice] = choices.as_slice() {
         let mut head = choice["line"].as_u64().context(MISSING)?;
         let mut fork = false;
@@ -337,8 +345,8 @@ fn analyze(note: &Note, date: &str) -> Result<Value> {
 }
 
 // A request to check a selected document and that document's own statement
-// answer different questions. Require the exact selected path as the object
-// of a review verb. Mere mention of another file never resolves a conflict.
+// answer different questions. Require one whole selected path within a
+// review request. A mere mention in an ordinary choice does not suffice.
 fn check_reference<'a>(text: &str, own: &str, sources: &'a [String]) -> Option<&'a str> {
     let (_, body) = text.split_once(':')?;
     let (verb, rest) = body.trim().split_once(char::is_whitespace)?;
@@ -351,11 +359,14 @@ fn check_reference<'a>(text: &str, own: &str, sources: &'a [String]) -> Option<&
     let object = rest.trim_start();
     let mut matches = sources.iter().filter(|source| {
         source.as_str() != own
-            && object.strip_prefix(source.as_str()).is_some_and(|tail| {
-                tail.is_empty()
-                    || tail == "."
-                    || tail.starts_with(char::is_whitespace)
-                    || tail.starts_with(',')
+            && object.match_indices(source.as_str()).any(|(start, name)| {
+                let before = &object[..start];
+                let after = &object[start + name.len()..];
+                (before.is_empty() || before.ends_with(char::is_whitespace))
+                    && (after.is_empty()
+                        || after == "."
+                        || after.starts_with(char::is_whitespace)
+                        || after.starts_with(','))
             })
     });
     let source = matches.next()?;
@@ -397,8 +408,12 @@ fn focus(root: &Path, db: &Connection, grant: &Grant, topic: Option<&str>) -> Re
         for mut row in prior {
             let conflicting = current[&subject(&row)].len() > 1;
             row.as_object_mut().context(MISSING)?.remove("comparison");
-            if conflicting {
-                row["reason"] = json!("conflict");
+            if conflicting || note["decision_withdrawn"] == true {
+                row["reason"] = json!(if conflicting {
+                    "conflict"
+                } else {
+                    "decision_withdrawn"
+                });
                 note["review"].as_array_mut().context(MISSING)?.push(row);
             } else {
                 note["current"].as_array_mut().context(MISSING)?.push(row);
@@ -621,7 +636,8 @@ fn assemble(root: &Path, db: &Connection, grant: &Grant, topic: Option<&str>) ->
     let mut view = answer(&grant.scope);
     let evidence = focus(root, db, grant, topic)?;
     if evidence.iter().any(|n| {
-        n["review"].as_array().is_some_and(|rows| !rows.is_empty())
+        n["decision_withdrawn"] == true
+            || n["review"].as_array().is_some_and(|rows| !rows.is_empty())
             || n["decisions"]
                 .as_array()
                 .is_some_and(|rows| rows.iter().any(|row| row["review_required"] == true))
