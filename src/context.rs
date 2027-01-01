@@ -214,7 +214,7 @@ fn today(db: &Connection) -> Result<String> {
 fn analyze(note: &Note, date: &str, topic: Option<&str>) -> Result<Value> {
     let mut view = reader::selected_focus(date, &note.body, topic);
     ensure!(view["incomplete"] == false, MISSING);
-    let decisions = insights::analyze(&note.body);
+    let decisions = insights::selected(&note.body).context(MISSING)?;
     let mut withdrawn = BTreeSet::new();
     for row in decisions.iter().rev() {
         if row["kind"] == "withdrawn" {
@@ -288,11 +288,12 @@ fn focus(root: &Path, db: &Connection, grant: &Grant, topic: Option<&str>) -> Re
         .collect::<Result<_>>()?;
     // Two selected documents are peers. A newer date or a later filename
     // must never break a tie between different goals.
+    let subject = |row: &Value| row.get("subject").unwrap_or(&row["kind"]).to_string();
     let mut current = std::collections::BTreeMap::<String, BTreeSet<String>>::new();
     for note in &rows {
         for row in note["current"].as_array().context(MISSING)? {
             current
-                .entry(row["kind"].to_string())
+                .entry(subject(row))
                 .or_default()
                 .insert(row["text"].to_string());
         }
@@ -300,7 +301,7 @@ fn focus(root: &Path, db: &Connection, grant: &Grant, topic: Option<&str>) -> Re
     for note in &mut rows {
         let prior = std::mem::take(note["current"].as_array_mut().context(MISSING)?);
         for mut row in prior {
-            if current[&row["kind"].to_string()].len() > 1 {
+            if current[&subject(&row)].len() > 1 {
                 row["reason"] = json!("conflict");
                 note["review"].as_array_mut().context(MISSING)?.push(row);
             } else {
@@ -315,8 +316,10 @@ fn focus(root: &Path, db: &Connection, grant: &Grant, topic: Option<&str>) -> Re
             .collect();
         for row in note["decisions"].as_array_mut().context(MISSING)? {
             if row["kind"] == "correction" {
-                row["review_required"] =
-                    json!(!current_lines.contains(&row["line"].as_u64().context(MISSING)?));
+                row["review_required"] = json!(
+                    row.get("corrected_by").is_none()
+                        && !current_lines.contains(&row["line"].as_u64().context(MISSING)?)
+                );
             }
         }
     }
@@ -518,10 +521,12 @@ fn selected(
 fn assemble(root: &Path, db: &Connection, grant: &Grant, topic: Option<&str>) -> Result<Value> {
     let mut view = answer(&grant.scope);
     let evidence = focus(root, db, grant, topic)?;
-    if evidence
-        .iter()
-        .any(|n| n["review"].as_array().is_some_and(|rows| !rows.is_empty()))
-    {
+    if evidence.iter().any(|n| {
+        n["review"].as_array().is_some_and(|rows| !rows.is_empty())
+            || n["decisions"]
+                .as_array()
+                .is_some_and(|rows| rows.iter().any(|row| row["review_required"] == true))
+    }) {
         view["status"] = json!("review");
     }
     view["evidence"] = Value::Array(evidence);

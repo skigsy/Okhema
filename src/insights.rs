@@ -280,6 +280,17 @@ fn reference(kind: &str, value: &str) -> Option<usize> {
 // A revision without a unique earlier target can qualify any choice. Keep
 // its text for inspection and withhold pattern evidence across this source.
 pub(crate) fn analyze(body: &str) -> Vec<Value> {
+    parse(body).0
+}
+
+// A partial history is unsafe for a scoped reader. A later line could
+// withdraw an earlier record or one of its attached reasons.
+pub(crate) fn selected(body: &str) -> Option<Vec<Value>> {
+    let (rows, complete) = parse(body);
+    complete.then_some(rows)
+}
+
+fn parse(body: &str) -> (Vec<Value>, bool) {
     let mut rows: Vec<Record<'_>> = Vec::new();
     let mut fence: Option<&str> = None;
     let mut comment = false;
@@ -497,7 +508,10 @@ pub(crate) fn analyze(body: &str) -> Vec<Value> {
     if complete && !comment && fence.is_none() {
         chains(&mut rows);
     }
-    rows.into_iter().map(|r| json!(r)).collect()
+    (
+        rows.into_iter().map(|r| json!(r)).collect(),
+        complete && !comment && fence.is_none(),
+    )
 }
 
 #[cfg(test)]

@@ -389,7 +389,12 @@ pub(crate) fn direction(today: &str, body: &str) -> Value {
                 review.push(item);
             }
             State::Open => follow_ups.push(item),
-            State::Current(_) => current.push(item),
+            State::Current(subject) => {
+                if r.kind == "correction" {
+                    item["subject"] = json!(subject);
+                }
+                current.push(item);
+            }
         }
     }
     json!({

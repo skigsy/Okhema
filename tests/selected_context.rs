@@ -439,6 +439,12 @@ fn switch_compares_selected_reads_without_moving_access() {
     assert!(evidence["review"].to_string().contains("until reviewed"));
     assert_eq!(switch(&w, "first", "first")["reason"], "same_reader");
     w.grant("limited", &["--role", "editor"]);
+    fs::write(w.root.join("Roles/other.md"), "Check the edition.").unwrap();
+    w.grant("different", &["--role", "other"]);
+    assert_eq!(
+        switch(&w, "limited", "different")["reason"],
+        "different_selection"
+    );
     assert_eq!(
         switch(&w, "first", "limited")["reason"],
         "different_capabilities"
@@ -525,8 +531,159 @@ fn a_valid_key_alone_cannot_prove_preference_access() {
     w.run(&["client", "revoke", "two"]);
     read("one", true);
     read("two", false);
+    // The same app ID can be explicitly approved again. Its retired
+    // credential must still fail, even with the same profile topic.
+    let old = w.secret("retired");
+    fs::rename(w.secret("two"), &old).unwrap();
+    w.grant(
+        "two",
+        &["--capability", "profile_preview", "--topic", "layout"],
+    );
+    assert_eq!(
+        read("one", true)["preference"],
+        read("two", true)["preference"]
+    );
+    let new = w.secret("new");
+    fs::rename(w.secret("two"), &new).unwrap();
+    fs::rename(old, w.secret("two")).unwrap();
+    read("two", false);
+    assert_eq!(switch(&w, "one", "two")["reason"], "receiver_unavailable");
+    fs::remove_file(w.secret("two")).unwrap();
+    fs::rename(new, w.secret("two")).unwrap();
     w.run(&["profile", "forget", SCOPE, "layout"]);
+    read("two", false);
     read("one", false);
+}
+
+#[test]
+fn selection_boundary_never_returns_a_partial_withdrawal() {
+    let w = Workspace::new();
+    let note = w.root.join("Projects/one/STATUS.md");
+    let options = ["--source", "STATUS.md", "--capability", "memory_focus"];
+    let body = "Decision: Old material.\nCorrection: replaces L1 with protected material.\nReason: Private reason.\n".to_owned() + &"Decision: Print.\n".repeat(62);
+    fs::write(&note, &body).unwrap();
+    w.grant("full", &options);
+    assert_eq!(
+        w.read("full", "memory_focus", json!({"scope":SCOPE}), true)["evidence"][0]["decisions"]
+            .as_array()
+            .unwrap()
+            .len(),
+        64
+    );
+    fs::write(&note, format!("{body}Withdrawn: L2.\n")).unwrap();
+    w.grant("overflow", &options);
+    w.read("overflow", "memory_focus", json!({"scope":SCOPE}), false);
+    fs::write(&note,"Decision: Old material.\nCorrection: replaces L1 with protected material.\nReason: Private reason.\nWithdrawn: L2.\n").unwrap();
+    w.grant("short", &options);
+    let reply = w
+        .read("short", "memory_focus", json!({"scope":SCOPE}), true)
+        .to_string();
+    assert!(!reply.contains("material") && !reply.contains("Private reason"));
+}
+
+#[test]
+fn selection_boundary_keeps_a_decision_correction_in_review_without_a_hold() {
+    let w = Workspace::new();
+    fs::write(
+        w.root.join("Projects/one/STATUS.md"),
+        "Decision: Use red.\nCorrection: replaces L1 with blue.\n",
+    )
+    .unwrap();
+    for id in ["first", "second"] {
+        w.grant(
+            id,
+            &["--source", "STATUS.md", "--capability", "memory_focus"],
+        );
+    }
+    let reply = w.read("first", "memory_focus", json!({"scope":SCOPE}), true);
+    assert_eq!(reply["status"], "review");
+    assert_eq!(
+        reply["evidence"][0]["decisions"][1]["review_required"],
+        true
+    );
+    assert_eq!(switch(&w, "first", "second")["review_required"], true);
+}
+
+#[test]
+fn selection_boundary_checks_a_corrected_goal_against_its_peers() {
+    let w = Workspace::new();
+    let folder = w.root.join(SCOPE);
+    fs::write(
+        folder.join("STATUS.md"),
+        "Goal: Print red.\nCorrection: replaces L1 with print blue.\n",
+    )
+    .unwrap();
+    fs::write(folder.join("plan.md"), "Goal: Print green.\n").unwrap();
+    w.grant(
+        "incoming",
+        &[
+            "--source",
+            "STATUS.md",
+            "--source",
+            "plan.md",
+            "--capability",
+            "memory_focus",
+        ],
+    );
+    let reply = w.read("incoming", "memory_focus", json!({"scope":SCOPE}), true);
+    assert_eq!(reply["status"], "review");
+    for note in reply["evidence"].as_array().unwrap() {
+        assert_eq!(note["current"], json!([]));
+        assert_eq!(note["review"][0]["reason"], "conflict");
+    }
+    assert_eq!(
+        reply["evidence"][0]["decisions"][0]["review_required"],
+        true
+    );
+}
+
+#[test]
+fn switch_requires_current_local_readers() {
+    let w = Workspace::new();
+    let deadline = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs()
+        + 10;
+    let options = ["--source", "STATUS.md", "--capability", "memory_focus"];
+    w.grant("long", &options);
+    let expires = deadline.to_string();
+    let mut timed = options.to_vec();
+    timed.extend(["--expires", &expires]);
+    w.grant("brief", &timed);
+    let left = deadline.saturating_sub(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs(),
+    );
+    std::thread::sleep(std::time::Duration::from_secs(left + 1));
+    assert_eq!(
+        switch(&w, "long", "brief")["reason"],
+        "receiver_unavailable"
+    );
+    w.grant("other", &options);
+    assert_eq!(switch(&w, "long", "other")["ready"], true);
+    for id in ["events-a", "events-b"] {
+        w.grant(
+            id,
+            &[
+                "--capability",
+                "events_since",
+                "--event-type",
+                "health.failed",
+            ],
+        );
+    }
+    assert_eq!(
+        switch(&w, "events-a", "events-b")["reason"],
+        "no_selected_reads"
+    );
+    let mut w = w;
+    let moved = w.root.with_file_name("moved");
+    fs::rename(&w.root, &moved).unwrap();
+    w.root = moved;
+    assert_eq!(switch(&w, "long", "other")["ready"], false);
 }
 
 fn enroll(w: &Workspace) {

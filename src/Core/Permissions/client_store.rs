@@ -307,9 +307,13 @@ pub(super) fn authorize(
             .as_deref()
             .map(|id| role_text(root, id))
             .transpose()?;
+        let mut limits =
+            vec!["Only this connection is restricted. No native approval or ownership transfers."];
+        if g.allows("profile_preview") {
+            limits.push("Preferences follow the app ID and topic across grants. Use a fresh ID for a different recipient.");
+        }
         return Ok(
-            json!({"preview_digest":approval,"policy":g,"prior":before,"role_preview":text,
-        "limits":["Only this connection is restricted. No native approval or ownership transfers."]}),
+            json!({"preview_digest":approval,"policy":g,"prior":before,"role_preview":text,"limits":limits}),
         );
     }
     ensure!(apply.as_deref() == Some(&approval), "preview changed");
