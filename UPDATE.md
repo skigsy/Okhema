@@ -1,5 +1,11 @@
 # Review an Okhema update
 
+## Reader checks in 1.8.1
+
+The workspace and connection schemas are unchanged from 1.8.0. Stop older readers before upgrading. Regenerate pending `client add` and `client rotate` previews before applying them. Active grants remain subject to the same keys, workspace identity and evidence revisions. [Compare the two readers](docs/connectors.md#preview-a-switch) before changing access.
+
+Back up the private profile separately and keep its matching `.okhema/profile-receipt` with the workspace. Keep credentials outside the backup. Older readers lack the new checks for withdrawn evidence and reuse of a revoked profile ID. During rollback, leave readers disconnected until you have reviewed all affected selections, recipients, holds and outstanding deliveries. Never reinstate withdrawn access from an old backup.
+
 ## Connections in 1.8
 
 No schema migration from 1.7.x is required. The separate optional connection database is created only after the first approved grant. Stop writers and delivery before backing up or moving the workspace. Keep external credentials and activation receipts separate. Withhold credentials during restore. Review `client reset`, invalidate prior connections and reconcile any uncertain delivery before provisioning fresh keys. Older binaries cannot manage this store. For rollback keep it disconnected and restore a matching binary and backup. See [switch and recover](docs/connectors.md#switch-and-recover).

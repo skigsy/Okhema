@@ -328,13 +328,22 @@ fn analyze(note: &Note, date: &str) -> Result<Value> {
             && view["review"].as_array().context(MISSING)?.is_empty()
         {
             let value = choice["text"].as_str().context(MISSING)?;
-            view["current"]
-                .as_array_mut()
-                .context(MISSING)?
-                .push(json!({
-                    "line":head,"kind":"decision","text":value,
-                    "comparison":["decision",value.trim_end_matches('.').to_ascii_lowercase()]
+            let alternatives = value
+                .split(|c: char| !c.is_alphanumeric())
+                .any(|word| word.eq_ignore_ascii_case("or"));
+            if alternatives {
+                view["review"].as_array_mut().context(MISSING)?.push(json!({
+                    "line":head,"kind":"decision","text":value,"reason":"alternatives"
                 }));
+            } else {
+                view["current"]
+                    .as_array_mut()
+                    .context(MISSING)?
+                    .push(json!({
+                        "line":head,"kind":"decision","text":value,
+                        "comparison":["decision",value.trim_end_matches('.').to_ascii_lowercase()]
+                    }));
+            }
         }
     }
     view["decisions"] = json!(trails);

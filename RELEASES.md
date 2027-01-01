@@ -1,3 +1,13 @@
+# Okhema 1.8.1 · Preview a reader switch · schema 13
+
+**Check the new connection first.** Run `okhema client switch FROM TO` with two approved local connections. Compare the selected evidence and see what stays behind before disconnecting either reader. Review holds separately. The preview grants no access and makes no changes to the connections.
+
+**Review the evidence.** Scoped readers withhold withdrawn decisions and linked reasons, reject incomplete source histories and flag conflicting directions across selected notes. Use `profile set` with `--also-app` to explicitly include a second recipient when replacing a preference. [Review the connection limits](docs/connectors.md#preview-a-switch).
+
+**Updating from 1.8.0.** No folder or schema migration. Existing grants still require the same keys and matching evidence. Generate new previews for pending additions and rotations. Use a fresh ID for a new recipient. Revocation does not erase stored preferences. Enrolled hosts require a coordinated update.
+
+**Verify and roll back.** Check the release revision and executable hash, run `release`, then use `update-plan` and `doctor` on a stopped test copy. Check both readers independently. To roll back, stop readers, writers and delivery. Preserve newer work and restore the matching executable, workspace and separate profile backup together. Keep connections offline until you have reconciled receipts, withdrawals and permissions. See [update and recovery](UPDATE.md).
+
 # Okhema 1.8.0 · Change assistants and keep the work · schema 13
 
 **Pick up the next step.** Read the current evidence with `okhema context SCOPE --json`. Give an assistant its own [scoped connection](docs/connectors.md), verify it, and revoke that connection independently. Review suggestions locally. Event feeds and signed delivery are optional. Existing unscoped tools keep their previous permissions.

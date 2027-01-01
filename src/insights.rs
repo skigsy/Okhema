@@ -344,22 +344,8 @@ fn parse(body: &str) -> (Vec<Value>, bool) {
             if title.len() > WIDTH {
                 complete = false;
             }
-            hidden = (title.len() > WIDTH
-                || words(&title.to_ascii_lowercase()).any(|w| {
-                    matches!(
-                        w,
-                        "archive"
-                            | "archived"
-                            | "examples"
-                            | "example"
-                            | "draft"
-                            | "drafts"
-                            | "fixture"
-                            | "superseded"
-                            | "hypothetical"
-                    )
-                }))
-            .then_some(level);
+            hidden =
+                (title.len() > WIDTH || crate::direction::hidden_heading(title)).then_some(level);
             let (stamp, name) = title.split_once(' ').unwrap_or((title, ""));
             date = iso(stamp).then_some(stamp);
             if date.is_none()

@@ -1081,3 +1081,36 @@ fn existing_supervisor_preserves_routing_and_requires_independent_proof() {
     check("replacement", false);
     assert_eq!(fs::read_to_string(&routes).unwrap(), original.to_string());
 }
+
+#[test]
+fn history_sections_do_not_supply_the_current_decision() {
+    let w = Workspace::new();
+    let body =
+        "# History\n## Materials\nDecision: Use old paper.\n# Current\nDecision: Use vellum.\n";
+    fs::write(w.root.join(SCOPE).join("STATUS.md"), body).unwrap();
+    w.grant(
+        "incoming",
+        &["--source", "STATUS.md", "--capability", "memory_focus"],
+    );
+    let reply = w.read("incoming", "memory_focus", json!({"scope":SCOPE}), true);
+    assert!(!reply.to_string().contains("old paper"));
+    assert_eq!(reply["evidence"][0]["current"][0]["line"], 5);
+}
+
+#[test]
+fn alternatives_are_not_an_unconditional_decision() {
+    let w = Workspace::new();
+    fs::write(
+        w.root.join(SCOPE).join("STATUS.md"),
+        "Decision: Choose red or blue.\n",
+    )
+    .unwrap();
+    w.grant(
+        "incoming",
+        &["--source", "STATUS.md", "--capability", "memory_focus"],
+    );
+    let reply = w.read("incoming", "memory_focus", json!({"scope":SCOPE}), true);
+    assert_eq!(reply["evidence"][0]["current"], json!([]));
+    assert_eq!(reply["status"], "review");
+    assert!(reply.to_string().contains("red or blue"));
+}

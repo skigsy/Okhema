@@ -49,6 +49,31 @@ fn words(text: &str) -> impl Iterator<Item = &str> {
         .filter(|w| !w.is_empty())
 }
 
+pub(crate) fn hidden_heading(title: &str) -> bool {
+    words(&title.to_ascii_lowercase()).any(|w| {
+        matches!(
+            w,
+            "example"
+                | "examples"
+                | "sample"
+                | "samples"
+                | "archive"
+                | "archived"
+                | "draft"
+                | "drafts"
+                | "hypothetical"
+                | "fixture"
+                | "template"
+                | "superseded"
+                | "previous"
+                | "earlier"
+                | "history"
+                | "completed"
+                | "withdrawn"
+        )
+    })
+}
+
 fn uncertain(text: &str) -> bool {
     const CUES: &str = "example examples sample draft proposed possible maybe might could perhaps \
         hypothetical tentative if unless except exception blocked hold pending unclear disputed \
@@ -270,30 +295,7 @@ fn parse(today: &str, body: &str, compare: bool) -> Value {
             }
             let title = title.trim();
             incomplete |= title.len() > WIDTH;
-            hidden = (title.len() > WIDTH
-                || words(&title.to_ascii_lowercase()).any(|w| {
-                    matches!(
-                        w,
-                        "example"
-                            | "examples"
-                            | "sample"
-                            | "samples"
-                            | "archive"
-                            | "archived"
-                            | "draft"
-                            | "drafts"
-                            | "hypothetical"
-                            | "fixture"
-                            | "template"
-                            | "superseded"
-                            | "previous"
-                            | "earlier"
-                            | "history"
-                            | "completed"
-                            | "withdrawn"
-                    )
-                }))
-            .then_some(level);
+            hidden = (title.len() > WIDTH || hidden_heading(title)).then_some(level);
             dates[level..].fill(None);
             dates[level] = dated(title).0;
             continue;

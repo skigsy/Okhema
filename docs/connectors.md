@@ -54,6 +54,26 @@ Repeat `--capability`, `--source`, `--topic` and `--job` for separate entries. U
 
 On hosts with independent enrollment, use `--enrolled` only for a verified local authority with an approved read-only adapter and explicit project mapping. The supported set is limited to authorized notes, profile, role and proven work reads. No access to private owner pickup, learning, dispatch or client writes. Thin, remote and command-backed hosts must enforce their own limits. They cannot fall back to a local scoped reader. A remote-only app requires a separately reviewed adapter.
 
+## Preview a switch
+
+From the workspace, run the following as the owner with two distinct, approved connection IDs.
+
+```sh
+okhema client switch first second
+```
+
+Okhema checks both credentials, compares the project, capabilities and selections, and makes the selected reads twice with each connection. Use the same source order for both. The preview supports selected project notes, roles, profile topics and work context. A feed alone cannot establish a match.
+
+- Check `ready` and `blocked` in the output even when the command exits successfully. If a check fails, keep the original connection and inspect `reason`.
+- A match can still say `review_required`. Review active holds, alternatives, conflicting notes and conditional corrections in their sources. A pointer to the latest correction does not authorize action.
+- Check `stays_behind`. Chat history, sign-ins, approvals, job ownership, schedules and subscriptions stay separate. The preview is a point-in-time comparison. Confirm a fresh read in the actual receiving app before revoking the original. Test event delivery separately.
+
+### Share one preference with selected recipients
+
+With a preference supplied on standard input, use `okhema profile set SCOPE TOPIC --app first --also-app second --except "Tables"`. This **replaces** the topic's recipient list and retires its previous observations. Review the complete list every time. Each recipient needs its own approved `profile_preview` capability and the selected `--topic TOPIC`. The preference grants no permission to act.
+
+Use a new ID for a new recipient. Revoking a connection leaves private profile data in place. For an intentional reissue of a revoked ID to the same recipient with profile access, include `--reuse-profile` in both the preview and the approval. For a key change on an active connection, use `client rotate`.
+
 ## Switch and recover
 
 1. Preview the same project under a new ID and a new secret file. Select only what the new recipient should see. Confirm any recipient-specific preferences independently. Use `client test` and a fresh session without chat history. Compare evidence revisions, hold, role and checkpoint.

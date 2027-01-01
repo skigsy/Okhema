@@ -42,6 +42,6 @@ To rehearse a trusted native build locally before updating the installer, use th
 ./scripts/test-install.ps1 -Archive <file> -StageCommit <full-build-commit> -StageSha256 <verified-archive-sha256>
 ```
 
-Okhema 1.8.0 ships on Windows x64, Linux x64 and ARM64, and macOS on Apple silicon and Intel. Both workflows require all five native packages from one run. Verify the Apple silicon archive, installer and upgrade recovery on `macos-26`. A shell running under Rosetta should select the ARM64 build. Keep the [download guide](../INSTALL.md#packaged-downloads) on the last verified release until every platform passes.
+Okhema ships on Windows x64, Linux x64 and ARM64, and macOS on Apple silicon and Intel. Both workflows require all five native packages from one run. Verify the Apple silicon archive, installer and upgrade recovery on `macos-26`. A shell running under Rosetta should select the ARM64 build. Keep the [download guide](../INSTALL.md#packaged-downloads) on the last verified release until every platform passes.
 
 After updating pins on a later commit, test the same package run ID again. Point both raw installer links in the download guide at the verified installer commit in a separate documentation commit. This time the workflow requires the checked-in installer to accept the archive. After publication, leave the input empty to test the public commands on fresh runners. Check each platform and the files people can download before announcing a release.
