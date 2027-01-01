@@ -4,7 +4,7 @@ The [connection tools](connectors.md) run locally on the same supported targets 
 
 [Install Okhema](../INSTALL.md#packaged-downloads) · [Update a workspace](../UPDATE.md) · [Review packages](packages.md)
 
-Okhema 1.8.0 runs locally on Windows, macOS and Linux. Use the same CLI commands on each system. The executable bundles SQLite and full-text search. Basic Memory and the offline graph need no model, account or background service.
+Okhema 1.8.1 runs locally on Windows, macOS and Linux. Use the same CLI commands on each system. The executable bundles SQLite and full-text search. Basic Memory and the offline graph need no model, account or background service.
 
 | System | Native downloads | Tested host | Optional five-minute checks |
 | --- | --- | --- | --- |
@@ -12,9 +12,9 @@ Okhema 1.8.0 runs locally on Windows, macOS and Linux. Use the same CLI commands
 | macOS | Apple silicon (ARM64) and Intel (x64) | macOS 26.7.3 on each architecture | launchd user agent |
 | Linux | x64 and ARM64, glibc | Ubuntu 24.04 on each architecture | systemd user timer |
 
-**Linux.** The 1.8.0 downloads require glibc 2.38 or later on x64 and 2.39 or later on ARM64. The x64 minimum rose from 2.34 in 1.7.1. Both test hosts ran glibc 2.39. Check yours with `getconf GNU_LIBC_VERSION`.
+**Linux.** The 1.8.1 downloads require glibc 2.38 or later on x64 and 2.39 or later on ARM64. The x64 minimum rose from 2.34 in 1.7.1. Both test hosts ran glibc 2.39. Check yours with `getconf GNU_LIBC_VERSION`.
 
-**macOS.** The 1.8.0 binaries declare deployment targets of macOS 11.0 on Apple silicon and 10.12 on Intel. The native tests cover macOS 26.7.3 only. Run `uname -m` in a native terminal. Expect `arm64` on Apple silicon or `x86_64` on Intel. The installer also checks for Rosetta translation. Both Mac tests used native shells.
+**macOS.** The 1.8.1 binaries declare deployment targets of macOS 11.0 on Apple silicon and 10.12 on Intel. The native tests cover macOS 26.7.3 only. Run `uname -m` in a native terminal. Expect `arm64` on Apple silicon or `x86_64` on Intel. The installer also checks for Rosetta translation. Both Mac tests used native shells.
 
 Windows ARM64 and musl distributions such as Alpine are outside this test matrix.
 
@@ -32,7 +32,7 @@ Windows ARM64 and musl distributions such as Alpine are outside this test matrix
 | [Monitoring](automation.md) and [receipt runner](runner.md) | Check a watched path, read the observation into a handoff, register a native timer, confirm its presence and remove it. The test runs checks directly and does not wait for a scheduled tick. |
 | [Recovery](../UPDATE.md) | Verify the SQLite snapshot, rehearse upgrades from 1.0.0 and 1.6.0 (layout 2) and restore an earlier workspace with its matching executable. Back up project files and private state separately. |
 
-[Native builds and tests](https://github.com/skigsy/Okhema/actions/runs/53055936194) · [1.0.0 upgrade and rollback](https://github.com/skigsy/Okhema/actions/runs/53057680916) · [1.7.1 public installs](https://github.com/skigsy/Okhema/actions/runs/53015771820) · [1.7.1 installed workspaces](https://github.com/skigsy/Okhema/actions/runs/53015768111) · [1.6.0 transition and source encoder](https://github.com/skigsy/Okhema/actions/runs/53007903148)
+[Native builds and tests](https://github.com/skigsy/Okhema/actions/runs/53081739476) · [1.0.0 upgrade and rollback](https://github.com/skigsy/Okhema/actions/runs/53084777760) · [1.8.0 public installs](https://github.com/skigsy/Okhema/actions/runs/53058719873) · [1.8.0 installed workspaces](https://github.com/skigsy/Okhema/actions/runs/53058711037) · [1.6.0 transition and source encoder](https://github.com/skigsy/Okhema/actions/runs/53007903148)
 
 ## Before enabling extras
 
