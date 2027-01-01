@@ -245,6 +245,11 @@ fn label(name: &str) -> Option<&'static str> {
 }
 
 fn reference(kind: &str, value: &str) -> Option<usize> {
+    if kind == "withdrawn"
+        && let Some(n) = crate::direction::explicit_withdrawal(value)
+    {
+        return Some(n);
+    }
     if !clear(value) {
         return None;
     }

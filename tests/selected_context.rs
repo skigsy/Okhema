@@ -793,6 +793,75 @@ fn selection_boundary_highlights_only_agreed_effective_goals() {
     }
 }
 
+#[test]
+fn selected_peer_decisions_are_visible_without_breaking_a_tie_by_filename() {
+    let w = Workspace::new();
+    let folder = w.root.join(SCOPE);
+    fs::write(folder.join("STATUS.md"), "Decision: Use varnish.\n").unwrap();
+    fs::write(folder.join("plan.md"), "Decision: Use paint.\n").unwrap();
+    w.grant(
+        "solo",
+        &["--source", "STATUS.md", "--capability", "memory_focus"],
+    );
+    let view = w.read("solo", "memory_focus", json!({"scope":SCOPE}), true);
+    assert_eq!(view["evidence"][0]["current"][0]["kind"], "decision");
+    assert_eq!(view["action_authorized"], false);
+    for (id, labels) in [
+        ("first", ["plan.md", "STATUS.md"]),
+        ("second", ["STATUS.md", "plan.md"]),
+    ] {
+        w.grant(
+            id,
+            &[
+                "--source",
+                labels[0],
+                "--source",
+                labels[1],
+                "--capability",
+                "memory_focus",
+            ],
+        );
+        let view = w.read(id, "memory_focus", json!({"scope":SCOPE}), true);
+        assert_eq!(view["status"], "review");
+        for note in view["evidence"].as_array().unwrap() {
+            assert_eq!(note["current"], json!([]));
+            assert_eq!(note["review"][0]["reason"], "conflict");
+        }
+    }
+}
+
+#[test]
+fn selected_decision_chain_preserves_the_exception_and_suppresses_retired_reasons() {
+    let w = Workspace::new();
+    let path = w.root.join(SCOPE).join("STATUS.md");
+    let body = "Decision: Use varnish.\nCorrection: replaces L1 with use paint.\nCorrection: replaces L2 with use oil except on steel.\nReason: Private reason.\n";
+    fs::write(&path, body).unwrap();
+    let options = ["--source", "STATUS.md", "--capability", "memory_focus"];
+    w.grant("before", &options);
+    let view = w.read("before", "memory_focus", json!({"scope":SCOPE}), true);
+    let note = &view["evidence"][0];
+    assert_eq!(view["status"], "review");
+    assert_eq!(note["latest_decision_line"], 3);
+    assert_eq!(note["decisions"][2]["review_required"], true);
+    assert!(
+        note["decisions"][2]["text"]
+            .as_str()
+            .unwrap()
+            .contains("except on steel")
+    );
+    assert_eq!(note["current"], json!([]));
+    fs::write(path,format!("{body}Withdrawal: withdraw L3 without replacement under notice.\nHold: L3 until confirmed.\nGoal: Recheck the proof.\n")).unwrap();
+    w.read("before", "memory_focus", json!({"scope":SCOPE}), false);
+    w.grant("after", &options);
+    let reply = w.read("after", "memory_focus", json!({"scope":SCOPE}), true);
+    assert_eq!(reply["status"], "review");
+    let output = reply.to_string();
+    for text in ["varnish", "paint", "oil except", "Private reason"] {
+        assert!(!output.contains(text));
+    }
+    assert!(output.contains("until confirmed") && output.contains("Recheck the proof"));
+}
+
 fn enroll(w: &Workspace) {
     let root = &w.root;
     let adapter = root.join(format!("observer{}", std::env::consts::EXE_SUFFIX));

@@ -117,7 +117,31 @@ fn has_reference(text: &str) -> bool {
 
 // Accept one earlier coordinate. Don't pick the first of several targets,
 // drop a qualifier from a withdrawal, or turn an explanation into a replacement.
+pub(crate) fn explicit_withdrawal(value: &str) -> Option<usize> {
+    let mut words = value.split_whitespace();
+    if !words.next()?.eq_ignore_ascii_case("withdraw") {
+        return None;
+    }
+    let line = words.next()?.strip_prefix(['l', 'L'])?;
+    if !line.bytes().all(|b| b.is_ascii_digit())
+        || !words.next()?.eq_ignore_ascii_case("without")
+        || !words
+            .next()?
+            .trim_end_matches('.')
+            .eq_ignore_ascii_case("replacement")
+        || words.any(has_reference)
+    {
+        return None;
+    }
+    line.parse().ok()
+}
+
 fn target<'a>(kind: &str, value: &'a str) -> Option<(usize, &'a str)> {
+    if kind == "withdrawn"
+        && let Some(n) = explicit_withdrawal(value)
+    {
+        return Some((n, ""));
+    }
     let mut tokens = value.split_whitespace();
     if kind == "correction" && !tokens.next()?.eq_ignore_ascii_case("replaces") {
         return None;

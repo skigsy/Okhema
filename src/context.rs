@@ -230,7 +230,18 @@ fn analyze(note: &Note, date: &str) -> Result<Value> {
         let rows = view[group].as_array_mut().context(MISSING)?;
         for row in rows.iter_mut().rev() {
             if row["kind"] == "withdrawn" {
-                withdrawn.insert(row["prior"].as_u64().context(MISSING)?);
+                // A conditional decision may be unresolved as a direction.
+                // Only a withdrawal at this same source line may bind it.
+                let prior = row["prior"]
+                    .as_u64()
+                    .or_else(|| {
+                        decisions
+                            .iter()
+                            .find(|d| d["kind"] == "withdrawn" && d["line"] == row["line"])
+                            .and_then(|d| d["prior"].as_u64())
+                    })
+                    .context(MISSING)?;
+                withdrawn.insert(prior);
             }
             if row["line"].as_u64().is_some_and(|n| withdrawn.contains(&n)) {
                 if let Some(prior) = row["prior"].as_u64() {
@@ -240,6 +251,7 @@ fn analyze(note: &Note, date: &str) -> Result<Value> {
             }
         }
     }
+    let mut standalone = BTreeSet::new();
     let mut trails = Vec::new();
     for row in decisions {
         if withdrawn.contains(&row["line"].as_u64().context(MISSING)?)
@@ -254,6 +266,9 @@ fn analyze(note: &Note, date: &str) -> Result<Value> {
             Some("decision" | "correction" | "hold" | "exception")
         ) || row["links"].as_array().is_some_and(|v| !v.is_empty())
         {
+            if row["kind"] == "decision" && row["active"] == true && row.get("date").is_none() {
+                standalone.insert(row["line"].as_u64().context(MISSING)?);
+            }
             trails.push(json!({"line":row["line"],"kind":row["kind"],"text":row["text"],"prior":row["prior"],"links":row["links"]}));
         }
     }
@@ -271,6 +286,47 @@ fn analyze(note: &Note, date: &str) -> Result<Value> {
     for row in &mut trails {
         if let Some(lines) = corrections.get(&row["line"].as_u64().context(MISSING)?) {
             row["corrected_by"] = json!(lines);
+        }
+    }
+    // One unambiguous decision can be shown as a current statement.
+    // Keep conditional replacements in review. A revision pointer says
+    // which text to inspect and never authorizes it.
+    let choices: Vec<_> = trails
+        .iter()
+        .filter(|row| row["kind"] == "decision")
+        .collect();
+    if let [choice] = choices.as_slice() {
+        let mut head = choice["line"].as_u64().context(MISSING)?;
+        let mut fork = false;
+        while let Some(next) = corrections.get(&head) {
+            if next.len() != 1 || next[0] <= head {
+                fork = true;
+                break;
+            }
+            head = next[0];
+        }
+        if !fork {
+            view["latest_decision_line"] = json!(head);
+        }
+        if !fork
+            && choice["line"] == head
+            && standalone.contains(&head)
+            && !trails.iter().any(|r| {
+                matches!(
+                    r["kind"].as_str(),
+                    Some("correction" | "hold" | "exception")
+                )
+            })
+            && view["review"].as_array().context(MISSING)?.is_empty()
+        {
+            let value = choice["text"].as_str().context(MISSING)?;
+            view["current"]
+                .as_array_mut()
+                .context(MISSING)?
+                .push(json!({
+                    "line":head,"kind":"decision","text":value,
+                    "comparison":["decision",value.trim_end_matches('.').to_ascii_lowercase()]
+                }));
         }
     }
     view["decisions"] = json!(trails);
