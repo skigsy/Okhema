@@ -2,7 +2,7 @@
 
 # Okhema headless host
 
-Okhema 1.8.1 · schema 13. Run okhema from the workspace or use -C to select it. Local state lives in .okhema/.
+Okhema 1.8.2 · schema 13. Run okhema from the workspace or use -C to select it. Local state lives in .okhema/.
 
 The existing machine host accepts a limited command protocol. It cannot serve scoped MCP or create a connection on another user's behalf. Use [scoped stdio](connectors.md) on the enforcing host. An enrolled adapter must independently prove the project, permitted operation and current authority. Use a fresh read-only grant and leave existing dispatch permissions alone.
 

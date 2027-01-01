@@ -1,3 +1,11 @@
+# Okhema 1.8.2 · Check a handoff before relying on it · schema 13
+
+**New optional command.** Run `okhema checkup plan.json` to compare approved file hashes, check whether a recent local copy matches the source and review outstanding requests against saved proof. Findings are grouped by owner. Use `--strict` to fail a maintenance script when something needs attention. [Example and limits](docs/checkup.md).
+
+**Updating from 1.8.1.** No schema, folder, grant or configuration migration. The standalone check opens no workspace. It sends no alerts, closes no requests and cannot verify a remote upload or an application response. Enrolled hosts still require coordinated updates.
+
+**Verify and roll back.** Match the source revision and executable SHA-256 to the release record. Run `okhema release`, then check the example with a matching copy and a changed copy. For rollback, stop readers, writers and delivery, preserve newer work, restore the matched 1.8.1 installation and review open receipts before reconnecting. Remove any checkup invocation from older clients. See [update and recovery](UPDATE.md).
+
 # Okhema 1.8.1 · Preview a reader switch · schema 13
 
 **Check the new connection first.** Run `okhema client switch FROM TO` with two approved local connections. Compare the selected evidence and see what stays behind before disconnecting either reader. Review holds separately. The preview grants no access and makes no changes to the connections.

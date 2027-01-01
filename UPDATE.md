@@ -1,5 +1,9 @@
 # Review an Okhema update
 
+## Checking local evidence in 1.8.2
+
+No migration from 1.8.1. The optional standalone check reads a private plan and files you select. [Try a matching and a stale copy](docs/checkup.md) before using strict mode in a maintenance script. Review pending deliveries independently. Keep existing grants and backups together. Remove calls to this command before reverting to a matched 1.8.1 installation.
+
 ## Reader checks in 1.8.1
 
 The workspace and connection schemas are unchanged from 1.8.0. Stop older readers before upgrading. Regenerate pending `client add` and `client rotate` previews before applying them. Active grants remain subject to the same keys, workspace identity and evidence revisions. [Compare the two readers](docs/connectors.md#preview-a-switch) before changing access.
